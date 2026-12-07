@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard Trend & AHI MTU — PLN UPT Palembang</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="styles.css?v=20261207_10" />
+</head>
+<body>
+  <header class="topbar topbar-2row">
+    <div class="topbar-brand-row">
+      <div class="brand-danantara">
+        <img src="logo-danantara.svg" alt="Danantara Indonesia" class="logo-danantara" />
+      </div>
+      <div class="topbar-title-center">
+        <div class="unit-kicker">PT PLN (PERSERO) UIP3B SUMATERA &bull; UPT PALEMBANG</div>
+        <h1>Dashboard Trend Pengujian &amp; Klasifikasi AHI MTU</h1>
+        <p class="subtitle">6 Jenis Peralatan MTU &bull; Analisis 3 Periode &amp; Roadmap Obsolete (<span id="genTime">-</span>)</p>
+      </div>
+      <div class="brand-pln-right">
+        <img src="logo-pln.svg" alt="PT PLN (Persero)" class="logo-pln-stack" />
+        <div class="brand-pln-label">PLN UPT PALEMBANG</div>
+      </div>
+    </div>
+    <div class="topbar-nav-row">
+      <nav class="main-nav" id="mainNav">
+        <button class="nav-btn active" data-view="overview">Overview &amp; Detail Aset</button>
+        <button class="nav-btn" data-view="per-mtu">Perbandingan 3 Periode &amp; AHI per MTU</button>
+        <button class="nav-btn" data-view="roadmap">Roadmap Obsolete (P0–P4)</button>
+        <button class="nav-btn" data-view="riwayat">Riwayat Penggantian MTU</button>
+      </nav>
+      <div class="topbar-actions">
+        <details class="sheet-menu">
+          <summary class="btn btn-outline">Akses Spreadsheet &#9662;</summary>
+          <div class="sheet-dropdown">
+            <div class="sd-group">Google Sheets &amp; Sumber Data</div>
+            <a id="sheetLink" href="https://docs.google.com/spreadsheets/d/1hk0ljysb5cKN27yPTYz4C6eqnotbOReWu0twOiST5Hw/edit" target="_blank" rel="noopener">TREND PENGUJIAN MTU UPT PALEMBANG &#8599;</a>
+            <a href="https://docs.google.com/spreadsheets/d/1hk0ljysb5cKN27yPTYz4C6eqnotbOReWu0twOiST5Hw/edit#gid=1335216753" target="_blank" rel="noopener">SHEET UJI ULANG MTU (2026) &#8599;</a>
+            <a href="https://docs.google.com/spreadsheets/d/1hk0ljysb5cKN27yPTYz4C6eqnotbOReWu0twOiST5Hw/edit#gid=2124877349" target="_blank" rel="noopener">SHEET RIWAYAT PENGGANTIAN MTU &#8599;</a>
+            <a href="https://docs.google.com/spreadsheets/d/1OI63e0vaAf0fE1Q2mnx0zlXSpkvnhCFPJ5oFOZheVS8/edit" target="_blank" rel="noopener">ROADMAP MTU OBSOLETE (P0–P4) &#8599;</a>
+            <a href="https://docs.google.com/spreadsheets/d/1OI63e0vaAf0fE1Q2mnx0zlXSpkvnhCFPJ5oFOZheVS8/edit#gid=785983593" target="_blank" rel="noopener">SHEET REALISASI PENGGANTIAN MTU &#8599;</a>
+            <a href="https://docs.google.com/spreadsheets/d/1CD1tOqPBVJGrQRZMQNQUsMVtnN5QFGTe/edit" target="_blank" rel="noopener">TREND UJI MINYAK TRAFO, DGA &amp; OLTC &#8599;</a>
+            <div class="sd-group">Dashboard Online Terkait</div>
+            <a href="./minyak-trafo/" target="_blank" rel="noopener">Buka Dashboard Minyak Trafo, DGA &amp; OLTC &#8599;</a>
+          </div>
+        </details>
+        <button id="btnOpenSync" class="btn btn-outline">Sinkronisasi &#8635;</button>
+        <button id="btnExportCsv" class="btn btn-primary">Ekspor CSV</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- VIEW 1: OVERVIEW & DETAIL ASET -->
+    <div id="viewOverview">
+    <!-- MTU Quick Tabs -->
+    <section class="mtu-tabs" id="mtuTabs"></section>
+
+    <!-- Filter Bar -->
+    <section class="filter-card">
+      <div class="filter-grid">
+        <div class="field">
+          <label for="fUltg">ULTG</label>
+          <select id="fUltg"><option value="">Semua ULTG</option></select>
+        </div>
+        <div class="field">
+          <label for="fGi">Gardu Induk (GI)</label>
+          <select id="fGi"><option value="">Semua GI</option></select>
+        </div>
+        <div class="field">
+          <label for="fAhi">Klasifikasi AHI</label>
+          <select id="fAhi">
+            <option value="">Semua Klasifikasi AHI</option>
+            <option value="5 - Critical">5 - Critical (Kritis)</option>
+            <option value="4 - Poor">4 - Poor (Waspada)</option>
+            <option value="3 - Fair">3 - Fair (Perhatian)</option>
+            <option value="2 - Good">2 - Good (Baik)</option>
+            <option value="1 - Very Good">1 - Very Good (Sangat Baik)</option>
+            <option value="Belum Dinilai">Belum Dinilai</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="fTrend">Tren 3 Periode</label>
+          <select id="fTrend">
+            <option value="">Semua Tren</option>
+            <option value="MEMBURUK">MEMBURUK</option>
+            <option value="STABIL">STABIL</option>
+            <option value="MEMBAIK">MEMBAIK</option>
+            <option value="-">Belum Ada Tren</option>
+          </select>
+        </div>
+        <div class="field field-search">
+          <label for="fSearch">Pencarian Cepat</label>
+          <input id="fSearch" type="text" placeholder="Cari GI, Bay, Penempatan, Parameter Pemicu..." />
+        </div>
+        <div class="field field-btn">
+          <label>&nbsp;</label>
+          <button id="btnReset" class="btn btn-ghost">Reset</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- KPI Cards -->
+    <section class="kpi-grid">
+      <div class="kpi-card kpi-navy" data-quick-ahi="">
+        <div class="kpi-label">Total Aset Terfilter</div>
+        <div class="kpi-value" id="kTotal">0</div>
+        <div class="kpi-sub" id="kTestedSub">0% sudah diuji</div>
+      </div>
+      <div class="kpi-card kpi-green" data-quick-ahi="1 - Very Good">
+        <div class="kpi-label">1 - Very Good &amp; 2 - Good</div>
+        <div class="kpi-value" id="kGood">0</div>
+        <div class="kpi-sub" id="kGoodSub">0% aset sehat</div>
+      </div>
+      <div class="kpi-card kpi-yellow" data-quick-ahi="3 - Fair">
+        <div class="kpi-label">3 - Fair</div>
+        <div class="kpi-value" id="kMod">0</div>
+        <div class="kpi-sub" id="kModSub">Perlu monitoring</div>
+      </div>
+      <div class="kpi-card kpi-orange" data-quick-ahi="4 - Poor">
+        <div class="kpi-label">4 - Poor</div>
+        <div class="kpi-value" id="kPoor">0</div>
+        <div class="kpi-sub" id="kPoorSub">Prioritas korektif</div>
+      </div>
+      <div class="kpi-card kpi-red" data-quick-ahi="5 - Critical">
+        <div class="kpi-label">5 - Critical</div>
+        <div class="kpi-value" id="kVp">0</div>
+        <div class="kpi-sub" id="kVpSub">Tindak lanjut segera</div>
+      </div>
+      <div class="kpi-card kpi-pink" data-quick-trend="MEMBURUK">
+        <div class="kpi-label">Tren Memburuk</div>
+        <div class="kpi-value" id="kWorst">0</div>
+        <div class="kpi-sub" id="kWorstSub">Degradasi 3 periode</div>
+      </div>
+    </section>
+
+    <!-- Charts Grid -->
+    <section class="charts-grid">
+      <div class="chart-card">
+        <div class="card-head">
+          <h3>Distribusi Klasifikasi AHI</h3>
+          <span class="card-tag">5-Tier PLN AHI</span>
+        </div>
+        <div class="chart-wrap"><canvas id="chartAhiDonut"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="card-head">
+          <h3>Perbandingan AHI per Jenis MTU</h3>
+          <span class="card-tag">Stacked Count</span>
+        </div>
+        <div class="chart-wrap"><canvas id="chartMtuStack"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="card-head">
+          <h3>Top 10 Gardu Induk Prioritas (Critical &amp; Poor)</h3>
+          <span class="card-tag">Action Focus</span>
+        </div>
+        <div class="chart-wrap"><canvas id="chartTopGi"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="card-head">
+          <h3>Arah Tren Kondisi 3 Periode</h3>
+          <span class="card-tag">P3 &rarr; P2 &rarr; P1</span>
+        </div>
+        <div class="chart-wrap"><canvas id="chartTrendBar"></canvas></div>
+      </div>
+    </section>
+
+    <!-- Asset Explorer Table -->
+    <section class="table-card">
+      <div class="table-head">
+        <div>
+          <h3>Daftar Detail Aset &amp; Rekomendasi Tindak Lanjut</h3>
+          <p class="table-sub">Klik salah satu baris untuk melihat <strong>grafik tren 3 periode per parameter</strong> aset tersebut.</p>
+        </div>
+        <div class="table-controls">
+          <span id="rowCountInfo" class="row-info">Menampilkan 0 aset</span>
+          <select id="pageSize">
+            <option value="25" selected>25 / halaman</option>
+            <option value="50">50 / halaman</option>
+            <option value="100">100 / halaman</option>
+          </select>
+        </div>
+      </div>
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:46px">#</th>
+              <th>MTU</th>
+              <th>ULTG</th>
+              <th>Gardu Induk</th>
+              <th>Bay</th>
+              <th>Penempatan</th>
+              <th>Fasa</th>
+              <th>Teg</th>
+              <th>Tgl Uji P1</th>
+              <th>Klasifikasi AHI</th>
+              <th>Tren</th>
+              <th>Parameter Pemicu</th>
+              <th>Rekomendasi</th>
+            </tr>
+          </thead>
+          <tbody id="assetTbody"></tbody>
+        </table>
+      </div>
+      <div class="pagination">
+        <button id="btnPrev" class="btn btn-outline btn-sm">&larr; Sebelumnya</button>
+        <span id="pageInfo">Halaman 1 / 1</span>
+        <button id="btnNext" class="btn btn-outline btn-sm">Berikutnya &rarr;</button>
+      </div>
+    </section>
+    </div> <!-- /viewOverview -->
+
+    <!-- VIEW 2: PERBANDINGAN 3 PERIODE & AHI PER MTU -->
+    <div id="viewPerMtu" class="hidden">
+      <section class="filter-card">
+        <div class="per-mtu-bar">
+          <div>
+            <h2 style="font-size:16px;color:var(--navy);margin-bottom:2px">Perbandingan Hasil Pengujian 3 Periode (P3 &rarr; P2 &rarr; P1) &amp; AHI per MTU</h2>
+            <p class="table-sub">Membandingkan langsung cakupan uji, rata-rata parameter kunci, dan distribusi kesehatan selama 3 periode (4 Thn Lalu, 2 Thn Lalu, Tahun Terakhir) untuk masing-masing dari 6 MTU.</p>
+          </div>
+          <div class="per-mtu-controls">
+            <div class="field">
+              <label for="pmUltg">ULTG</label>
+              <select id="pmUltg"><option value="">Semua ULTG</option></select>
+            </div>
+            <div class="field">
+              <label for="pmGi">Gardu Induk (GI)</label>
+              <select id="pmGi"><option value="">Semua GI</option></select>
+            </div>
+            <div class="field">
+              <label for="pmYear">Filter Tahun P1</label>
+              <select id="pmYear">
+                <option value="">Semua Periode P1</option>
+                <option value="2026">Tahun 2026</option>
+                <option value="2025">Tahun 2025</option>
+                <option value="2024">Tahun 2024</option>
+                <option value="2023">Tahun 2023</option>
+                <option value="OLD">&le; 2022</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="pmChartMode">Grafik Kanan</label>
+              <select id="pmChartMode">
+                <option value="coverage3p" selected>Cakupan Uji 3 Periode (P3-P2-P1)</option>
+                <option value="ahi">Distribusi Klasifikasi AHI (Donut)</option>
+                <option value="trend">Arah Tren 3 Periode</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Comparative Summary Table across 6 MTUs (3 Periods + AHI) -->
+      <section class="table-card" style="margin-bottom:18px">
+        <div class="card-head" style="margin-bottom:10px">
+          <h3>Rekapitulasi Perbandingan 3 Periode &amp; AHI (6 MTU)</h3>
+          <span class="card-tag">P3 (4 Thn Lalu) &rarr; P2 (2 Thn Lalu) &rarr; P1 (Terakhir)</span>
+        </div>
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>Jenis MTU</th>
+                <th>Total Aset</th>
+                <th>Diuji P3 (4 Thn Lalu)</th>
+                <th>Diuji P2 (2 Thn Lalu)</th>
+                <th>Diuji P1 (Terakhir)</th>
+                <th>1-VG &amp; 2-Good</th>
+                <th>3-Fair</th>
+                <th>4-Poor</th>
+                <th>5-Critical</th>
+                <th>Tren Memburuk</th>
+                <th>Skor AHI Rata-rata</th>
+              </tr>
+            </thead>
+            <tbody id="pmSummaryTbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 6 Dedicated MTU 3-Period Comparison Cards Grid -->
+      <section class="mtu-cards-grid" id="pmCardsGrid"></section>
+    </div> <!-- /viewPerMtu -->
+
+    <!-- VIEW 3: ROADMAP OBSOLETE 2026-2030 (SKDIR 149.K/DIR/2013) -->
+    <div id="viewRoadmap" class="hidden">
+      <section class="filter-card">
+        <div class="per-mtu-bar" style="margin-bottom:12px">
+          <div>
+            <h2 style="font-size:16px;color:var(--navy);margin-bottom:2px">Roadmap Penggantian MTU Obsolete &amp; Kritis (Prioritas P0 &ndash; P4)</h2>
+            <p class="table-sub">Acuan resmi <strong>SKDIR PT PLN (Persero) No. 149.K/DIR/2013</strong> (Tabel 4.1, 6.1, 7.1) &amp; <strong>Norm AHI Transmisi Edisi 02 (Maret 2024)</strong>.</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <a id="rmSheetLink" href="#" target="_blank" class="btn btn-outline btn-sm">Buka Sheet Roadmap</a>
+            <button id="btnRmExportCsv" class="btn btn-primary btn-sm">Ekspor CSV Roadmap</button>
+          </div>
+        </div>
+        <div class="filter-grid">
+          <div class="field">
+            <label for="rmMtu">Jenis MTU</label>
+            <select id="rmMtu">
+              <option value="">Semua MTU</option>
+              <option value="TRAFO">TRAFO</option>
+              <option value="CVT/PT">CVT/PT</option>
+              <option value="CT">CT</option>
+              <option value="PMT">PMT</option>
+              <option value="PMS">PMS</option>
+              <option value="LA">LA</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="rmGi">Gardu Induk (GI)</label>
+            <select id="rmGi"><option value="">Semua GI</option></select>
+          </div>
+          <div class="field">
+            <label for="rmRkap">Prioritas</label>
+            <select id="rmRkap">
+              <option value="">Semua Prioritas (P0–P4)</option>
+              <option value="P0">P0 - Diganti Segera</option>
+              <option value="P1">P1 - Maks 1 Tahun</option>
+              <option value="P2">P2 - Obsolete Eksisting</option>
+              <option value="P3">P3 - Proyeksi Obsolete 2027–2028</option>
+              <option value="P4">P4 - Proyeksi Obsolete 2029–2030</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="rmRisk">Tingkat Resiko (Tabel 7.1)</label>
+            <select id="rmRisk">
+              <option value="">Semua Resiko</option>
+              <option value="Sangat Tinggi">Sangat Tinggi</option>
+              <option value="Tinggi">Tinggi</option>
+            </select>
+          </div>
+          <div class="field field-search">
+            <label for="rmSearch">Pencarian Cepat</label>
+            <input id="rmSearch" type="text" placeholder="Cari GI, Bay, Merk, No Seri, Parameter Pemicu..." />
+          </div>
+          <div class="field field-btn">
+            <label>&nbsp;</label>
+            <button id="btnRmReset" class="btn btn-ghost">Reset</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Roadmap KPI Cards -->
+      <section class="kpi-grid">
+        <div class="kpi-card kpi-navy" data-rm-rkap="">
+          <div class="kpi-label">Total Roadmap (P0–P4)</div>
+          <div class="kpi-value" id="rmKTotal">0</div>
+          <div class="kpi-sub" id="rmKTotalSub">Dari 3.621 aset aktif</div>
+        </div>
+        <div class="kpi-card kpi-red" data-rm-rkap="P0">
+          <div class="kpi-label">P0 - Diganti Segera</div>
+          <div class="kpi-value" id="rmK26">0</div>
+          <div class="kpi-sub">Sangat Buruk / Buruk+ST+ST</div>
+        </div>
+        <div class="kpi-card kpi-orange" data-rm-rkap="P1">
+          <div class="kpi-label">P1 - Maks 1 Tahun</div>
+          <div class="kpi-value" id="rmK27">0</div>
+          <div class="kpi-sub">Kondisi Buruk (4 - Poor)</div>
+        </div>
+        <div class="kpi-card kpi-yellow" data-rm-rkap="P2">
+          <div class="kpi-label">P2 - Obsolete Eksisting</div>
+          <div class="kpi-value" id="rmK28">0</div>
+          <div class="kpi-sub">Usia Sangat Tua (2026)</div>
+        </div>
+        <div class="kpi-card kpi-green" data-rm-rkap="P3">
+          <div class="kpi-label">P3 - Proyeksi Obsolete</div>
+          <div class="kpi-value" id="rmK29">0</div>
+          <div class="kpi-sub">Masuk Sangat Tua 2027–2028</div>
+        </div>
+        <div class="kpi-card kpi-pink" data-rm-rkap="P4">
+          <div class="kpi-label">P4 - Proyeksi Obsolete</div>
+          <div class="kpi-value" id="rmK30">0</div>
+          <div class="kpi-sub">Masuk Sangat Tua 2029–2030</div>
+        </div>
+      </section>
+
+      <!-- Roadmap Charts -->
+      <section class="charts-grid" style="grid-template-columns:repeat(auto-fit,minmax(420px,1fr))">
+        <div class="chart-card">
+          <div class="card-head">
+            <h3>Roadmap Penggantian per Jenis MTU (P0–P4)</h3>
+            <span class="card-tag">SKDIR 149/2013</span>
+          </div>
+          <div class="chart-wrap"><canvas id="chartRmMtu"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="card-head">
+            <h3>Top 12 Gardu Induk Beban Penggantian (P0–P4)</h3>
+            <span class="card-tag">Stacked Prioritas</span>
+          </div>
+          <div class="chart-wrap"><canvas id="chartRmGi"></canvas></div>
+        </div>
+      </section>
+
+      <!-- Matrix Summary Table + SKDIR 149 Reference -->
+      <section class="table-card" style="margin-bottom:18px">
+        <div class="card-head" style="margin-bottom:10px">
+          <h3>Matriks Prioritas Penggantian per Jenis MTU</h3>
+          <span class="card-tag">Klik baris MTU untuk memfilter tabel detail</span>
+        </div>
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>Jenis MTU</th>
+                <th>Total Populasi</th>
+                <th>P0</th>
+                <th>P1</th>
+                <th>P2</th>
+                <th>P3</th>
+                <th>P4</th>
+                <th>Total</th>
+                <th>Porsi</th>
+              </tr>
+            </thead>
+            <tbody id="rmSummaryTbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Realisasi Penggantian & Komisioning MTU Baru -->
+      <section class="table-card" style="margin-bottom:20px;border-left:4px solid #16a34a">
+        <div class="table-head">
+          <div>
+            <h3>Realisasi Penggantian &amp; Komisioning MTU Baru (Tanggal, Waktu &amp; Hasil Uji)</h3>
+            <p class="table-sub">Riwayat unit MTU yang telah selesai diganti / lulus pengujian komisioning baru beserta perbandingan <strong>Aset Lama vs Aset Baru</strong> dan <strong>Status AHI</strong>.</p>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <span id="rmRealisasiBadge" class="card-tag" style="background:#dcfce7;color:#15803d;font-weight:700">0 Unit Realisasi</span>
+            <a href="https://docs.google.com/spreadsheets/d/1OI63e0vaAf0fE1Q2mnx0zlXSpkvnhCFPJ5oFOZheVS8/edit#gid=785983593" target="_blank" rel="noopener" class="btn btn-outline btn-sm">Buka Sheet Realisasi &#8599;</a>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:36px">#</th>
+                <th>Tanggal</th>
+                <th>Waktu Pelaksanaan</th>
+                <th>MTU</th>
+                <th>Gardu Induk &amp; Bay</th>
+                <th>Fasa</th>
+                <th>Aset Lama &rarr; Kondisi Awal</th>
+                <th>Aset Baru (Merk / Tipe / S/N)</th>
+                <th>Hasil Uji Komisioning</th>
+                <th>Kondisi Baru</th>
+                <th>Pelaksana &amp; Status</th>
+              </tr>
+            </thead>
+            <tbody id="rmRealisasiTbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Detailed Roadmap Table -->
+      <section class="table-card">
+        <div class="table-head">
+          <div>
+            <h3>Daftar Rinci Aset Roadmap Penggantian MTU (P0–P4)</h3>
+            <p class="table-sub">Menampilkan kombinasi <strong>Umur Operasi (Tabel 6.1)</strong>, <strong>Kondisi Teknis (Tabel 5.1)</strong>, <strong>Tingkat Resiko (Tabel 7.1)</strong>, dan <strong>Parameter Pemicu AHI</strong>.</p>
+          </div>
+          <div class="table-controls">
+            <span id="rmRowCount" class="row-info">Menampilkan 0 aset</span>
+            <select id="rmPageSize">
+              <option value="25" selected>25 / halaman</option>
+              <option value="50">50 / halaman</option>
+              <option value="100">100 / halaman</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:42px">#</th>
+                <th>Prioritas</th>
+                <th>Kategori SKDIR 149</th>
+                <th>MTU</th>
+                <th>Gardu Induk</th>
+                <th>Bay</th>
+                <th>Fasa</th>
+                <th>Merk / Type</th>
+                <th>Thn Ops</th>
+                <th>Usia 2026</th>
+                <th>Umur Ops</th>
+                <th>Resiko</th>
+                <th>AHI Edisi 02</th>
+                <th>Parameter Pemicu AHI</th>
+                <th>Tindak Lanjut</th>
+              </tr>
+            </thead>
+            <tbody id="rmTbody"></tbody>
+          </table>
+        </div>
+        <div class="pagination">
+          <button id="btnRmPrev" class="btn btn-outline btn-sm">&larr; Sebelumnya</button>
+          <span id="rmPageInfo">Halaman 1 / 1</span>
+          <button id="btnRmNext" class="btn btn-outline btn-sm">Berikutnya &rarr;</button>
+        </div>
+      </section>
+    </div> <!-- /viewRoadmap -->
+
+    <!-- VIEW 4: RIWAYAT PENGGANTIAN MTU & HASIL UJI KOMISIONING -->
+    <div id="viewRiwayat" class="hidden">
+      <section class="filter-card">
+        <div class="per-mtu-bar" style="margin-bottom:12px">
+          <div>
+            <h2 style="font-size:16px;color:var(--navy);margin-bottom:2px">Riwayat Penggantian MTU &amp; Hasil Pengujian Komisioning</h2>
+            <p class="table-sub">Dokumentasi lengkap tanggal, waktu pelaksanaan, spesifikasi aset lama vs baru, serta seluruh parameter hasil uji komisioning MTU UPT Palembang.</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <a href="https://docs.google.com/spreadsheets/d/1hk0ljysb5cKN27yPTYz4C6eqnotbOReWu0twOiST5Hw/edit#gid=2124877349" target="_blank" rel="noopener" class="btn btn-outline btn-sm">Buka Sheet Riwayat Penggantian &#8599;</a>
+            <button id="btnRwExportCsv" class="btn btn-primary btn-sm">Ekspor CSV Riwayat</button>
+          </div>
+        </div>
+        <div class="filter-grid">
+          <div class="field">
+            <label for="rwMtu">Jenis MTU</label>
+            <select id="rwMtu">
+              <option value="">Semua MTU</option>
+              <option value="TRAFO">TRAFO</option>
+              <option value="PMT">PMT</option>
+              <option value="CT">CT</option>
+              <option value="CVT-PT">CVT-PT</option>
+              <option value="PMS">PMS</option>
+              <option value="LA">LA</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="rwStatus">Status Penggantian</label>
+            <select id="rwStatus">
+              <option value="">Semua Status</option>
+              <option value="SELESAI DIGANTI">SELESAI DIGANTI</option>
+              <option value="LULUS UJI BARU (SIAP PASANG)">LULUS UJI BARU (SIAP PASANG)</option>
+            </select>
+          </div>
+          <div class="field field-search">
+            <label for="rwSearch">Pencarian Cepat</label>
+            <input id="rwSearch" type="text" placeholder="Cari GI, Bay, No. Seri, Merk, Pelaksana..." />
+          </div>
+        </div>
+      </section>
+
+      <section class="kpi-grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-bottom:18px">
+        <div class="kpi-card" style="cursor:default">
+          <div class="kpi-lbl">Total Riwayat Penggantian</div>
+          <div class="kpi-val" id="rwKpiTotal">0</div>
+          <div class="kpi-sub">Unit MTU baru terdokumentasi</div>
+        </div>
+        <div class="kpi-card" style="cursor:default;border-top:3px solid #16a34a">
+          <div class="kpi-lbl">Selesai Diganti (Terpasang)</div>
+          <div class="kpi-val" id="rwKpiSelesai" style="color:#15803d">0</div>
+          <div class="kpi-sub">Sudah beroperasi di bay GI</div>
+        </div>
+        <div class="kpi-card" style="cursor:default;border-top:3px solid #0284c7">
+          <div class="kpi-lbl">Lulus Uji Baru (Siap Pasang)</div>
+          <div class="kpi-val" id="rwKpiSiap" style="color:#0369a1">0</div>
+          <div class="kpi-sub">Cadang / menunggu jadwal pasang</div>
+        </div>
+        <div class="kpi-card" style="cursor:default;border-top:3px solid #dc2626">
+          <div class="kpi-lbl">Pemulihan dari 5 - Critical</div>
+          <div class="kpi-val" id="rwKpiCrit" style="color:#b91c1c">0</div>
+          <div class="kpi-sub">Berhasil dipulihkan ke Good/VG</div>
+        </div>
+      </section>
+
+      <section class="table-card">
+        <div class="table-head">
+          <div>
+            <h3>Daftar Rinci Riwayat Penggantian &amp; Hasil Uji Komisioning MTU</h3>
+            <p class="table-sub">Menampilkan seluruh parameter pengujian komisioning terstruktur (Rasio, Tahanan Isolasi `MΩ`, Kapasitansi `pF`, Tan Delta `%`, dan Pentanahan `Ω`).</p>
+          </div>
+          <span id="rwRowCount" class="row-info">Menampilkan 0 unit</span>
+        </div>
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:36px">#</th>
+                <th>Tanggal</th>
+                <th>Waktu Pelaksanaan</th>
+                <th>MTU</th>
+                <th>Gardu Induk &amp; Bay</th>
+                <th>Fasa</th>
+                <th>Aset Lama &rarr; Kondisi Awal</th>
+                <th>Aset Baru (Merk / Tipe / S/N)</th>
+                <th>Err Rasio 1/2 (%)</th>
+                <th>Iso P-G (M&Omega;)</th>
+                <th>Iso P-S (M&Omega;)</th>
+                <th>Cap (pF)</th>
+                <th>Tan Delta</th>
+                <th>Grd (&Omega;)</th>
+                <th>Kondisi Baru</th>
+                <th>Status, Pelaksana &amp; Sumber</th>
+              </tr>
+            </thead>
+            <tbody id="rwTbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div> <!-- /viewRiwayat -->
+  </main>
+
+  <!-- Asset Detail Modal -->
+  <div id="assetModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div>
+          <div class="modal-badges" id="mBadges"></div>
+          <h2 id="mTitle">-</h2>
+          <p id="mSubtitle">-</p>
+        </div>
+        <button id="btnCloseModal" class="close-btn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="modal-info-grid" id="mInfoGrid"></div>
+        <div class="modal-chart-section">
+          <div class="modal-chart-head">
+            <h4>Grafik Tren 3 Periode (P3 &rarr; P2 &rarr; P1)</h4>
+            <div id="mMetricPills" class="metric-pills"></div>
+          </div>
+          <div class="modal-chart-wrap"><canvas id="chartAssetDetail"></canvas></div>
+        </div>
+        <div class="modal-table-wrap">
+          <h4>Ringkasan Nilai Uji 3 Periode</h4>
+          <table class="mini-table">
+            <thead>
+              <tr>
+                <th>Parameter Uji</th>
+                <th id="thP3">Periode 3 (P3)</th>
+                <th>Kondisi</th>
+                <th id="thP2">Periode 2 (P2)</th>
+                <th>Kondisi</th>
+                <th id="thP1">Periode 1 (P1)</th>
+                <th>Kondisi</th>
+              </tr>
+            </thead>
+            <tbody id="mParamTbody"></tbody>
+          </table>
+        </div>
+        <div class="modal-rec" id="mRecBox"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="data.js?v=20261207_10"></script>
+  <script src="roadmap_data.js?v=20261207_10"></script>
+  <script src="riwayat_penggantian_data.js?v=20261207_10"></script>
+  <script src="app.js?v=20261207_10"></script>
+  <script src="roadmap_view.js?v=20261207_10"></script>
+  <script src="riwayat_view.js?v=20261207_10"></script>
+  <script>window.SYNC_CFG = { localBase: 'http://localhost:8088', title: 'Dashboard Trend & AHI MTU + Roadmap Obsolete' };</script>
+  <script src="sync_widget.js?v=20261207_6"></script>
+</body>
+</html>

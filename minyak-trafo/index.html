@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard Tren Uji Minyak Trafo — PLN UPT Palembang (2024–2026)</title>
+  <link rel="stylesheet" href="styles.css?v=20261207_10" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <header class="topbar topbar-2row">
+    <div class="topbar-brand-row">
+      <div class="brand-danantara">
+        <img src="logo-danantara.svg" alt="Danantara Indonesia" class="logo-danantara" />
+      </div>
+      <div class="topbar-title-center">
+        <div class="unit-kicker">PT PLN (PERSERO) UIP3B SUMATERA &bull; UPT PALEMBANG</div>
+        <h1>Dashboard Tren Uji Minyak Trafo, DGA &amp; OLTC</h1>
+        <p class="subtitle">Standar Resmi <strong>Norm AHI Transmisi Edisi 02 (Maret 2024)</strong> &bull; 2024–2026 &bull; <span id="genTime">-</span> &bull; <strong id="metaTotal">-</strong> Unit</p>
+      </div>
+      <div class="brand-pln-right">
+        <img src="logo-pln.svg" alt="PT PLN (Persero)" class="logo-pln-stack" />
+        <div class="brand-pln-label">PLN UPT PALEMBANG</div>
+      </div>
+    </div>
+    <div class="topbar-nav-row topbar-nav-end">
+      <div class="topbar-right">
+        <details class="sheet-menu">
+          <summary class="btn btn-outline">Akses Spreadsheet &#9662;</summary>
+          <div class="sheet-dropdown">
+            <div class="sd-group">Google Sheets &amp; Sumber Data</div>
+            <a id="sourceLink" href="https://docs.google.com/spreadsheets/d/1CD1tOqPBVJGrQRZMQNQUsMVtnN5QFGTe/edit" target="_blank" rel="noopener">TREND UJI MINYAK TRAFO, DGA &amp; OLTC &#8599;</a>
+            <a href="https://docs.google.com/spreadsheets/d/1hk0ljysb5cKN27yPTYz4C6eqnotbOReWu0twOiST5Hw/edit" target="_blank" rel="noopener">TREND PENGUJIAN MTU UPT PALEMBANG &#8599;</a>
+            <a href="https://docs.google.com/spreadsheets/d/1OI63e0vaAf0fE1Q2mnx0zlXSpkvnhCFPJ5oFOZheVS8/edit" target="_blank" rel="noopener">ROADMAP MTU OBSOLETE (P0–P4) &#8599;</a>
+            <div class="sd-group">Dashboard Online Terkait</div>
+            <a href="../" target="_blank" rel="noopener">Buka Dashboard Trend &amp; AHI MTU + Roadmap &#8599;</a>
+          </div>
+        </details>
+        <button id="btnOpenSync" class="btn btn-outline">Sinkronisasi &#8635;</button>
+        <button id="btnExportCsv" class="btn btn-primary">Ekspor CSV</button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="nav-tabs">
+    <button class="nav-tab active" data-view="overview">Overview &amp; Prioritas Terpadu</button>
+    <button class="nav-tab" data-view="byhi">Klasifikasi HI Semua Trafo (<span id="hiBadge">91</span>)</button>
+    <button class="nav-tab" data-view="retest">Uji Ulang 2026 (<span id="rtBadge">-</span>)</button>
+    <button class="nav-tab" data-view="special">Trafo Perhatian Khusus (<span id="spBadge">32</span>)</button>
+    <button class="nav-tab" data-view="dga">Tren DGA (2024–2026)</button>
+    <button class="nav-tab" data-view="oil">Karakteristik Minyak (2024–2026)</button>
+    <button class="nav-tab" data-view="oltc">Minyak OLTC &amp; Prioritas Ganti</button>
+  </nav>
+
+  <section class="filter-bar">
+    <div class="filter-group">
+      <label for="fUltg">ULTG</label>
+      <select id="fUltg"><option value="">Semua ULTG</option></select>
+    </div>
+    <div class="filter-group">
+      <label for="fGi">Gardu Induk</label>
+      <select id="fGi"><option value="">Semua GI</option></select>
+    </div>
+    <div class="filter-group">
+      <label for="fPrio">Prioritas Gabungan</label>
+      <select id="fPrio">
+        <option value="">Semua Prioritas</option>
+        <option value="P0 - Emergency">P0 - Emergency</option>
+        <option value="P1 - Urgent">P1 - Urgent</option>
+        <option value="P2 - Waspada">P2 - Waspada</option>
+        <option value="P4 - Normal">P4 - Normal</option>
+        <option value="Belum Dinilai">Belum Dinilai</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label for="fDga">AHI DGA</label>
+      <select id="fDga">
+        <option value="">Semua DGA</option>
+        <option value="Critical">Critical</option>
+        <option value="Poor">Poor</option>
+        <option value="Fair">Fair</option>
+        <option value="Good">Good</option>
+        <option value="Very Good">Very Good</option>
+        <option value="Belum Dinilai">Belum Dinilai</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label for="fOil">AHI Minyak</label>
+      <select id="fOil">
+        <option value="">Semua Karakteristik</option>
+        <option value="Critical">Critical</option>
+        <option value="Poor">Poor</option>
+        <option value="Fair">Fair</option>
+        <option value="Good">Good</option>
+        <option value="Very Good">Very Good</option>
+        <option value="Belum Dinilai">Belum Dinilai</option>
+      </select>
+    </div>
+    <div class="filter-group search-group">
+      <label for="fSearch">Cari Trafo / GI / Bay / Gas</label>
+      <input id="fSearch" type="text" placeholder="Contoh: KERAMASAN, TD #1, C2H2, PAUWELS..." />
+    </div>
+    <button id="btnReset" class="btn btn-ghost">Reset</button>
+  </section>
+
+  <main class="container">
+    <!-- VIEW 1: OVERVIEW -->
+    <section id="view-overview" class="view active">
+      <div class="kpi-grid">
+        <div class="kpi-card kpi-blue" data-quick-prio="">
+          <div class="kpi-label">Total Trafo</div>
+          <div class="kpi-val" id="kTotal">-</div>
+          <div class="kpi-sub" id="kTotalSub">-</div>
+        </div>
+        <div class="kpi-card kpi-red" data-quick-prio="P0 - Emergency">
+          <div class="kpi-label">P0 - Emergency</div>
+          <div class="kpi-val" id="kP0">-</div>
+          <div class="kpi-sub" id="kP0Sub">Tindakan segera (&lt;1 bln)</div>
+        </div>
+        <div class="kpi-card kpi-orange" data-quick-prio="P1 - Urgent">
+          <div class="kpi-label">P1 - Urgent</div>
+          <div class="kpi-val" id="kP1">-</div>
+          <div class="kpi-sub" id="kP1Sub">Jadwal outage (&lt;3 bln)</div>
+        </div>
+        <div class="kpi-card kpi-yellow" data-quick-prio="P2 - Waspada">
+          <div class="kpi-label">P2 - Waspada</div>
+          <div class="kpi-val" id="kP2">-</div>
+          <div class="kpi-sub" id="kP2Sub">Monitoring &amp; uji ulang</div>
+        </div>
+        <div class="kpi-card kpi-green" data-quick-prio="P4 - Normal">
+          <div class="kpi-label">P4 - Normal</div>
+          <div class="kpi-val" id="kP4">-</div>
+          <div class="kpi-sub" id="kP4Sub">Kondisi sehat / rutin</div>
+        </div>
+        <div class="kpi-card kpi-purple" id="cardMulti">
+          <div class="kpi-label">Multi-Domain Alert</div>
+          <div class="kpi-val" id="kMulti">-</div>
+          <div class="kpi-sub">Kritis/Poor di ≥2 domain</div>
+        </div>
+      </div>
+
+      <div class="chart-grid-2">
+        <div class="card">
+          <div class="card-hdr"><h3>Evolusi AHI DGA (2024 → 2025 → 2026)</h3></div>
+          <div class="chart-box"><canvas id="chDgaEvo"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-hdr"><h3>Evolusi AHI Karakteristik Minyak (2024 → 2025 → 2026)</h3></div>
+          <div class="chart-box"><canvas id="chOilEvo"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-hdr"><h3>Sebaran Prioritas Gabungan per ULTG</h3></div>
+          <div class="chart-box"><canvas id="chUltgPrio"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-hdr"><h3>Perbandingan Kondisi Kritis/Poor per Domain</h3></div>
+          <div class="chart-box"><canvas id="chDomainBar"></canvas></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr">
+          <h3>Daftar Terpadu Trafo Tenaga — DGA, Karakteristik Minyak &amp; OLTC</h3>
+          <span class="hint">Klik baris mana saja untuk melihat grafik tren 3 tahun (2024–2026)</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>No</th><th>ULTG</th><th>GI</th><th>BAY</th><th>Teg (kV)</th><th>Pabrikan</th>
+                <th>TDCG 2026</th><th>C2H2 2026</th><th>AHI DGA (Skor)</th>
+                <th>BDV 2026</th><th>Air 2026</th><th>AHI Minyak (Skor)</th>
+                <th>BDV OLTC</th><th>Prioritas OLTC</th><th>Skor Max</th><th>Prioritas Gabungan</th><th>Faktor Pemicu Utama</th>
+              </tr>
+            </thead>
+            <tbody id="tbOverview"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 1A: KLASIFIKASI HI SEMUA TRAFO -->
+    <section id="view-byhi" class="view">
+      <div class="hi-toolbar">
+        <div class="hi-mode-group">
+          <span class="hi-mode-lbl">Dasar Klasifikasi HI:</span>
+          <button class="hi-mode-btn active" data-hi-basis="comb">HI Gabungan (DGA + Minyak + OLTC)</button>
+          <button class="hi-mode-btn" data-hi-basis="dga">HI DGA (8 Gas)</button>
+          <button class="hi-mode-btn" data-hi-basis="oil">HI Karakteristik Minyak</button>
+        </div>
+        <span class="hint">Klik kartu HI untuk filter cepat • Klik baris trafo untuk grafik tren 2024–2026</span>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card kpi-red" data-hi-pick="Critical">
+          <div class="kpi-label">5 - Critical (Skor 100)</div>
+          <div class="kpi-val" id="hiCrit">-</div>
+          <div class="kpi-sub" id="hiCritSub">Tindakan segera (&lt;1–3 bln)</div>
+        </div>
+        <div class="kpi-card kpi-orange" data-hi-pick="Poor">
+          <div class="kpi-label">4 - Poor (Skor 30)</div>
+          <div class="kpi-val" id="hiPoor">-</div>
+          <div class="kpi-sub" id="hiPoorSub">Deteriorasi progresif</div>
+        </div>
+        <div class="kpi-card kpi-yellow" data-hi-pick="Fair">
+          <div class="kpi-label">3 - Fair (Skor 10)</div>
+          <div class="kpi-val" id="hiFair">-</div>
+          <div class="kpi-sub" id="hiFairSub">Monitoring berkala</div>
+        </div>
+        <div class="kpi-card kpi-green" data-hi-pick="Good">
+          <div class="kpi-label">2 - Good (Skor 3)</div>
+          <div class="kpi-val" id="hiGood">-</div>
+          <div class="kpi-sub" id="hiGoodSub">Normal operasi</div>
+        </div>
+        <div class="kpi-card kpi-blue" data-hi-pick="Very Good">
+          <div class="kpi-label">1 - Very Good (Skor 1)</div>
+          <div class="kpi-val" id="hiVg">-</div>
+          <div class="kpi-sub" id="hiVgSub">Kondisi prima (as new)</div>
+        </div>
+        <div class="kpi-card kpi-purple" data-hi-pick="">
+          <div class="kpi-label">Tampilkan Semua HI</div>
+          <div class="kpi-val" id="hiAll">-</div>
+          <div class="kpi-sub" id="hiUnSub">Reset pilihan kelompok HI</div>
+        </div>
+      </div>
+
+      <div id="hiGroupsContainer"></div>
+    </section>
+
+    <!-- VIEW 1R: UJI ULANG 2026 (BEFORE vs AFTER) -->
+    <section id="view-retest" class="view">
+      <div class="kpi-grid">
+        <div class="kpi-card kpi-blue"><div class="kpi-label">Uji Ulang DGA 2026</div><div class="kpi-val" id="rtDgaCnt">-</div><div class="kpi-sub">Jul–Okt 2026 (Tahap 2)</div></div>
+        <div class="kpi-card kpi-green"><div class="kpi-label">Uji Ulang Karakteristik</div><div class="kpi-val" id="rtOilCnt">-</div><div class="kpi-sub">Jun–Sep 2026 (Tahap 2)</div></div>
+        <div class="kpi-card kpi-purple"><div class="kpi-label">Uji Ulang OLTC 2026</div><div class="kpi-val" id="rtOltcCnt">-</div><div class="kpi-sub">BDV &amp; Kadar Air OLTC</div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr"><h3>1. Hasil Uji Ulang DGA 2026 (Perbandingan Tahap 1 → Uji Ulang)</h3><span class="hint">Klik baris untuk grafik tren 4 periode (2024 → 2026 Uji Ulang)</span></div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr><th>No</th><th>ULTG</th><th>GI</th><th>BAY</th><th>Tgl Uji Ulang</th><th>TDCG T1</th><th>TDCG Ulang</th><th>C2H2 T1</th><th>C2H2 Ulang</th><th>HI T1</th><th>HI Uji Ulang</th><th>Faktor Pemicu Terbaru</th></tr>
+            </thead>
+            <tbody id="tbRtDga"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr"><h3>2. Hasil Uji Ulang Karakteristik Minyak 2026 (Tahap 1 → Uji Ulang)</h3></div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr><th>No</th><th>ULTG</th><th>GI</th><th>BAY</th><th>Tgl Uji Ulang</th><th>BDV T1</th><th>BDV Ulang</th><th>Air T1</th><th>Air Ulang</th><th>HI T1</th><th>HI Uji Ulang</th><th>Faktor Pemicu Terbaru</th></tr>
+            </thead>
+            <tbody id="tbRtOil"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr"><h3>3. Hasil Uji Ulang Minyak OLTC 2026 (Tahap 1 → Uji Ulang)</h3></div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr><th>No</th><th>ULTG</th><th>GI</th><th>BAY</th><th>BDV OLTC T1</th><th>BDV OLTC Ulang</th><th>Air OLTC T1</th><th>Air OLTC Ulang</th><th>Prioritas Baru</th><th>Rekomendasi</th></tr>
+            </thead>
+            <tbody id="tbRtOltc"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 1B: TRAFO PERHATIAN KHUSUS (32 UNIT) -->
+    <section id="view-special" class="view">
+      <div class="kpi-grid">
+        <div class="kpi-card kpi-blue" data-sp-dom=""><div class="kpi-label">Total Perhatian Khusus</div><div class="kpi-val" id="spTotal">-</div><div class="kpi-sub">Unit unik prioritas</div></div>
+        <div class="kpi-card kpi-purple" data-sp-dom="Kombinasi"><div class="kpi-label">Multi-Parameter</div><div class="kpi-val" id="spMulti">-</div><div class="kpi-sub">Kritis ≥2 domain sekaligus</div></div>
+        <div class="kpi-card kpi-red" data-sp-dom="P0"><div class="kpi-label">Sangat Kritis (P0)</div><div class="kpi-val" id="spP0">-</div><div class="kpi-sub">Tindakan darurat &lt;1 bln</div></div>
+        <div class="kpi-card kpi-orange" data-sp-dom="DGA"><div class="kpi-label">Domain DGA</div><div class="kpi-val" id="spDga">-</div><div class="kpi-sub">Arcing / Thermal / Critical</div></div>
+        <div class="kpi-card kpi-yellow" data-sp-dom="Karakteristik"><div class="kpi-label">Domain Karakteristik</div><div class="kpi-val" id="spOil">-</div><div class="kpi-sub">BDV / Air / Oksidasi</div></div>
+        <div class="kpi-card kpi-green" data-sp-dom="OLTC"><div class="kpi-label">Domain OLTC</div><div class="kpi-val" id="spOltc">-</div><div class="kpi-sub">Prioritas ganti P0 / P1</div></div>
+      </div>
+      <div class="card">
+        <div class="card-hdr">
+          <h3>Daftar 32 Trafo Perhatian Khusus &amp; Rekomendasi Tindak Lanjut Resmi</h3>
+          <span class="hint">Klik baris mana saja untuk membuka grafik tren 3 tahun (2024–2026)</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>No</th><th>Gardu Induk</th><th>Bay / Trafo</th><th>Tegangan</th><th>Domain Kritis</th><th>Urgensi</th>
+                <th>Ringkasan DGA</th><th>Ringkasan Karakteristik</th><th>Ringkasan OLTC</th>
+                <th>Penyebab / Pemicu</th><th>Tren Anomali</th><th>Rekomendasi Tindak Lanjut</th>
+              </tr>
+            </thead>
+            <tbody id="tbSpecial"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: TREN DGA -->
+    <section id="view-dga" class="view">
+      <div class="chart-grid-2">
+        <div class="card">
+          <div class="card-hdr"><h3>Rata-rata 7 Gas DGA (2024 vs 2025 vs 2026)</h3></div>
+          <div class="chart-box"><canvas id="chGasAvg"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-hdr"><h3>Top 12 Trafo TDCG Tertinggi (2024 → 2026)</h3></div>
+          <div class="chart-box"><canvas id="chTopTdcg"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-hdr"><h3>Distribusi Key Gas Dominan (Terbaru)</h3></div>
+          <div class="chart-box"><canvas id="chKeyGas"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-hdr"><h3>Distribusi Kondisi TDCG IEEE (Terbaru)</h3></div>
+          <div class="chart-box"><canvas id="chTdcgCond"></canvas></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-hdr"><h3>Detail Pengujian DGA (2024–2026)</h3><span class="hint">Klik baris untuk grafik tren 7 gas per trafo</span></div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>No</th><th>ULTG</th><th>GI</th><th>BAY</th><th>Tgl Uji</th>
+                <th>H2</th><th>CH4</th><th>CO</th><th>CO2</th><th>C2H4</th><th>C2H6</th><th>C2H2</th>
+                <th>TDCG 24</th><th>TDCG 25</th><th>TDCG 26</th><th>Key Gas</th><th>AHI DGA</th><th>Faktor Pemicu DGA</th>
+              </tr>
+            </thead>
+            <tbody id="tbDga"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: KARAKTERISTIK MINYAK -->
+    <section id="view-oil" class="view">
+      <div class="chart-grid-2">
+        <div class="card">
+          <div class="card-hdr"><h3>Tren Rata-rata Parameter Minyak (2024 → 2026)</h3></div>
+          <div class="chart-box"><canvas id="chOilParams"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-hdr"><h3>Top 12 Trafo BDV Terendah (Terbaru)</h3></div>
+          <div class="chart-box"><canvas id="chLowBdv"></canvas></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-hdr"><h3>Detail Karakteristik Minyak (2024–2026)</h3><span class="hint">Klik baris untuk grafik tren per trafo • Dihitung sesuai Norm AHI Edisi 02 (2024)</span></div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>No</th><th>ULTG</th><th>GI</th><th>BAY</th>
+                <th>BDV 24</th><th>BDV 25</th><th>BDV 26</th>
+                <th>Air 24</th><th>Air 25</th><th>Air 26</th>
+                <th>Warna</th><th>Asam</th><th>IFT</th><th>Titik Nyala</th>
+                <th>AHI Minyak (Skor / DQ)</th><th>Pemicu (Norm Edisi 02)</th>
+              </tr>
+            </thead>
+            <tbody id="tbOil"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr"><h3>Acuan Standar Pengujian Minyak — Norm AHI Transmisi Edisi 02 (Maret 2024)</h3></div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr><th>Parameter</th><th>Kelas Tegangan / Tipe</th><th>Critical (5 / 100)</th><th>Poor (4 / 30)</th><th>Fair (3 / 10)</th><th>Good (2 / 3)</th><th>Very Good (1 / 1)</th></tr>
+            </thead>
+            <tbody>
+              <tr><td class="left"><strong>BDV Main Tank (kV/2.5mm)</strong></td><td>Um &lt;72,5 / 72,5–170 / &gt;170 kV</td><td>&lt;30 / &lt;40 / &lt;50</td><td>-</td><td>30–40 / 40–50 / 50–60</td><td>&gt;40–55 / &gt;50–60 / -</td><td>&gt;55 / &gt;60 / &gt;60</td></tr>
+              <tr><td class="left"><strong>Kadar Air / Moisture (ppm)</strong></td><td>Um &lt;72,5 / 72,5–170 / &gt;170 kV</td><td>&gt;40 / &gt;30 / &gt;20</td><td>-</td><td>30–40 / 20–30 / 15–20</td><td>20–&lt;30 / 10–&lt;20 / 10–&lt;15</td><td>&lt;20 / &lt;10 / &lt;10</td></tr>
+              <tr><td class="left"><strong>Acidity (mg KOH/g)</strong></td><td>Um &lt;72,5 / 72,5–170 / &gt;170 kV</td><td>&gt;0,3 / &gt;0,2 / &gt;0,15</td><td>-</td><td>0,15–0,3 / 0,1–0,2 / 0,1–0,15</td><td>&lt;0,15 / &lt;0,1 / &lt;0,1</td><td>≤ 0,03</td></tr>
+              <tr><td class="left"><strong>IFT (mN/m)</strong></td><td>Uninhibited / Inhibited</td><td>&lt;20 / &lt;22</td><td>-</td><td>20–25 / 22–28</td><td>&gt;25–35 / &gt;28–35</td><td>&gt; 35</td></tr>
+              <tr><td class="left"><strong>Color-Test (ASTM)</strong></td><td>Semua Tegangan</td><td>&gt; 4 (Gelap)</td><td>&gt;2,5–4</td><td>&gt;1–2,5</td><td>&gt;0,5–1</td><td>0–0,5 (Jernih)</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: OLTC -->
+    <section id="view-oltc" class="view">
+      <div class="kpi-grid">
+        <div class="kpi-card kpi-red">
+          <div class="kpi-label">Ganti OLTC P0 (Emergency)</div>
+          <div class="kpi-val" id="evOltcP0">-</div>
+          <div class="kpi-sub">BDV &lt; 25 kV • Ganti &lt; 1 bln</div>
+        </div>
+        <div class="kpi-card kpi-orange">
+          <div class="kpi-label">Ganti / Uji OLTC P1 (Urgent)</div>
+          <div class="kpi-val" id="evOltcP1">-</div>
+          <div class="kpi-sub">BDV 25–30 kV atau Air &gt; 40 ppm</div>
+        </div>
+        <div class="kpi-card kpi-purple">
+          <div class="kpi-label">Purifikasi Main Tank Segera</div>
+          <div class="kpi-val" id="evMtCrit">-</div>
+          <div class="kpi-sub">BDV Main Tank &lt; 30 kV (&lt; 1 bln)</div>
+        </div>
+        <div class="kpi-card kpi-yellow">
+          <div class="kpi-label">Treatment / Reklamasi Main Tank</div>
+          <div class="kpi-val" id="evMtOther">-</div>
+          <div class="kpi-sub">Oksidasi / Warna / Air / Poor</div>
+        </div>
+      </div>
+
+      <div class="chart-grid-2">
+        <div class="card">
+          <div class="card-hdr"><h3>Sebaran Prioritas Penggantian Minyak OLTC</h3></div>
+          <div class="chart-box"><canvas id="chOltcPrio"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-hdr"><h3>Top 12 OLTC dengan BDV Terendah (2026)</h3></div>
+          <div class="chart-box"><canvas id="chOltcLowBdv"></canvas></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr">
+          <h3>Evaluasi Prioritas Purifikasi / Reklamasi Minyak Main Tank (Critical &amp; Poor)</h3>
+          <span class="hint">Disandingkan dengan status OLTC untuk perencanaan outage terpadu</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>No</th><th>GI</th><th>BAY</th><th>Teg (kV)</th><th>AHI Minyak</th>
+                <th>BDV (kV)</th><th>Air (ppm)</th><th>Warna</th><th>Asam</th><th>IFT</th>
+                <th>Status OLTC</th><th>Rekomendasi Treatment Main Tank</th>
+              </tr>
+            </thead>
+            <tbody id="tbMtEval"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr"><h3>Detail Kondisi Minyak OLTC &amp; Prioritas Penggantian</h3><span class="hint">Klik baris untuk detail trafo</span></div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>No</th><th>ULTG</th><th>GI</th><th>BAY</th><th>MVA</th><th>Merk/Tipe OLTC</th><th>Counter</th>
+                <th>BDV 24</th><th>BDV 25</th><th>BDV 26</th><th>Uji Ulang</th><th>Air 26</th>
+                <th>Prioritas</th><th>Rekomendasi</th>
+              </tr>
+            </thead>
+            <tbody id="tbOltc"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- DETAIL MODAL PER TRAFO -->
+  <div id="detailModal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+      <div class="modal-hdr">
+        <div>
+          <h2 id="mTitle">-</h2>
+          <p id="mSub" class="subtitle"></p>
+        </div>
+        <button id="mClose" class="btn-close">&times;</button>
+      </div>
+      <div id="mBadges" class="modal-badges"></div>
+      <div id="mTriggers" class="card" style="padding:12px 14px;margin-bottom:14px;background:#fff;"></div>
+      <div class="modal-charts">
+        <div class="card"><div class="card-hdr"><h4>Tren Gas DGA (2024–2026)</h4></div><div class="chart-box-sm"><canvas id="mChDga"></canvas></div></div>
+        <div class="card"><div class="card-hdr"><h4>Tren Karakteristik Minyak (2024–2026)</h4></div><div class="chart-box-sm"><canvas id="mChOil"></canvas></div></div>
+        <div class="card"><div class="card-hdr"><h4>Tren BDV Minyak OLTC (kV)</h4></div><div class="chart-box-sm"><canvas id="mChOltc"></canvas></div></div>
+      </div>
+      <div id="mTableWrap" class="table-wrap" style="margin-top:14px"></div>
+    </div>
+  </div>
+
+  <script src="data.js?v=20261207_2"></script>
+  <script src="app.js?v=20261207_2"></script>
+  <script>window.SYNC_CFG = { localBase: 'http://localhost:8089', title: 'Dashboard Tren Uji Minyak Trafo, DGA & OLTC' };</script>
+  <script src="sync_widget.js?v=20261207_6"></script>
+</body>
+</html>

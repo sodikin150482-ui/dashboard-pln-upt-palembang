@@ -1,0 +1,911 @@
+(function () {
+  const DATA = window.MTU_DASHBOARD_DATA;
+  const ALL = DATA.assets;
+  const MTUS = DATA.meta.mtus;
+  const AHI_ORDER = ['1 - Very Good', '2 - Good', '3 - Fair', '4 - Poor', '5 - Critical', 'Belum Dinilai'];
+  const AHI_COLORS = {
+    '1 - Very Good': '#10b981',
+    '2 - Good': '#84cc16',
+    '3 - Fair': '#facc15',
+    '4 - Poor': '#f97316',
+    '5 - Critical': '#ef4444',
+    'Belum Dinilai': '#cbd5e1'
+  };
+
+  let state = { mtu: '', ultg: '', gi: '', ahi: '', trend: '', search: '', page: 1, pageSize: 25 };
+  let filtered = [];
+  let charts = { donut: null, mtu: null, gi: null, trend: null, detail: null };
+
+  // Elements
+  const el = id => document.getElementById(id);
+  el('genTime').textContent = DATA.meta.generatedAt;
+  el('sheetLink').href = DATA.meta.sheetUrl;
+
+  function fmtNum(n) { return Number(n).toLocaleString('id-ID'); }
+  function esc(s) {
+    return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+  function ahiPill(a) {
+    const cls = a === '1 - Very Good' ? 'pill-vg'
+      : a === '2 - Good' ? 'pill-g'
+      : a === '3 - Fair' ? 'pill-m'
+      : a === '4 - Poor' ? 'pill-p'
+      : a === '5 - Critical' ? 'pill-vp' : 'pill-u';
+    return `<span class="pill ${cls}">${esc(a)}</span>`;
+  }
+  function trendPill(t) {
+    if (t === 'MEMBURUK') return `<span class="pill pill-bad">MEMBURUK</span>`;
+    if (t === 'MEMBAIK')  return `<span class="pill pill-ok">MEMBAIK</span>`;
+    if (t === 'STABIL')   return `<span class="pill pill-stb">STABIL</span>`;
+    return `<span class="pill pill-u">-</span>`;
+  }
+
+  // Build MTU Tabs
+  function buildMtuTabs() {
+    const counts = {};
+    ALL.forEach(a => counts[a.mtu] = (counts[a.mtu] || 0) + 1);
+    const wrap = el('mtuTabs');
+    let html = `<button class="mtu-tab ${state.mtu === '' ? 'active' : ''}" data-mtu="">Semua MTU <span class="cnt">${fmtNum(ALL.length)}</span></button>`;
+    MTUS.forEach(m => {
+      html += `<button class="mtu-tab ${state.mtu === m ? 'active' : ''}" data-mtu="${m}">${m} <span class="cnt">${fmtNum(counts[m] || 0)}</span></button>`;
+    });
+    wrap.innerHTML = html;
+    wrap.querySelectorAll('.mtu-tab').forEach(b => {
+      b.addEventListener('click', () => {
+        state.mtu = b.dataset.mtu;
+        state.page = 1;
+        buildMtuTabs();
+        applyFilters();
+      });
+    });
+  }
+
+  // Populate ULTG & GI dropdowns
+  function initDropdowns() {
+    const ultgs = [...new Set(ALL.map(a => a.ultg).filter(Boolean))].sort();
+    el('fUltg').innerHTML = '<option value="">Semua ULTG</option>' + ultgs.map(u => `<option value="${esc(u)}">${esc(u)}</option>`).join('');
+    updateGiDropdown();
+  }
+  function updateGiDropdown() {
+    const gis = [...new Set(ALL.filter(a => !state.ultg || a.ultg === state.ultg).map(a => a.gi).filter(Boolean))].sort();
+    const cur = state.gi;
+    el('fGi').innerHTML = '<option value="">Semua GI</option>' + gis.map(g => `<option value="${esc(g)}">${esc(g)}</option>`).join('');
+    if (gis.includes(cur)) el('fGi').value = cur;
+    else { state.gi = ''; el('fGi').value = ''; }
+  }
+
+  function applyFilters() {
+    const q = state.search.trim().toLowerCase();
+    filtered = ALL.filter(a => {
+      if (state.mtu && a.mtu !== state.mtu) return false;
+      if (state.ultg && a.ultg !== state.ultg) return false;
+      if (state.gi && a.gi !== state.gi) return false;
+      if (state.ahi && a.ahi !== state.ahi) return false;
+      if (state.trend && a.tr !== state.trend) return false;
+      if (q) {
+        const hay = `${a.mtu} ${a.ultg} ${a.gi} ${a.bay} ${a.pen} ${a.trig} ${a.ahi}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+    renderKpis();
+    renderCharts();
+    renderTable();
+  }
+
+  function renderKpis() {
+    const tot = filtered.length;
+    const cnt = {};
+    let worst = 0, tested = 0;
+    filtered.forEach(a => {
+      cnt[a.ahi] = (cnt[a.ahi] || 0) + 1;
+      if (a.tr === 'MEMBURUK') worst++;
+      if (a.ahi !== 'Belum Dinilai') tested++;
+    });
+    const good = (cnt['1 - Very Good'] || 0) + (cnt['2 - Good'] || 0);
+    const pct = n => tot ? ((n / tot) * 100).toFixed(1) + '%' : '0%';
+
+    el('kTotal').textContent = fmtNum(tot);
+    el('kTestedSub').textContent = `${pct(tested)} sudah diuji (${fmtNum(tested)})`;
+    el('kGood').textContent = fmtNum(good);
+    el('kGoodSub').textContent = `${pct(good)} aset sehat`;
+    el('kMod').textContent = fmtNum(cnt['3 - Fair'] || 0);
+    el('kModSub').textContent = `${pct(cnt['3 - Fair'] || 0)} perlu pantauan`;
+    el('kPoor').textContent = fmtNum(cnt['4 - Poor'] || 0);
+    el('kPoorSub').textContent = `${pct(cnt['4 - Poor'] || 0)} prioritas korektif`;
+    el('kVp').textContent = fmtNum(cnt['5 - Critical'] || 0);
+    el('kVpSub').textContent = `${pct(cnt['5 - Critical'] || 0)} tindak lanjut segera`;
+    el('kWorst').textContent = fmtNum(worst);
+    el('kWorstSub').textContent = `${pct(worst)} tren menurun`;
+  }
+
+  function renderCharts() {
+    // 1. Donut AHI
+    const ahiCounts = AHI_ORDER.map(k => filtered.filter(a => a.ahi === k).length);
+    if (charts.donut) charts.donut.destroy();
+    charts.donut = new Chart(el('chartAhiDonut'), {
+      type: 'doughnut',
+      data: {
+        labels: AHI_ORDER,
+        datasets: [{ data: ahiCounts, backgroundColor: AHI_ORDER.map(k => AHI_COLORS[k]), borderWidth: 2, borderColor: '#fff' }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false, cutout: '56%',
+        plugins: {
+          legend: { position: 'right', labels: { boxWidth: 12, font: { size: 11 } } },
+          tooltip: {
+            callbacks: {
+              label: ctx => {
+                const v = ctx.raw;
+                const p = filtered.length ? ((v / filtered.length) * 100).toFixed(1) : 0;
+                return ` ${ctx.label}: ${fmtNum(v)} (${p}%)`;
+              }
+            }
+          }
+        }
+      }
+    });
+
+    // 2. Stacked Bar AHI per MTU
+    const mtuDatasets = AHI_ORDER.map(k => ({
+      label: k,
+      backgroundColor: AHI_COLORS[k],
+      data: MTUS.map(m => filtered.filter(a => a.mtu === m && a.ahi === k).length)
+    }));
+    if (charts.mtu) charts.mtu.destroy();
+    charts.mtu = new Chart(el('chartMtuStack'), {
+      type: 'bar',
+      data: { labels: MTUS, datasets: mtuDatasets },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } },
+        plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } } }
+      }
+    });
+
+    // 3. Top 10 GI with Most Critical + Poor
+    const giMap = {};
+    filtered.forEach(a => {
+      if (a.ahi === '5 - Critical' || a.ahi === '4 - Poor') {
+        if (!giMap[a.gi]) giMap[a.gi] = { vp: 0, p: 0 };
+        if (a.ahi === '5 - Critical') giMap[a.gi].vp++; else giMap[a.gi].p++;
+      }
+    });
+    const topGi = Object.entries(giMap).sort((a, b) => (b[1].vp + b[1].p) - (a[1].vp + a[1].p)).slice(0, 10);
+    if (charts.gi) charts.gi.destroy();
+    charts.gi = new Chart(el('chartTopGi'), {
+      type: 'bar',
+      data: {
+        labels: topGi.map(x => x[0].replace(/^GI\s+/i, '')),
+        datasets: [
+          { label: '5 - Critical', data: topGi.map(x => x[1].vp), backgroundColor: '#ef4444' },
+          { label: '4 - Poor', data: topGi.map(x => x[1].p), backgroundColor: '#f97316' }
+        ]
+      },
+      options: {
+        indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+        scales: { x: { stacked: true, beginAtZero: true }, y: { stacked: true, ticks: { font: { size: 10.5 } } } },
+        plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } }
+      }
+    });
+
+    // 4. Trend Bar
+    const trLabels = ['MEMBURUK', 'STABIL', 'MEMBAIK', 'Belum Ada Tren'];
+    const trKeys = ['MEMBURUK', 'STABIL', 'MEMBAIK', '-'];
+    const trCounts = trKeys.map(k => filtered.filter(a => a.tr === k).length);
+    if (charts.trend) charts.trend.destroy();
+    charts.trend = new Chart(el('chartTrendBar'), {
+      type: 'bar',
+      data: {
+        labels: trLabels,
+        datasets: [{
+          label: 'Jumlah Aset',
+          data: trCounts,
+          backgroundColor: ['#e11d48', '#0284c7', '#16a34a', '#94a3b8'],
+          borderRadius: 6
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        scales: { y: { beginAtZero: true } },
+        plugins: { legend: { display: false } }
+      }
+    });
+  }
+
+  function renderTable() {
+    const totalPages = Math.max(1, Math.ceil(filtered.length / state.pageSize));
+    if (state.page > totalPages) state.page = totalPages;
+    const start = (state.page - 1) * state.pageSize;
+    const slice = filtered.slice(start, start + state.pageSize);
+
+    el('rowCountInfo').textContent = `Menampilkan ${fmtNum(slice.length)} dari ${fmtNum(filtered.length)} aset`;
+    el('pageInfo').textContent = `Halaman ${state.page} / ${totalPages}`;
+    el('btnPrev').disabled = state.page <= 1;
+    el('btnNext').disabled = state.page >= totalPages;
+
+    const tbody = el('assetTbody');
+    if (slice.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="13" style="text-align:center;padding:28px;color:#64748b">Tidak ada aset yang cocok dengan filter.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = slice.map((a, idx) => `
+      <tr data-id="${a.id}">
+        <td>${start + idx + 1}</td>
+        <td><span class="pill pill-mtu">${esc(a.mtu)}</span></td>
+        <td>${esc(a.ultg)}</td>
+        <td><strong>${esc(a.gi)}</strong></td>
+        <td>${esc(a.bay)}</td>
+        <td>${esc(a.pen)}</td>
+        <td>${esc(a.ph)}</td>
+        <td>${esc(a.teg)}</td>
+        <td style="white-space:nowrap">${esc(a.d1)}</td>
+        <td>${ahiPill(a.ahi)}</td>
+        <td>${trendPill(a.tr)}</td>
+        <td class="col-wrap">${esc(a.trig)}</td>
+        <td class="col-wrap">${esc(a.rec)}</td>
+      </tr>
+    `).join('');
+
+    tbody.querySelectorAll('tr[data-id]').forEach(tr => {
+      tr.addEventListener('click', () => {
+        const asset = ALL.find(x => x.id === Number(tr.dataset.id));
+        if (asset) openModal(asset);
+      });
+    });
+  }
+
+  function openModal(a) {
+    el('mBadges').innerHTML = `<span class="pill pill-mtu">${esc(a.mtu)}</span> ${ahiPill(a.ahi)} ${trendPill(a.tr)}`;
+    el('mTitle').textContent = `${a.gi} — ${a.bay}`;
+    el('mSubtitle').textContent = `${a.ultg} • Penempatan: ${a.pen} • Fasa: ${a.ph} • Tegangan: ${a.teg} kV`;
+
+    el('mInfoGrid').innerHTML = `
+      <div class="info-item"><div class="lbl">AHI Power Inspect</div><div class="val">${esc(a.ahip)}</div></div>
+      <div class="info-item"><div class="lbl">Klasifikasi AHI (Uji)</div><div class="val">${esc(a.ahi)}</div></div>
+      <div class="info-item"><div class="lbl">Status Kondisi</div><div class="val">${esc(a.st)}</div></div>
+      <div class="info-item"><div class="lbl">Tanggal Uji Terakhir</div><div class="val">${esc(a.d1)}</div></div>
+    `;
+
+    el('thP3').textContent = `P3 (${a.d3})`;
+    el('thP2').textContent = `P2 (${a.d2})`;
+    el('thP1').textContent = `P1 (${a.d1})`;
+
+    function evalMtuParamLevel(mtu, name, rawVal, teg, bay) {
+      if (rawVal === null || rawVal === undefined || rawVal === '' || rawVal === '-') return 0;
+      const n = Number(String(rawVal).replace(',', '.'));
+      if (!Number.isFinite(n)) return 0;
+      const kvM = String(teg || '').match(/(\d+)/);
+      const kv = kvM ? Number(kvM[1]) : 150;
+      const isReaktor = /REAKTOR|REACTOR/i.test(String(bay || ''));
+      const nm = String(name || '').toLowerCase();
+
+      if (mtu === 'TRAFO') {
+        if (nm.includes('isolasi')) { const r = kv > 0 ? n / kv : n; return r < 1 ? 5 : r <= 5 ? 4 : r <= 10 ? 3 : 2; }
+        if (nm.includes('pi min') || nm === 'pi') { return n < 1.11 ? 5 : n <= 1.25 ? 4 : n <= 1.5 ? 3 : n <= 2.0 ? 2 : 1; }
+        if (nm.includes('bushing')) { return n > 0.7 ? 5 : n > 0.5 ? 4 : n > 0.4 ? 3 : 1; }
+        if (nm.includes('tan delta')) {
+          return isReaktor ? (n > 1 ? 5 : n > 0.5 ? 3 : 1) : (n > 2 ? 5 : n > 1.5 ? 4 : n > 1 ? 3 : n >= 0.5 ? 2 : 1);
+        }
+        if (nm.includes('bdv')) {
+          if (kv < 72.5) return n < 30 ? 5 : n <= 40 ? 3 : n <= 55 ? 2 : 1;
+          if (kv <= 170) return n < 40 ? 5 : n <= 50 ? 3 : n <= 60 ? 2 : 1;
+          return n < 50 ? 5 : n <= 60 ? 3 : 1;
+        }
+        if (nm.includes('kadar air')) {
+          if (kv < 72.5) return n > 40 ? 5 : n >= 30 ? 3 : 1;
+          if (kv <= 170) return n > 30 ? 5 : n >= 20 ? 3 : 1;
+          return n > 20 ? 5 : n >= 15 ? 3 : 1;
+        }
+        if (nm.includes('warna')) { return n > 3.5 ? 5 : n >= 2.0 ? 3 : 1; }
+        if (nm.includes('asam') || nm.includes('acidity')) {
+          if (kv < 72.5) return n > 0.3 ? 5 : n >= 0.15 ? 3 : 1;
+          if (kv <= 170) return n > 0.2 ? 5 : n >= 0.1 ? 3 : 1;
+          return n > 0.15 ? 5 : n >= 0.1 ? 3 : 1;
+        }
+        if (nm.includes('ift')) {
+          if (kv < 72.5) return n < 22 ? 5 : n <= 28 ? 3 : 1;
+          if (kv <= 170) return n < 25 ? 5 : n <= 32 ? 3 : 1;
+          return n < 28 ? 5 : n <= 35 ? 3 : 1;
+        }
+        if (nm.includes('tdcg')) { return n > 4630 ? 5 : n > 1920 ? 4 : n > 720 ? 3 : 1; }
+        if (nm.includes('h2'))   { return n > 1800 ? 5 : n > 700 ? 4 : n > 100 ? 3 : 1; }
+        if (nm.includes('ch4'))  { return n > 1000 ? 5 : n > 400 ? 4 : n > 120 ? 3 : 1; }
+        if (nm.includes('co2'))  { return n > 10000 ? 5 : n > 4000 ? 4 : n > 2500 ? 3 : 1; }
+        if (nm.includes('co'))   { return n > 1400 ? 5 : n > 570 ? 4 : n > 350 ? 3 : 1; }
+        if (nm.includes('c2h4')) { return n > 200 ? 5 : n > 100 ? 4 : n > 50 ? 3 : 1; }
+        if (nm.includes('c2h6')) { return n > 150 ? 5 : n > 100 ? 4 : n > 65 ? 3 : 1; }
+        if (nm.includes('c2h2')) { return n > 35 ? 5 : n > 9 ? 4 : n > 1 ? 3 : 1; }
+        if (nm.includes('rdc'))  { return Math.abs(n) > 5 ? 5 : Math.abs(n) > 2 ? 3 : 1; }
+        if (nm.includes('rasio')) { return Math.abs(n) > 0.5 ? 5 : Math.abs(n) > 0.2 ? 3 : 1; }
+      } else if (mtu === 'PMT') {
+        if (nm.includes('opening')) {
+          const opCrit = kv >= 275 ? 45 : kv >= 150 ? 55 : 70;
+          const opPoor = kv >= 275 ? 35 : kv >= 150 ? 40 : 50;
+          return n > opCrit ? 5 : n > opPoor ? 4 : 2;
+        }
+        if (nm.includes('closing')) { return n > 110 ? 5 : 2; }
+        if (nm.includes('serempak')) { return n > 4 ? 5 : 2; }
+        if (nm.includes('isolasi')) { return n < 1000 ? 5 : n <= 2000 ? 4 : n <= 5000 ? 3 : n <= 10000 ? 2 : 1; }
+        if (nm.includes('kontak')) { return n > 100 ? 5 : n > 80 ? 4 : n >= 40 ? 3 : 2; }
+        if (nm.includes('purity')) { return n < 97 ? 5 : n < 98.5 ? 2 : 1; }
+        if (nm.includes('so2')) { return n >= 12 ? 5 : 2; }
+        if (nm.includes('dew point')) { return n >= -5 ? 5 : 2; }
+        if (nm.includes('moisture')) { return n > 300 ? 5 : n > 150 ? 3 : 2; }
+      } else if (mtu === 'CT') {
+        if (nm.includes('rasio')) { return Math.abs(n) >= 1.2 ? 4 : 2; }
+        if (nm.includes('isolasi')) { const r = kv > 0 ? n / kv : n; return r < 1 ? 5 : r <= 5 ? 4 : r <= 10 ? 3 : 2; }
+        if (nm.includes('kapasitansi')) { return Math.abs(n) > 10 ? 5 : Math.abs(n) > 5 ? 3 : 2; }
+        if (nm.includes('tan delta')) {
+          return kv >= 275 ? (n > 0.5 ? 5 : n >= 0.3 ? 4 : 1) : (n > 1.0 ? 5 : n >= 0.7 ? 4 : n > 0.5 ? 2 : 1);
+        }
+      } else if (mtu === 'CVT-PT') {
+        if (nm.includes('rasio')) { return Math.abs(n) >= 1.2 ? 4 : 2; }
+        if (nm.includes('isolasi')) { const r = kv > 0 ? n / kv : n; return r <= 2 ? 5 : r <= 5 ? 4 : r <= 10 ? 3 : 2; }
+        if (nm.includes('kapasitansi')) { return (n > 10 || n < -5) ? 5 : 2; }
+        if (nm.includes('tan delta')) { return n >= 1.0 ? 5 : n > 0.5 ? 2 : 1; }
+      } else if (mtu === 'PMS') {
+        if (nm.includes('isolasi')) {
+          const lim = kv >= 500 ? 289 : kv >= 275 ? 159 : kv >= 150 ? 87 : 41;
+          return n < lim ? 5 : n > 10000 ? 1 : 2;
+        }
+        if (nm.includes('kontak')) { return n > 200 ? 5 : n > 120 ? 4 : n > 100 ? 3 : n < 50 ? 1 : 2; }
+        if (nm.includes('motor')) { return (n < 187 || n > 253) ? 3 : 2; }
+      } else if (mtu === 'LA') {
+        if (nm.includes('isolasi') || nm.includes('tumpu')) { return n < 1000 ? 5 : 2; }
+        if (nm.includes('lcm') || nm.includes('bocor')) {
+          const cLim = kv >= 500 ? 250 : kv >= 275 ? 200 : kv >= 150 ? 150 : 100;
+          const pLim = kv >= 500 ? 200 : kv >= 275 ? 160 : kv >= 150 ? 100 : 80;
+          return n >= cLim ? 5 : n >= pLim ? 4 : 2;
+        }
+      }
+      return 0;
+    }
+
+    function evalMtuParamCond(mtu, name, rawVal, teg, bay) {
+      const lvl = evalMtuParamLevel(mtu, name, rawVal, teg, bay);
+      const lbl = lvl === 5 ? '5 - Critical' : lvl === 4 ? '4 - Poor' : lvl === 3 ? '3 - Fair' : lvl === 2 ? '2 - Good' : lvl === 1 ? '1 - Very Good' : '';
+      if (!lbl) return '-';
+      const styles = {
+        '5 - Critical':  'background:#fee2e2;color:#b91c1c;border:1px solid #fecaca',
+        '4 - Poor':      'background:#ffedd5;color:#c2410c;border:1px solid #fed7aa',
+        '3 - Fair':      'background:#fef9c3;color:#a16207;border:1px solid #fef08a',
+        '2 - Good':      'background:#dcfce7;color:#15803d;border:1px solid #bbf7d0',
+        '1 - Very Good': 'background:#e0f2fe;color:#0369a1;border:1px solid #bae6fd'
+      };
+      return `<span style="display:inline-block;padding:2px 7px;border-radius:999px;font-size:10.5px;font-weight:600;line-height:1.35;white-space:nowrap;${styles[lbl]}">${lbl}</span>`;
+    }
+
+    let worstIdx = 0, worstLvl = 0;
+    a.m.forEach((m, idx) => {
+      const l1 = evalMtuParamLevel(a.mtu, m.n, m.p1, a.teg, a.bay);
+      if (l1 > worstLvl) { worstLvl = l1; worstIdx = idx; }
+    });
+
+    el('mParamTbody').innerHTML = a.m.map(m => {
+      const l1 = evalMtuParamLevel(a.mtu, m.n, m.p1, a.teg, a.bay);
+      const rowBg = l1 === 5 ? ' style="background:#fef2f2"' : l1 === 4 ? ' style="background:#fff7ed"' : '';
+      return `
+      <tr${rowBg}>
+        <td><strong>${esc(m.n)}</strong></td>
+        <td>${esc(m.p3)}</td>
+        <td>${evalMtuParamCond(a.mtu, m.n, m.p3, a.teg, a.bay)}</td>
+        <td>${esc(m.p2)}</td>
+        <td>${evalMtuParamCond(a.mtu, m.n, m.p2, a.teg, a.bay)}</td>
+        <td><strong>${esc(m.p1)}</strong></td>
+        <td>${evalMtuParamCond(a.mtu, m.n, m.p1, a.teg, a.bay)}</td>
+      </tr>
+    `;
+    }).join('');
+
+    el('mRecBox').innerHTML = `
+      <div><strong>Parameter Pemicu:</strong> ${esc(a.trig)}</div>
+      <div style="margin-top:6px"><strong>Rekomendasi Tindak Lanjut:</strong> ${esc(a.rec)}</div>
+    `;
+
+    // Metric pills + chart (auto-select worst Critical/Poor metric if any!)
+    const pillsWrap = el('mMetricPills');
+    pillsWrap.innerHTML = a.m.map((m, i) => {
+      const l1 = evalMtuParamLevel(a.mtu, m.n, m.p1, a.teg, a.bay);
+      const dot = l1 === 5 ? ' <span style="color:#dc2626">●</span>' : l1 === 4 ? ' <span style="color:#ea580c">●</span>' : '';
+      return `<button class="metric-pill ${i === worstIdx ? 'active' : ''}" data-idx="${i}">${esc(m.n)}${dot}</button>`;
+    }).join('');
+    pillsWrap.querySelectorAll('.metric-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        pillsWrap.querySelectorAll('.metric-pill').forEach(x => x.classList.remove('active'));
+        btn.classList.add('active');
+        drawDetailChart(a, Number(btn.dataset.idx));
+      });
+    });
+    drawDetailChart(a, worstIdx);
+    el('assetModal').classList.remove('hidden');
+  }
+
+  function drawDetailChart(a, metricIdx) {
+    const m = a.m[metricIdx];
+    const toNum = v => (v === '-' || v === '' || v === null || v === undefined || isNaN(Number(v))) ? null : Number(v);
+    const pts = [toNum(m.p3), toNum(m.p2), toNum(m.p1)];
+    const labels = [`P3 (${a.d3})`, `P2 (${a.d2})`, `P1 (${a.d1})`];
+
+    if (charts.detail) charts.detail.destroy();
+    charts.detail = new Chart(el('chartAssetDetail'), {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [{
+          label: m.n,
+          data: pts,
+          borderColor: '#00a2b9',
+          backgroundColor: 'rgba(0, 162, 185, 0.16)',
+          borderWidth: 3,
+          pointRadius: 6,
+          pointBackgroundColor: '#0f2942',
+          fill: true,
+          tension: 0.25,
+          spanGaps: true
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: true, position: 'top' } },
+        scales: { y: { beginAtZero: false } }
+      }
+    });
+  }
+
+  // Export CSV
+  function exportCsv() {
+    const headers = ['MTU','ULTG','GI','BAY','PENEMPATAN','FASA','TEG_KV','TGL_P3','TGL_P2','TGL_P1','AHI_POWER_INSPECT','KLASIFIKASI_AHI','STATUS','TREN','PARAMETER_PEMICU','REKOMENDASI'];
+    const csvEscape = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const lines = [headers.join(',')];
+    filtered.forEach(a => {
+      lines.push([a.mtu,a.ultg,a.gi,a.bay,a.pen,a.ph,a.teg,a.d3,a.d2,a.d1,a.ahip,a.ahi,a.st,a.tr,a.trig,a.rec].map(csvEscape).join(','));
+    });
+    const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `trend_ahi_mtu_upt_palembang_${state.mtu || 'ALL'}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  // Event listeners
+  el('fUltg').addEventListener('change', e => { state.ultg = e.target.value; state.page = 1; updateGiDropdown(); applyFilters(); });
+  el('fGi').addEventListener('change', e => { state.gi = e.target.value; state.page = 1; applyFilters(); });
+  el('fAhi').addEventListener('change', e => { state.ahi = e.target.value; state.page = 1; applyFilters(); });
+  el('fTrend').addEventListener('change', e => { state.trend = e.target.value; state.page = 1; applyFilters(); });
+  el('fSearch').addEventListener('input', e => { state.search = e.target.value; state.page = 1; applyFilters(); });
+  el('pageSize').addEventListener('change', e => { state.pageSize = Number(e.target.value); state.page = 1; renderTable(); });
+  el('btnPrev').addEventListener('click', () => { if (state.page > 1) { state.page--; renderTable(); } });
+  el('btnNext').addEventListener('click', () => { state.page++; renderTable(); });
+  el('btnExportCsv').addEventListener('click', exportCsv);
+  el('btnReset').addEventListener('click', () => {
+    state = { mtu: '', ultg: '', gi: '', ahi: '', trend: '', search: '', page: 1, pageSize: state.pageSize };
+    el('fUltg').value = ''; el('fGi').value = ''; el('fAhi').value = ''; el('fTrend').value = ''; el('fSearch').value = '';
+    updateGiDropdown(); buildMtuTabs(); applyFilters();
+  });
+  document.querySelectorAll('.kpi-card').forEach(c => {
+    c.addEventListener('click', () => {
+      if (c.dataset.quickTrend) {
+        state.trend = state.trend === c.dataset.quickTrend ? '' : c.dataset.quickTrend;
+        el('fTrend').value = state.trend;
+      } else {
+        state.ahi = c.dataset.quickAhi;
+        el('fAhi').value = state.ahi;
+      }
+      state.page = 1;
+      applyFilters();
+    });
+  });
+  el('btnCloseModal').addEventListener('click', () => el('assetModal').classList.add('hidden'));
+  el('assetModal').addEventListener('click', e => { if (e.target === el('assetModal')) el('assetModal').classList.add('hidden'); });
+
+  // Init
+  buildMtuTabs();
+  initDropdowns();
+  applyFilters();
+
+  // =========================================================================
+  // VIEW 2: GRAFIK & AHI PER MTU (PERIODE TERAKHIR)
+  // =========================================================================
+  const MTU_LABELS = {
+    'TRAFO': 'TRAFO / IBT / REAKTOR',
+    'PMT': 'PMT (Circuit Breaker)',
+    'CT': 'CT (Current Transformer)',
+    'CVT-PT': 'CVT / PT',
+    'PMS': 'PMS (Disconnecting Switch)',
+    'LA': 'LA (Lightning Arrester)'
+  };
+  const AHI_SCORE = { '1 - Very Good': 1, '2 - Good': 2, '3 - Fair': 3, '4 - Poor': 4, '5 - Critical': 5 };
+  let pmState = { ultg: '', gi: '', year: '', chartMode: 'coverage3p' };
+  let pmSelectedMetric = {}; // per-MTU selected metric index
+  let pmCharts = [];
+  let pmLeftCharts = {}; // per-MTU left chart instance
+  let currentView = 'overview';
+
+  function getP1Year(a) {
+    if (!a.d1 || a.d1 === '-') return null;
+    const m = String(a.d1).match(/^(\d{4})/);
+    return m ? Number(m[1]) : null;
+  }
+  function toNumOrNull(v) {
+    if (v === null || v === undefined || v === '' || v === '-') return null;
+    const n = Number(v);
+    return Number.isFinite(n) ? n : null;
+  }
+  function avgArr(arr) {
+    if (!arr.length) return null;
+    return arr.reduce((s, x) => s + x, 0) / arr.length;
+  }
+  function fmtMetricVal(v) {
+    if (v === null || v === undefined) return '-';
+    if (Math.abs(v) >= 1000) return Math.round(v).toLocaleString('id-ID');
+    if (Math.abs(v) >= 10) return v.toFixed(1);
+    return v.toFixed(2);
+  }
+  function isHigherBetter(metricName) {
+    return /isolasi|pi min|bdv/i.test(metricName);
+  }
+
+  function initPerMtuFilters() {
+    const ultgs = [...new Set(ALL.map(a => a.ultg).filter(Boolean))].sort();
+    el('pmUltg').innerHTML = '<option value="">Semua ULTG</option>' + ultgs.map(u => `<option value="${esc(u)}">${esc(u)}</option>`).join('');
+    updatePmGi();
+  }
+  function updatePmGi() {
+    const gis = [...new Set(ALL.filter(a => !pmState.ultg || a.ultg === pmState.ultg).map(a => a.gi).filter(Boolean))].sort();
+    const cur = pmState.gi;
+    el('pmGi').innerHTML = '<option value="">Semua GI</option>' + gis.map(g => `<option value="${esc(g)}">${esc(g)}</option>`).join('');
+    if (gis.includes(cur)) el('pmGi').value = cur;
+    else { pmState.gi = ''; el('pmGi').value = ''; }
+  }
+
+  function scoreClass(avg) {
+    if (avg === null) return { cls: 'pill-u', lbl: 'Belum Dinilai' };
+    if (avg <= 1.5) return { cls: 'pill-vg', lbl: `${avg.toFixed(2)} • Very Good` };
+    if (avg <= 2.3) return { cls: 'pill-g',  lbl: `${avg.toFixed(2)} • Good` };
+    if (avg <= 3.2) return { cls: 'pill-m',  lbl: `${avg.toFixed(2)} • Fair` };
+    if (avg <= 4.0) return { cls: 'pill-p',  lbl: `${avg.toFixed(2)} • Poor` };
+    return { cls: 'pill-vp', lbl: `${avg.toFixed(2)} • Critical` };
+  }
+
+  function computeMtuMetricStats(list) {
+    if (!list.length || !list[0].m) return [];
+    const mCount = list[0].m.length;
+    const stats = [];
+    for (let i = 0; i < mCount; i++) {
+      const name = list[0].m[i].n;
+      const v3 = [], v2 = [], v1 = [];
+      list.forEach(a => {
+        if (!a.m || !a.m[i]) return;
+        const n3 = toNumOrNull(a.m[i].p3); if (n3 !== null) v3.push(n3);
+        const n2 = toNumOrNull(a.m[i].p2); if (n2 !== null) v2.push(n2);
+        const n1 = toNumOrNull(a.m[i].p1); if (n1 !== null) v1.push(n1);
+      });
+      stats.push({ name, a3: avgArr(v3), a2: avgArr(v2), a1: avgArr(v1), c3: v3.length, c2: v2.length, c1: v1.length });
+    }
+    return stats;
+  }
+
+  function drawMtuLeftChart(mtu, safeId, stats, mIdx) {
+    if (pmLeftCharts[mtu]) { try { pmLeftCharts[mtu].destroy(); } catch (e) {} }
+    const st = stats[mIdx] || stats[0];
+    if (!st) return;
+    const c = new Chart(el(`pmParam_${safeId}`), {
+      type: 'bar',
+      data: {
+        labels: [`P3 (4 Thn Lalu)\n[n=${st.c3}]`, `P2 (2 Thn Lalu)\n[n=${st.c2}]`, `P1 (Terakhir)\n[n=${st.c1}]`],
+        datasets: [{
+          label: `Rata-rata ${st.name}`,
+          data: [st.a3, st.a2, st.a1],
+          backgroundColor: ['#94a3b8', '#38bdf8', '#0f2942'],
+          borderRadius: 6
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        scales: { y: { beginAtZero: true, ticks: { font: { size: 10 } } }, x: { ticks: { font: { size: 10 } } } },
+        plugins: {
+          legend: { display: false },
+          tooltip: { callbacks: { label: ctx => ` Rata-rata ${st.name}: ${fmtMetricVal(ctx.raw)}` } }
+        }
+      }
+    });
+    pmLeftCharts[mtu] = c;
+    pmCharts.push(c);
+  }
+
+  function renderPerMtuView() {
+    pmCharts.forEach(c => { try { c.destroy(); } catch (e) {} });
+    pmCharts = [];
+    pmLeftCharts = {};
+
+    const baseList = ALL.filter(a => {
+      if (pmState.ultg && a.ultg !== pmState.ultg) return false;
+      if (pmState.gi && a.gi !== pmState.gi) return false;
+      if (pmState.year) {
+        const y = getP1Year(a);
+        if (pmState.year === 'OLD') { if (!y || y > 2022) return false; }
+        else { if (String(y) !== pmState.year) return false; }
+      }
+      return true;
+    });
+
+    const tbody = el('pmSummaryTbody');
+    const sumRows = [];
+    let grand = { tot: 0, p3: 0, p2: 0, p1: 0, good: 0, m: 0, p: 0, vp: 0, worst: 0, scoreSum: 0, scoreCnt: 0 };
+
+    const grid = el('pmCardsGrid');
+    grid.innerHTML = '';
+
+    MTUS.forEach(mtu => {
+      const list = baseList.filter(a => a.mtu === mtu);
+      const cnt = { '1 - Very Good': 0, '2 - Good': 0, '3 - Fair': 0, '4 - Poor': 0, '5 - Critical': 0, 'Belum Dinilai': 0 };
+      let scoreSum = 0, scoreCnt = 0, cP3 = 0, cP2 = 0, cP1 = 0;
+      const trBuckets = { 'MEMBURUK': 0, 'STABIL': 0, 'MEMBAIK': 0, '-': 0 };
+
+      list.forEach(a => {
+        cnt[a.ahi] = (cnt[a.ahi] || 0) + 1;
+        if (AHI_SCORE[a.ahi]) { scoreSum += AHI_SCORE[a.ahi]; scoreCnt++; }
+        if (a.d3 && a.d3 !== '-') cP3++;
+        if (a.d2 && a.d2 !== '-') cP2++;
+        if (a.d1 && a.d1 !== '-') cP1++;
+        trBuckets[a.tr] = (trBuckets[a.tr] || 0) + 1;
+      });
+
+      const avg = scoreCnt ? scoreSum / scoreCnt : null;
+      const sc = scoreClass(avg);
+      const goodCnt = cnt['1 - Very Good'] + cnt['2 - Good'];
+      const pct = n => list.length ? ((n / list.length) * 100).toFixed(0) + '%' : '0%';
+
+      grand.tot += list.length; grand.p3 += cP3; grand.p2 += cP2; grand.p1 += cP1;
+      grand.good += goodCnt; grand.m += cnt['3 - Fair']; grand.p += cnt['4 - Poor']; grand.vp += cnt['5 - Critical'];
+      grand.worst += trBuckets['MEMBURUK']; grand.scoreSum += scoreSum; grand.scoreCnt += scoreCnt;
+
+      sumRows.push(`
+        <tr data-jump-mtu="${mtu}">
+          <td><span class="pill pill-mtu">${mtu}</span></td>
+          <td><strong>${fmtNum(list.length)}</strong></td>
+          <td>${fmtNum(cP3)} <span style="color:#64748b">(${pct(cP3)})</span></td>
+          <td>${fmtNum(cP2)} <span style="color:#64748b">(${pct(cP2)})</span></td>
+          <td><strong>${fmtNum(cP1)}</strong> <span style="color:#0369a1;font-weight:700">(${pct(cP1)})</span></td>
+          <td><span class="pill pill-vg">${fmtNum(goodCnt)}</span></td>
+          <td><span class="pill pill-m">${fmtNum(cnt['3 - Fair'])}</span></td>
+          <td><span class="pill pill-p">${fmtNum(cnt['4 - Poor'])}</span></td>
+          <td><span class="pill pill-vp">${fmtNum(cnt['5 - Critical'])}</span></td>
+          <td><span class="pill pill-bad">${fmtNum(trBuckets['MEMBURUK'])}</span></td>
+          <td><span class="pill ${sc.cls}">${sc.lbl}</span></td>
+        </tr>
+      `);
+
+      const stats = computeMtuMetricStats(list);
+      const selIdx = Math.min(pmSelectedMetric[mtu] || 0, Math.max(0, stats.length - 1));
+      pmSelectedMetric[mtu] = selIdx;
+
+      const paramRowsHtml = stats.map((st, idx) => {
+        let deltaHtml = '<span class="delta-fl">-</span>';
+        if (st.a2 !== null && st.a1 !== null && st.a2 !== 0) {
+          const dPct = ((st.a1 - st.a2) / Math.abs(st.a2)) * 100;
+          const better = isHigherBetter(st.name) ? dPct > 0 : dPct < 0;
+          const cls = Math.abs(dPct) < 5 ? 'delta-fl' : (better ? 'delta-up' : 'delta-dn');
+          deltaHtml = `<span class="${cls}">${dPct >= 0 ? '+' : ''}${dPct.toFixed(1)}%</span>`;
+        }
+        return `
+          <tr class="${idx === selIdx ? 'active-row' : ''}" data-pick-metric="${idx}">
+            <td>${esc(st.name)}</td>
+            <td>${fmtMetricVal(st.a3)}</td>
+            <td>${fmtMetricVal(st.a2)}</td>
+            <td><strong>${fmtMetricVal(st.a1)}</strong></td>
+            <td>${deltaHtml}</td>
+          </tr>
+        `;
+      }).join('');
+
+      const prio = list.filter(a => a.ahi === '5 - Critical' || a.ahi === '4 - Poor').slice(0, 3);
+      const prioHtml = prio.length
+        ? `<div class="priority-box">
+             <div class="priority-title">Top Aset Prioritas (${mtu}) — Klik untuk Grafik Tren Aset</div>
+             ${prio.map(a => `
+               <div class="priority-item" data-open-id="${a.id}">
+                 <div>
+                   <div class="priority-name">${esc(a.gi)} — ${esc(a.bay)} <span style="font-weight:500;color:#64748b">(${esc(a.ph)})</span></div>
+                   <div class="priority-trig">${esc(a.trig)}</div>
+                 </div>
+                 ${ahiPill(a.ahi)}
+               </div>
+             `).join('')}
+           </div>`
+        : `<div class="priority-box healthy">
+             <div class="priority-title">Status Prioritas (${mtu})</div>
+             <div style="font-size:12px;color:#166534">Tidak ada aset berkategori 4 - Poor atau 5 - Critical pada filter ini.</div>
+           </div>`;
+
+      const safeId = mtu.replace(/[^A-Za-z0-9]/g, '_');
+      const rightTitle = pmState.chartMode === 'coverage3p' ? 'Cakupan Uji 3 Periode (P3 → P2 → P1)'
+        : pmState.chartMode === 'ahi' ? 'Distribusi Klasifikasi AHI' : 'Arah Tren 3 Periode';
+
+      const card = document.createElement('div');
+      card.className = 'mtu-panel';
+      card.innerHTML = `
+        <div class="mtu-panel-head">
+          <div class="mtu-panel-title">
+            <span class="pill pill-mtu" style="font-size:12px;padding:4px 10px">${mtu}</span>
+            <div>
+              <h3>${MTU_LABELS[mtu] || mtu}</h3>
+              <div class="mtu-panel-meta">Total: <strong>${fmtNum(list.length)}</strong> • P3: <strong>${fmtNum(cP3)}</strong> &rarr; P2: <strong>${fmtNum(cP2)}</strong> &rarr; P1: <strong>${fmtNum(cP1)}</strong></div>
+            </div>
+          </div>
+          <div class="mtu-panel-actions">
+            <span class="ahi-score-badge ${sc.cls}">${sc.lbl}</span>
+            <button class="btn btn-outline btn-sm" data-goto-mtu="${mtu}" style="color:var(--navy);border-color:var(--border);background:#fff">Detail &rarr;</button>
+          </div>
+        </div>
+        <div class="ahi-strip">
+          <span class="ahi-chip pill-vg">1-VG: ${fmtNum(cnt['1 - Very Good'])}</span>
+          <span class="ahi-chip pill-g">2-Good: ${fmtNum(cnt['2 - Good'])}</span>
+          <span class="ahi-chip pill-m">3-Fair: ${fmtNum(cnt['3 - Fair'])}</span>
+          <span class="ahi-chip pill-p">4-Poor: ${fmtNum(cnt['4 - Poor'])}</span>
+          <span class="ahi-chip pill-vp">5-Crit: ${fmtNum(cnt['5 - Critical'])}</span>
+          <span class="ahi-chip pill-u">Belum: ${fmtNum(cnt['Belum Dinilai'])}</span>
+        </div>
+        <div class="mtu-panel-charts">
+          <div class="mini-chart-box">
+            <div class="mini-chart-head">
+              <div class="mini-chart-title">Perbandingan 3 Periode</div>
+              <select class="mini-metric-sel" id="pmSel_${safeId}">
+                ${stats.map((s, i) => `<option value="${i}" ${i === selIdx ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}
+              </select>
+            </div>
+            <div class="mini-chart-wrap"><canvas id="pmParam_${safeId}"></canvas></div>
+          </div>
+          <div class="mini-chart-box">
+            <div class="mini-chart-head">
+              <div class="mini-chart-title">${rightTitle}</div>
+            </div>
+            <div class="mini-chart-wrap"><canvas id="pmRight_${safeId}"></canvas></div>
+          </div>
+        </div>
+        <table class="p3-table" id="pmTbl_${safeId}">
+          <thead>
+            <tr>
+              <th>Rata-rata Parameter Uji (Klik baris untuk grafik)</th>
+              <th>P3 (4 Thn)</th>
+              <th>P2 (2 Thn)</th>
+              <th>P1 (Akhir)</th>
+              <th>&Delta; P2&rarr;P1</th>
+            </tr>
+          </thead>
+          <tbody>${paramRowsHtml}</tbody>
+        </table>
+        ${prioHtml}
+      `;
+      grid.appendChild(card);
+
+      // Draw Left Chart (3-Period Parameter Comparison)
+      drawMtuLeftChart(mtu, safeId, stats, selIdx);
+
+      // Wire metric selector & table row click
+      const selEl = el(`pmSel_${safeId}`);
+      const tblEl = el(`pmTbl_${safeId}`);
+      const updateSelectedMetric = idx => {
+        pmSelectedMetric[mtu] = idx;
+        if (selEl) selEl.value = String(idx);
+        tblEl.querySelectorAll('tbody tr').forEach((tr, i) => tr.classList.toggle('active-row', i === idx));
+        drawMtuLeftChart(mtu, safeId, stats, idx);
+      };
+      if (selEl) selEl.addEventListener('change', e => updateSelectedMetric(Number(e.target.value)));
+      tblEl.querySelectorAll('tbody tr[data-pick-metric]').forEach(tr => {
+        tr.addEventListener('click', () => updateSelectedMetric(Number(tr.dataset.pickMetric)));
+      });
+
+      // Draw Right Chart based on pmState.chartMode
+      let cRight;
+      if (pmState.chartMode === 'coverage3p') {
+        cRight = new Chart(el(`pmRight_${safeId}`), {
+          type: 'bar',
+          data: {
+            labels: ['P3 (4 Thn Lalu)', 'P2 (2 Thn Lalu)', 'P1 (Terakhir)'],
+            datasets: [
+              { label: 'Sudah Diuji', data: [cP3, cP2, cP1], backgroundColor: '#00a2b9', borderRadius: 5 },
+              { label: 'Belum Diuji', data: [list.length - cP3, list.length - cP2, list.length - cP1], backgroundColor: '#e2e8f0', borderRadius: 5 }
+            ]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            scales: { x: { stacked: true, ticks: { font: { size: 10 } } }, y: { stacked: true, beginAtZero: true, ticks: { font: { size: 10 } } } },
+            plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } } }
+          }
+        });
+      } else if (pmState.chartMode === 'ahi') {
+        cRight = new Chart(el(`pmRight_${safeId}`), {
+          type: 'doughnut',
+          data: {
+            labels: AHI_ORDER,
+            datasets: [{ data: AHI_ORDER.map(k => cnt[k]), backgroundColor: AHI_ORDER.map(k => AHI_COLORS[k]), borderWidth: 1.5, borderColor: '#fff' }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false, cutout: '54%',
+            plugins: { legend: { position: 'right', labels: { boxWidth: 10, font: { size: 10 } } } }
+          }
+        });
+      } else {
+        cRight = new Chart(el(`pmRight_${safeId}`), {
+          type: 'bar',
+          data: {
+            labels: ['MEMBURUK', 'STABIL', 'MEMBAIK', 'Belum'],
+            datasets: [{ data: [trBuckets['MEMBURUK'], trBuckets['STABIL'], trBuckets['MEMBAIK'], trBuckets['-']], backgroundColor: ['#e11d48', '#0284c7', '#16a34a', '#94a3b8'], borderRadius: 5 }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            scales: { y: { beginAtZero: true, ticks: { font: { size: 10 } } }, x: { ticks: { font: { size: 10 } } } },
+            plugins: { legend: { display: false } }
+          }
+        });
+      }
+      pmCharts.push(cRight);
+    });
+
+    // Grand total row
+    const gAvg = grand.scoreCnt ? grand.scoreSum / grand.scoreCnt : null;
+    const gSc = scoreClass(gAvg);
+    const gPct = n => grand.tot ? ((n / grand.tot) * 100).toFixed(0) + '%' : '0%';
+    sumRows.push(`
+      <tr style="background:#f1f5f9;font-weight:700;cursor:default">
+        <td>TOTAL 6 MTU</td>
+        <td>${fmtNum(grand.tot)}</td>
+        <td>${fmtNum(grand.p3)} (${gPct(grand.p3)})</td>
+        <td>${fmtNum(grand.p2)} (${gPct(grand.p2)})</td>
+        <td>${fmtNum(grand.p1)} (${gPct(grand.p1)})</td>
+        <td>${fmtNum(grand.good)}</td>
+        <td>${fmtNum(grand.m)}</td>
+        <td>${fmtNum(grand.p)}</td>
+        <td>${fmtNum(grand.vp)}</td>
+        <td>${fmtNum(grand.worst)}</td>
+        <td><span class="pill ${gSc.cls}">${gSc.lbl}</span></td>
+      </tr>
+    `);
+    tbody.innerHTML = sumRows.join('');
+
+    grid.querySelectorAll('[data-open-id]').forEach(item => {
+      item.addEventListener('click', () => {
+        const asset = ALL.find(x => x.id === Number(item.dataset.openId));
+        if (asset) openModal(asset);
+      });
+    });
+    const jumpToMtu = mtu => {
+      state.mtu = mtu;
+      state.ultg = pmState.ultg; el('fUltg').value = pmState.ultg;
+      updateGiDropdown();
+      state.gi = pmState.gi; el('fGi').value = pmState.gi;
+      state.page = 1;
+      switchView('overview');
+      buildMtuTabs();
+      applyFilters();
+    };
+    grid.querySelectorAll('[data-goto-mtu]').forEach(btn => btn.addEventListener('click', () => jumpToMtu(btn.dataset.gotoMtu)));
+    tbody.querySelectorAll('tr[data-jump-mtu]').forEach(tr => tr.addEventListener('click', () => jumpToMtu(tr.dataset.jumpMtu)));
+  }
+
+  function switchView(view) {
+    currentView = view;
+    el('mainNav').querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.view === view));
+    el('viewOverview').classList.toggle('hidden', view !== 'overview');
+    el('viewPerMtu').classList.toggle('hidden', view !== 'per-mtu');
+    const vRm = el('viewRoadmap');
+    if (vRm) vRm.classList.toggle('hidden', view !== 'roadmap');
+    const vRw = el('viewRiwayat');
+    if (vRw) vRw.classList.toggle('hidden', view !== 'riwayat');
+    if (view === 'per-mtu') renderPerMtuView();
+    if (view === 'roadmap' && window.renderRoadmapView) window.renderRoadmapView();
+    if (view === 'riwayat' && window.renderRiwayatView) window.renderRiwayatView();
+  }
+
+  el('mainNav').querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => switchView(b.dataset.view)));
+  el('pmUltg').addEventListener('change', e => { pmState.ultg = e.target.value; updatePmGi(); renderPerMtuView(); });
+  el('pmGi').addEventListener('change', e => { pmState.gi = e.target.value; renderPerMtuView(); });
+  el('pmYear').addEventListener('change', e => { pmState.year = e.target.value; renderPerMtuView(); });
+  el('pmChartMode').addEventListener('change', e => { pmState.chartMode = e.target.value; renderPerMtuView(); });
+  initPerMtuFilters();
+})();
