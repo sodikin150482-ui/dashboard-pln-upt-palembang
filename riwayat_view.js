@@ -2,7 +2,7 @@
   const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   const el = id => document.getElementById(id);
 
-  function ahiBadge(ahi) {
+  function ahiBadge(ahi, clickable = false, side = '') {
     if (!ahi || ahi === '-') return '<span style="color:#64748b">-</span>';
     const map = {
       '5 - Critical':  'background:#fee2e2;color:#b91c1c;border:1px solid #fecaca',
@@ -12,7 +12,106 @@
       '1 - Very Good': 'background:#e0f2fe;color:#0369a1;border:1px solid #bae6fd'
     };
     const st = map[ahi] || 'background:#f1f5f9;color:#475569';
+    if (clickable) {
+      return `<button type="button" class="rw-open-detail" data-side="${side}" title="Klik untuk melihat detail hasil uji" style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:700;white-space:nowrap;cursor:pointer;${st}">${esc(ahi)} <span style="font-size:10px;opacity:0.8">&#128269;</span></button>`;
+    }
     return `<span style="display:inline-block;padding:2px 7px;border-radius:999px;font-size:10.5px;font-weight:700;white-space:nowrap;${st}">${esc(ahi)}</span>`;
+  }
+
+  function ensureDetailModal() {
+    if (el('rwDetailModal')) return;
+    const div = document.createElement('div');
+    div.id = 'rwDetailModal';
+    div.className = 'modal-overlay hidden';
+    div.innerHTML = `
+      <div class="modal-box" style="max-width:960px">
+        <div class="modal-header">
+          <div>
+            <div id="rwMBadges" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px"></div>
+            <h2 id="rwMTitle" style="font-size:18px;margin:0"></h2>
+            <p id="rwMSub" style="font-size:12.5px;color:#cbd5e1;margin-top:3px"></p>
+          </div>
+          <button id="btnCloseRwModal" class="modal-close" aria-label="Tutup">&times;</button>
+        </div>
+        <div class="modal-body" id="rwMBody" style="max-height:76vh;overflow-y:auto"></div>
+      </div>
+    `;
+    document.body.appendChild(div);
+    el('btnCloseRwModal').addEventListener('click', () => div.classList.add('hidden'));
+    div.addEventListener('click', e => { if (e.target === div) div.classList.add('hidden'); });
+  }
+
+  function openRwDetail(x, focusSide) {
+    ensureDetailModal();
+    const stStyle = /SELESAI/i.test(x.status)
+      ? 'background:#dcfce7;color:#15803d;border:1px solid #bbf7d0'
+      : 'background:#e0f2fe;color:#0369a1;border:1px solid #bae6fd';
+    el('rwMBadges').innerHTML = `
+      <span class="pill pill-mtu">${esc(x.mtu)}</span>
+      <span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;${stStyle}">${esc(x.status)}</span>
+      ${x.ahiAwal && x.ahiAwal !== '-' ? ahiBadge(x.ahiAwal) + '<span style="color:#fff;font-weight:700">&rarr;</span>' : ''}
+      ${ahiBadge(x.ahiBaru)}
+    `;
+    el('rwMTitle').textContent = `${x.gi} — ${x.bay} (Fasa ${x.ph})`;
+    el('rwMSub').textContent = `${x.ultg} • Tanggal: ${x.tanggal} • Waktu: ${x.waktu} • Tegangan: ${x.kv} kV`;
+
+    const oldRows = (x.ujiAwal && x.ujiAwal.length) ? x.ujiAwal : [
+      { p: 'Status Unit Sebelumnya', v: x.asetLama, c: x.ahiAwal || '-' }
+    ];
+    const newRows = (x.ujiBaru && x.ujiBaru.length) ? x.ujiBaru : [
+      { p: 'Error Rasio Core 1 / Core 2 (%)', v: `${fmtN(x.err1)}% / ${fmtN(x.err2)}%`, c: '1 - Very Good' },
+      { p: 'Tahanan Isolasi Primer - Ground (MΩ)', v: x.isoPG !== '-' ? `${fmtN(x.isoPG)} MΩ` : '-', c: x.isoPG !== '-' ? '2 - Good' : '-' },
+      { p: 'Tahanan Isolasi Primer - Sekunder (MΩ)', v: x.isoPS !== '-' ? `${fmtN(x.isoPS)} MΩ` : '-', c: x.isoPS !== '-' ? '2 - Good' : '-' },
+      { p: 'Kapasitansi (pF)', v: `${fmtN(x.cap)} pF`, c: '2 - Good' },
+      { p: 'Tan Delta (%)', v: `${fmtN(x.td)}%`, c: Number(x.td) <= 0.5 ? '1 - Very Good' : '2 - Good' },
+      { p: 'Pentanahan (Ω)', v: x.grd !== '-' ? `${fmtN(x.grd)} Ω` : '-', c: x.grd !== '-' ? '1 - Very Good' : '-' }
+    ];
+
+    const renderMiniTbl = rows => `
+      <table style="width:100%;border-collapse:collapse;font-size:12px;margin-top:8px">
+        <thead><tr style="background:#f8fafc;border-bottom:1px solid #e2e8f0">
+          <th style="text-align:left;padding:6px 8px">Parameter Uji</th>
+          <th style="text-align:left;padding:6px 8px">Hasil Pengujian</th>
+          <th style="text-align:left;padding:6px 8px">Kondisi</th>
+        </tr></thead>
+        <tbody>
+          ${rows.map(r => `<tr style="border-bottom:1px solid #f1f5f9">
+            <td style="padding:6px 8px;font-weight:600;color:#0f172a">${esc(r.p)}</td>
+            <td style="padding:6px 8px">${esc(r.v)}</td>
+            <td style="padding:6px 8px">${ahiBadge(r.c)}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    `;
+
+    const hlOld = focusSide === 'old' ? 'box-shadow:0 0 0 2.5px #dc2626;' : '';
+    const hlNew = focusSide === 'new' ? 'box-shadow:0 0 0 2.5px #16a34a;' : '';
+
+    el('rwMBody').innerHTML = `
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:14px">
+        <div style="border:1px solid #fecaca;background:#fffbfb;border-radius:10px;padding:14px;${hlOld}">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px">
+            <strong style="color:#991b1b;font-size:13px">SEBELUM PENGGANTIAN (ASET LAMA)</strong>
+            ${ahiBadge(x.ahiAwal)}
+          </div>
+          <div style="font-size:12px;color:#475569;margin-bottom:6px">${esc(x.asetLama)}</div>
+          ${renderMiniTbl(oldRows)}
+        </div>
+        <div style="border:1px solid #bbf7d0;background:#f7fef9;border-radius:10px;padding:14px;${hlNew}">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px">
+            <strong style="color:#166534;font-size:13px">SESUDAH PENGGANTIAN (HASIL UJI BARU)</strong>
+            ${ahiBadge(x.ahiBaru)}
+          </div>
+          <div style="font-size:12px;color:#0f172a;font-weight:600;margin-bottom:6px">${esc(x.asetBaru)}</div>
+          ${renderMiniTbl(newRows)}
+        </div>
+      </div>
+      <div class="modal-rec" style="margin-top:14px">
+        <div><strong>Pelaksana:</strong> ${esc(x.pelaksana)}</div>
+        <div style="margin-top:4px"><strong>Sumber Laporan Pengujian:</strong> ${esc(x.sumber)}</div>
+      </div>
+    `;
+    el('rwDetailModal').classList.remove('hidden');
   }
 
   function fmtN(v) {
@@ -108,14 +207,14 @@
         ? 'background:#dcfce7;color:#15803d;border:1px solid #bbf7d0'
         : 'background:#e0f2fe;color:#0369a1;border:1px solid #bae6fd';
       return `
-        <tr style="cursor:default">
+        <tr data-rw-idx="${idx}" style="cursor:pointer" title="Klik baris atau badge kondisi untuk melihat perbandingan hasil uji">
           <td>${idx + 1}</td>
           <td style="white-space:nowrap"><strong>${esc(x.tanggal)}</strong></td>
           <td style="white-space:nowrap;font-size:12px">${esc(x.waktu)}</td>
           <td><span class="pill pill-u">${esc(x.mtu)}</span></td>
           <td><div style="font-size:10.5px;color:#0284c7;font-weight:700">${esc(x.ultg)}</div><strong>${esc(x.gi)}</strong><div style="font-size:11.5px;color:#475569">${esc(x.bay)}</div></td>
           <td><strong>${esc(x.ph)}</strong></td>
-          <td style="font-size:11.5px"><div>${esc(x.asetLama)}</div><div style="margin-top:3px">${ahiBadge(x.ahiAwal)}</div></td>
+          <td style="font-size:11.5px"><div>${esc(x.asetLama)}</div><div style="margin-top:3px">${ahiBadge(x.ahiAwal, true, 'old')}</div></td>
           <td style="font-size:12px"><strong>${esc(x.asetBaru)}</strong></td>
           <td style="text-align:right;white-space:nowrap">${fmtN(x.err1)} / ${fmtN(x.err2)}</td>
           <td style="text-align:right;white-space:nowrap">${fmtN(x.isoPG)}</td>
@@ -123,7 +222,7 @@
           <td style="text-align:right;white-space:nowrap">${fmtN(x.cap)}</td>
           <td style="text-align:right;white-space:nowrap"><strong>${fmtN(x.td)}%</strong></td>
           <td style="text-align:right;white-space:nowrap">${fmtN(x.grd)}</td>
-          <td>${ahiBadge(x.ahiBaru)}</td>
+          <td>${ahiBadge(x.ahiBaru, true, 'new')}</td>
           <td style="font-size:11.5px">
             <span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:700;${stStyle}">${esc(x.status)}</span>
             <div style="margin-top:4px;color:#475569">${esc(x.pelaksana)}</div>
@@ -132,6 +231,15 @@
         </tr>
       `;
     }).join('') || '<tr><td colspan="16" style="text-align:center;padding:24px;color:#64748b">Tidak ada data riwayat penggantian sesuai filter.</td></tr>';
+
+    tbody.querySelectorAll('tr[data-rw-idx]').forEach(tr => {
+      const item = list[Number(tr.dataset.rwIdx)];
+      if (!item) return;
+      tr.addEventListener('click', e => {
+        const btn = e.target.closest('.rw-open-detail');
+        openRwDetail(item, btn ? btn.dataset.side : '');
+      });
+    });
   }
 
   function exportCsv() {
