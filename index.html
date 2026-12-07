@@ -535,6 +535,18 @@
             </select>
           </div>
           <div class="field">
+            <label for="rwUltg">ULTG</label>
+            <select id="rwUltg"><option value="">Semua ULTG</option></select>
+          </div>
+          <div class="field">
+            <label for="rwGi">Gardu Induk (GI)</label>
+            <select id="rwGi"><option value="">Semua GI</option></select>
+          </div>
+          <div class="field">
+            <label for="rwBay">Bay / Penghantar</label>
+            <select id="rwBay"><option value="">Semua Bay</option></select>
+          </div>
+          <div class="field">
             <label for="rwStatus">Status Penggantian</label>
             <select id="rwStatus">
               <option value="">Semua Status</option>
@@ -545,6 +557,10 @@
           <div class="field field-search">
             <label for="rwSearch">Pencarian Cepat</label>
             <input id="rwSearch" type="text" placeholder="Cari GI, Bay, No. Seri, Merk, Pelaksana..." />
+          </div>
+          <div class="field field-btn">
+            <label>&nbsp;</label>
+            <button id="btnRwReset" class="btn btn-ghost">Reset</button>
           </div>
         </div>
       </section>
@@ -656,7 +672,7 @@
   <script src="riwayat_penggantian_data.js?v=20261207_10"></script>
   <script src="app.js?v=20261207_10"></script>
   <script src="roadmap_view.js?v=20261207_10"></script>
-  <script src="riwayat_view.js?v=20261207_11"></script>
+  <script src="riwayat_view.js?v=20261207_12"></script>
   <script>window.SYNC_CFG = { localBase: 'http://localhost:8088', title: 'Dashboard Trend & AHI MTU + Roadmap Obsolete' };</script>
   <script src="sync_widget.js?v=20261207_6"></script>
 </body>

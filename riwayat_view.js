@@ -23,16 +23,50 @@
   }
 
   let inited = false;
-  let curMtu = '', curStatus = '', curSearch = '', curCritOnly = false;
+  let curMtu = '', curUltg = '', curGi = '', curBay = '', curStatus = '', curSearch = '', curCritOnly = false;
+
+  function populateDropdowns() {
+    const all = (window.MTU_RIWAYAT_PENGGANTIAN && window.MTU_RIWAYAT_PENGGANTIAN.items) || [];
+    const ultgs = [...new Set(all.map(x => x.ultg).filter(Boolean))].sort();
+    if (el('rwUltg')) {
+      el('rwUltg').innerHTML = '<option value="">Semua ULTG</option>' + ultgs.map(u => `<option value="${esc(u)}">${esc(u)}</option>`).join('');
+      el('rwUltg').value = curUltg;
+    }
+    updateGiDropdown();
+  }
+
+  function updateGiDropdown() {
+    const all = (window.MTU_RIWAYAT_PENGGANTIAN && window.MTU_RIWAYAT_PENGGANTIAN.items) || [];
+    const gis = [...new Set(all.filter(x => !curUltg || x.ultg === curUltg).map(x => x.gi).filter(Boolean))].sort();
+    if (curGi && !gis.includes(curGi)) curGi = '';
+    if (el('rwGi')) {
+      el('rwGi').innerHTML = '<option value="">Semua GI</option>' + gis.map(g => `<option value="${esc(g)}">${esc(g)}</option>`).join('');
+      el('rwGi').value = curGi;
+    }
+    updateBayDropdown();
+  }
+
+  function updateBayDropdown() {
+    const all = (window.MTU_RIWAYAT_PENGGANTIAN && window.MTU_RIWAYAT_PENGGANTIAN.items) || [];
+    const bays = [...new Set(all.filter(x => (!curUltg || x.ultg === curUltg) && (!curGi || x.gi === curGi)).map(x => x.bay).filter(Boolean))].sort();
+    if (curBay && !bays.includes(curBay)) curBay = '';
+    if (el('rwBay')) {
+      el('rwBay').innerHTML = '<option value="">Semua Bay</option>' + bays.map(b => `<option value="${esc(b)}">${esc(b)}</option>`).join('');
+      el('rwBay').value = curBay;
+    }
+  }
 
   function getFiltered() {
     const items = (window.MTU_RIWAYAT_PENGGANTIAN && window.MTU_RIWAYAT_PENGGANTIAN.items) || [];
     return items.filter(x => {
       if (curMtu && x.mtu !== curMtu) return false;
+      if (curUltg && x.ultg !== curUltg) return false;
+      if (curGi && x.gi !== curGi) return false;
+      if (curBay && x.bay !== curBay) return false;
       if (curStatus && x.status !== curStatus) return false;
       if (curCritOnly && x.ahiAwal !== '5 - Critical') return false;
       if (curSearch) {
-        const hay = `${x.tanggal} ${x.waktu} ${x.gi} ${x.bay} ${x.asetLama} ${x.asetBaru} ${x.pelaksana} ${x.sumber}`.toLowerCase();
+        const hay = `${x.tanggal} ${x.waktu} ${x.ultg} ${x.gi} ${x.bay} ${x.asetLama} ${x.asetBaru} ${x.pelaksana} ${x.sumber}`.toLowerCase();
         if (!hay.includes(curSearch)) return false;
       }
       return true;
@@ -79,7 +113,7 @@
           <td style="white-space:nowrap"><strong>${esc(x.tanggal)}</strong></td>
           <td style="white-space:nowrap;font-size:12px">${esc(x.waktu)}</td>
           <td><span class="pill pill-u">${esc(x.mtu)}</span></td>
-          <td><strong>${esc(x.gi)}</strong><div style="font-size:11.5px;color:#475569">${esc(x.bay)}</div></td>
+          <td><div style="font-size:10.5px;color:#0284c7;font-weight:700">${esc(x.ultg)}</div><strong>${esc(x.gi)}</strong><div style="font-size:11.5px;color:#475569">${esc(x.bay)}</div></td>
           <td><strong>${esc(x.ph)}</strong></td>
           <td style="font-size:11.5px"><div>${esc(x.asetLama)}</div><div style="margin-top:3px">${ahiBadge(x.ahiAwal)}</div></td>
           <td style="font-size:12px"><strong>${esc(x.asetBaru)}</strong></td>
@@ -116,12 +150,27 @@
     URL.revokeObjectURL(url);
   }
 
+  function resetAllFilters() {
+    curMtu = ''; curUltg = ''; curGi = ''; curBay = ''; curStatus = ''; curSearch = ''; curCritOnly = false;
+    if (el('rwMtu')) el('rwMtu').value = '';
+    if (el('rwUltg')) el('rwUltg').value = '';
+    updateGiDropdown();
+    if (el('rwStatus')) el('rwStatus').value = '';
+    if (el('rwSearch')) el('rwSearch').value = '';
+    render();
+  }
+
   window.renderRiwayatView = function () {
     if (!inited) {
       inited = true;
+      populateDropdowns();
       if (el('rwMtu')) el('rwMtu').addEventListener('change', e => { curMtu = e.target.value; render(); });
+      if (el('rwUltg')) el('rwUltg').addEventListener('change', e => { curUltg = e.target.value; updateGiDropdown(); render(); });
+      if (el('rwGi')) el('rwGi').addEventListener('change', e => { curGi = e.target.value; updateBayDropdown(); render(); });
+      if (el('rwBay')) el('rwBay').addEventListener('change', e => { curBay = e.target.value; render(); });
       if (el('rwStatus')) el('rwStatus').addEventListener('change', e => { curStatus = e.target.value; curCritOnly = false; render(); });
       if (el('rwSearch')) el('rwSearch').addEventListener('input', e => { curSearch = e.target.value.trim().toLowerCase(); render(); });
+      if (el('btnRwReset')) el('btnRwReset').addEventListener('click', resetAllFilters);
       if (el('btnRwExportCsv')) el('btnRwExportCsv').addEventListener('click', exportCsv);
       const grid = el('rwKpiGrid');
       if (grid) {
@@ -129,10 +178,8 @@
           card.addEventListener('click', () => {
             const f = card.dataset.rwFilter;
             if (f === 'all') {
-              curStatus = ''; curCritOnly = false; curMtu = ''; curSearch = '';
-              if (el('rwMtu')) el('rwMtu').value = '';
-              if (el('rwStatus')) el('rwStatus').value = '';
-              if (el('rwSearch')) el('rwSearch').value = '';
+              resetAllFilters();
+              return;
             } else if (f === 'CRITICAL') {
               curCritOnly = !curCritOnly;
               curStatus = '';
@@ -148,6 +195,8 @@
           });
         });
       }
+    } else {
+      populateDropdowns();
     }
     render();
   };
