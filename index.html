@@ -517,7 +517,7 @@
             <p class="table-sub">Dokumentasi lengkap tanggal, waktu pelaksanaan, spesifikasi aset lama vs baru, serta seluruh parameter hasil uji komisioning MTU UPT Palembang.</p>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <a href="https://docs.google.com/spreadsheets/d/1hk0ljysb5cKN27yPTYz4C6eqnotbOReWu0twOiST5Hw/edit#gid=2124877349" target="_blank" rel="noopener" class="btn btn-outline btn-sm">Buka Sheet Riwayat Penggantian &#8599;</a>
+            <a href="https://docs.google.com/spreadsheets/d/1hk0ljysb5cKN27yPTYz4C6eqnotbOReWu0twOiST5Hw/edit#gid=2124877349" target="_blank" rel="noopener" class="btn btn-sm" style="background:#fff;color:#0f2942;border:1px solid #cbd5e1">Buka Sheet Riwayat Penggantian &#8599;</a>
             <button id="btnRwExportCsv" class="btn btn-primary btn-sm">Ekspor CSV Riwayat</button>
           </div>
         </div>
@@ -549,26 +549,26 @@
         </div>
       </section>
 
-      <section class="kpi-grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-bottom:18px">
-        <div class="kpi-card" style="cursor:default">
+      <section class="kpi-grid" id="rwKpiGrid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-bottom:18px">
+        <div class="kpi-card rw-kpi" data-rw-filter="all" style="cursor:pointer" title="Klik untuk menampilkan semua riwayat">
           <div class="kpi-lbl">Total Riwayat Penggantian</div>
           <div class="kpi-val" id="rwKpiTotal">0</div>
-          <div class="kpi-sub">Unit MTU baru terdokumentasi</div>
+          <div class="kpi-sub">Unit MTU baru terdokumentasi &bull; <em>Klik filter</em></div>
         </div>
-        <div class="kpi-card" style="cursor:default;border-top:3px solid #16a34a">
+        <div class="kpi-card rw-kpi" data-rw-filter="SELESAI DIGANTI" style="cursor:pointer;border-top:3px solid #16a34a" title="Klik untuk filter Selesai Diganti">
           <div class="kpi-lbl">Selesai Diganti (Terpasang)</div>
           <div class="kpi-val" id="rwKpiSelesai" style="color:#15803d">0</div>
-          <div class="kpi-sub">Sudah beroperasi di bay GI</div>
+          <div class="kpi-sub">Sudah beroperasi di bay GI &bull; <em>Klik filter</em></div>
         </div>
-        <div class="kpi-card" style="cursor:default;border-top:3px solid #0284c7">
+        <div class="kpi-card rw-kpi" data-rw-filter="LULUS UJI BARU (SIAP PASANG)" style="cursor:pointer;border-top:3px solid #0284c7" title="Klik untuk filter Lulus Uji Baru">
           <div class="kpi-lbl">Lulus Uji Baru (Siap Pasang)</div>
           <div class="kpi-val" id="rwKpiSiap" style="color:#0369a1">0</div>
-          <div class="kpi-sub">Cadang / menunggu jadwal pasang</div>
+          <div class="kpi-sub">Cadang / menunggu jadwal pasang &bull; <em>Klik filter</em></div>
         </div>
-        <div class="kpi-card" style="cursor:default;border-top:3px solid #dc2626">
+        <div class="kpi-card rw-kpi" data-rw-filter="CRITICAL" style="cursor:pointer;border-top:3px solid #dc2626" title="Klik untuk filter Pemulihan dari 5 - Critical">
           <div class="kpi-lbl">Pemulihan dari 5 - Critical</div>
           <div class="kpi-val" id="rwKpiCrit" style="color:#b91c1c">0</div>
-          <div class="kpi-sub">Berhasil dipulihkan ke Good/VG</div>
+          <div class="kpi-sub">Berhasil dipulihkan ke Good/VG &bull; <em>Klik filter</em></div>
         </div>
       </section>
 
@@ -656,7 +656,7 @@
   <script src="riwayat_penggantian_data.js?v=20261207_10"></script>
   <script src="app.js?v=20261207_10"></script>
   <script src="roadmap_view.js?v=20261207_10"></script>
-  <script src="riwayat_view.js?v=20261207_10"></script>
+  <script src="riwayat_view.js?v=20261207_11"></script>
   <script>window.SYNC_CFG = { localBase: 'http://localhost:8088', title: 'Dashboard Trend & AHI MTU + Roadmap Obsolete' };</script>
   <script src="sync_widget.js?v=20261207_6"></script>
 </body>

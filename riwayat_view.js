@@ -23,18 +23,33 @@
   }
 
   let inited = false;
-  let curMtu = '', curStatus = '', curSearch = '';
+  let curMtu = '', curStatus = '', curSearch = '', curCritOnly = false;
 
   function getFiltered() {
     const items = (window.MTU_RIWAYAT_PENGGANTIAN && window.MTU_RIWAYAT_PENGGANTIAN.items) || [];
     return items.filter(x => {
       if (curMtu && x.mtu !== curMtu) return false;
       if (curStatus && x.status !== curStatus) return false;
+      if (curCritOnly && x.ahiAwal !== '5 - Critical') return false;
       if (curSearch) {
         const hay = `${x.tanggal} ${x.waktu} ${x.gi} ${x.bay} ${x.asetLama} ${x.asetBaru} ${x.pelaksana} ${x.sumber}`.toLowerCase();
         if (!hay.includes(curSearch)) return false;
       }
       return true;
+    });
+  }
+
+  function highlightActiveKpi() {
+    const grid = el('rwKpiGrid');
+    if (!grid) return;
+    grid.querySelectorAll('.rw-kpi').forEach(c => {
+      const f = c.dataset.rwFilter;
+      const active =
+        (f === 'all' && !curStatus && !curCritOnly) ||
+        (f === 'CRITICAL' && curCritOnly) ||
+        (f !== 'all' && f !== 'CRITICAL' && curStatus === f && !curCritOnly);
+      c.style.boxShadow = active ? '0 0 0 2.5px #00a2b9, 0 6px 16px rgba(15,41,66,0.12)' : '';
+      c.style.transform = active ? 'translateY(-2px)' : '';
     });
   }
 
@@ -50,6 +65,7 @@
     if (el('rwKpiSiap')) el('rwKpiSiap').textContent = siap;
     if (el('rwKpiCrit')) el('rwKpiCrit').textContent = fromCrit;
     if (el('rwRowCount')) el('rwRowCount').textContent = `Menampilkan ${list.length} dari ${all.length} unit`;
+    highlightActiveKpi();
 
     const tbody = el('rwTbody');
     if (!tbody) return;
@@ -104,9 +120,34 @@
     if (!inited) {
       inited = true;
       if (el('rwMtu')) el('rwMtu').addEventListener('change', e => { curMtu = e.target.value; render(); });
-      if (el('rwStatus')) el('rwStatus').addEventListener('change', e => { curStatus = e.target.value; render(); });
+      if (el('rwStatus')) el('rwStatus').addEventListener('change', e => { curStatus = e.target.value; curCritOnly = false; render(); });
       if (el('rwSearch')) el('rwSearch').addEventListener('input', e => { curSearch = e.target.value.trim().toLowerCase(); render(); });
       if (el('btnRwExportCsv')) el('btnRwExportCsv').addEventListener('click', exportCsv);
+      const grid = el('rwKpiGrid');
+      if (grid) {
+        grid.querySelectorAll('.rw-kpi').forEach(card => {
+          card.addEventListener('click', () => {
+            const f = card.dataset.rwFilter;
+            if (f === 'all') {
+              curStatus = ''; curCritOnly = false; curMtu = ''; curSearch = '';
+              if (el('rwMtu')) el('rwMtu').value = '';
+              if (el('rwStatus')) el('rwStatus').value = '';
+              if (el('rwSearch')) el('rwSearch').value = '';
+            } else if (f === 'CRITICAL') {
+              curCritOnly = !curCritOnly;
+              curStatus = '';
+              if (el('rwStatus')) el('rwStatus').value = '';
+            } else {
+              curCritOnly = false;
+              curStatus = (curStatus === f) ? '' : f;
+              if (el('rwStatus')) el('rwStatus').value = curStatus;
+            }
+            render();
+            const tbl = el('rwTbody');
+            if (tbl) tbl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          });
+        });
+      }
     }
     render();
   };
