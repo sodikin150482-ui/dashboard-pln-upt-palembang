@@ -421,6 +421,7 @@
     drawDetailChart(a, worstIdx);
     el('assetModal').classList.remove('hidden');
   }
+  window.openMtuAssetModal = openModal;
 
   function drawDetailChart(a, metricIdx) {
     const m = a.m[metricIdx];

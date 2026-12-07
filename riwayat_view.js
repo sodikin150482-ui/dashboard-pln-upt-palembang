@@ -22,7 +22,7 @@
     if (el('rwDetailModal')) return;
     const div = document.createElement('div');
     div.id = 'rwDetailModal';
-    div.className = 'modal-overlay hidden';
+    div.className = 'modal-backdrop hidden';
     div.innerHTML = `
       <div class="modal-box" style="max-width:960px">
         <div class="modal-header">
@@ -113,6 +113,7 @@
     `;
     el('rwDetailModal').classList.remove('hidden');
   }
+  window.openRwDetail = openRwDetail;
 
   function fmtN(v) {
     if (v === null || v === undefined || v === '' || v === '-') return '-';

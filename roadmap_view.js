@@ -237,7 +237,7 @@
     el('btnRmNext').disabled = rmState.page >= maxP;
 
     el('rmTbody').innerHTML = slice.map((x, idx) => `
-      <tr style="cursor:default">
+      <tr data-rm-idx="${idx}" style="cursor:pointer" title="Klik untuk melihat detail hasil pengujian &amp; tren 3 periode">
         <td>${start + idx + 1}</td>
         <td>${rkapPill(x.rkap)}</td>
         <td><strong>${esc(x.prio)}</strong></td>
@@ -255,6 +255,62 @@
         <td style="max-width:220px;font-size:12px">${esc(x.tindak)}</td>
       </tr>
     `).join('') || '<tr><td colspan="15" style="text-align:center;padding:24px;color:#64748b">Tidak ada aset sesuai filter.</td></tr>';
+
+    el('rmTbody').querySelectorAll('tr[data-rm-idx]').forEach(tr => {
+      const rmItem = slice[Number(tr.dataset.rmIdx)];
+      if (!rmItem) return;
+      tr.addEventListener('click', () => openRoadmapAssetDetail(rmItem));
+    });
+  }
+
+  function normTxt(s) {
+    return String(s || '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim();
+  }
+
+  function openRoadmapAssetDetail(rmItem) {
+    const assets = (window.MTU_DASHBOARD_DATA && window.MTU_DASHBOARD_DATA.assets) || [];
+    const mKey = rmItem.mtu === 'CVT/PT' ? 'CVT-PT' : rmItem.mtu;
+    const giN = normTxt(rmItem.gi);
+    const bayN = normTxt(rmItem.bay);
+    const phN = normTxt(rmItem.ph);
+
+    // Find best matching asset in MTU_DASHBOARD_DATA
+    let best = null, bestScore = 0;
+    for (const a of assets) {
+      if (a.mtu !== mKey) continue;
+      const aGi = normTxt(a.gi);
+      if (!aGi.includes(giN) && !giN.includes(aGi.replace(/^GI\s+\d+\s*KV\s+/, ''))) continue;
+      let sc = 10;
+      const aBay = normTxt(a.bay + ' ' + a.pen);
+      const bayTokens = bayN.split(' ').filter(t => t.length > 0 && t !== 'BAY' && t !== 'KV');
+      let hit = 0;
+      for (const tok of bayTokens) if (aBay.includes(tok)) hit++;
+      if (bayTokens.length) sc += (hit / bayTokens.length) * 30;
+      if (phN && normTxt(a.ph) === phN) sc += 15;
+      if (sc > bestScore) { bestScore = sc; best = a; }
+    }
+    if (best && bestScore >= 25 && window.openMtuAssetModal) {
+      window.openMtuAssetModal(best);
+      return;
+    }
+    // Fallback: show clean popup with Roadmap AHI & Pemicu info
+    if (window.openRwDetail) {
+      window.openRwDetail({
+        mtu: mKey, status: rmItem.rkap || 'ROADMAP', ultg: 'UPT PALEMBANG',
+        gi: rmItem.gi, bay: rmItem.bay, ph: rmItem.ph || 'RST', kv: '-',
+        tanggal: '2026', waktu: rmItem.prio || '-',
+        asetLama: `${rmItem.merk || '-'} ${rmItem.type || ''} | S/N ${rmItem.sn || '-'} | Thn Ops ${rmItem.opYr || '-'} (${rmItem.age26 ?? '-'} thn)`,
+        ahiAwal: rmItem.ahi || '-',
+        ujiAwal: [
+          { p: 'Status AHI (Edisi 02)', v: rmItem.ahi || '-', c: rmItem.ahi || '-' },
+          { p: 'Parameter Pemicu AHI', v: rmItem.trig || 'Umur Operasi / Obsolete', c: rmItem.ahi || '-' },
+          { p: 'Umur Operasi (SKDIR 149)', v: `${rmItem.age26 ?? '-'} tahun (${rmItem.ageCat || '-'})`, c: rmItem.ageCat === 'Sangat Tua' ? '5 - Critical' : '3 - Fair' }
+        ],
+        asetBaru: 'Usulan Penggantian (' + (rmItem.rkap || '-') + ')',
+        ujiBaru: [{ p: 'Rekomendasi Tindak Lanjut', v: rmItem.tindak || '-', c: rmItem.ahi || '-' }],
+        ahiBaru: rmItem.ahi || '-', pelaksana: 'UPT Palembang', sumber: 'ROADMAP MTU OBSOLETE (SKDIR 149/2013)'
+      }, 'old');
+    }
   }
 
   function exportRmCsv() {
@@ -284,7 +340,7 @@
         ? 'background:#dcfce7;color:#15803d;border:1px solid #bbf7d0'
         : 'background:#e0f2fe;color:#0369a1;border:1px solid #bae6fd';
       return `
-        <tr style="cursor:default">
+        <tr data-real-idx="${idx}" style="cursor:pointer" title="Klik untuk melihat detail hasil uji sebelum &amp; sesudah penggantian">
           <td>${idx + 1}</td>
           <td style="white-space:nowrap"><strong>${esc(x.tanggal)}</strong></td>
           <td style="white-space:nowrap;font-size:12px">${esc(x.waktu)}</td>
@@ -302,6 +358,14 @@
         </tr>
       `;
     }).join('') || '<tr><td colspan="11" style="text-align:center;padding:20px;color:#64748b">Belum ada data realisasi penggantian MTU.</td></tr>';
+
+    tbody.querySelectorAll('tr[data-real-idx]').forEach(tr => {
+      const idx = Number(tr.dataset.realIdx);
+      const rwAll = (window.MTU_RIWAYAT_PENGGANTIAN && window.MTU_RIWAYAT_PENGGANTIAN.items) || [];
+      const item = rwAll[idx] || list[idx];
+      if (!item) return;
+      tr.addEventListener('click', () => { if (window.openRwDetail) window.openRwDetail(item, ''); });
+    });
   }
 
   window.renderRoadmapView = function () {
