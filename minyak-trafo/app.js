@@ -7,7 +7,7 @@
     'Very Good': '#10b981', 'Good': '#84cc16', 'Fair': '#facc15', 'Poor': '#f97316', 'Critical': '#ef4444', 'Belum Dinilai': '#cbd5e1'
   };
 
-  const state = { view: 'overview', ultg: '', gi: '', prio: '', dga: '', oil: '', search: '', onlyMulti: false, spFilter: '', hiBasis: 'comb', hiPick: '', oltcPick: '' };
+  const state = { view: 'overview', ultg: '', gi: '', bay: '', prio: '', dga: '', oil: '', search: '', onlyMulti: false, spFilter: '', hiBasis: 'comb', hiPick: '', oltcPick: '' };
   let filtered = [];
   const charts = {};
 
@@ -81,6 +81,15 @@
     const cur = state.gi;
     el('fGi').innerHTML = '<option value="">Semua GI</option>' + gis.map(g => `<option value="${esc(g)}">${esc(g)}</option>`).join('');
     if (gis.includes(cur)) el('fGi').value = cur; else { state.gi = ''; el('fGi').value = ''; }
+    updateBay();
+  }
+  function updateBay() {
+    const baySel = el('fBay');
+    if (!baySel) return;
+    const bays = [...new Set(ALL.filter(t => (!state.ultg || t.ultg === state.ultg) && (!state.gi || t.gi === state.gi)).map(t => t.bay).filter(Boolean))].sort();
+    const cur = state.bay;
+    baySel.innerHTML = '<option value="">Semua Bay</option>' + bays.map(b => `<option value="${esc(b)}">${esc(b)}</option>`).join('');
+    if (bays.includes(cur)) baySel.value = cur; else { state.bay = ''; baySel.value = ''; }
   }
 
   function applyFilters() {
@@ -88,6 +97,7 @@
     filtered = ALL.filter(t => {
       if (state.ultg && t.ultg !== state.ultg) return false;
       if (state.gi && t.gi !== state.gi) return false;
+      if (state.bay && t.bay !== state.bay) return false;
       if (state.prio && t.combPrio !== state.prio) return false;
       if (state.dga && t.dgaAhi !== state.dga) return false;
       if (state.oil && t.oilAhi !== state.oil) return false;
@@ -880,14 +890,16 @@
   });
 
   el('fUltg').addEventListener('change', e => { state.ultg = e.target.value; updateGi(); applyFilters(); });
-  el('fGi').addEventListener('change', e => { state.gi = e.target.value; applyFilters(); });
+  el('fGi').addEventListener('change', e => { state.gi = e.target.value; updateBay(); applyFilters(); });
+  if (el('fBay')) el('fBay').addEventListener('change', e => { state.bay = e.target.value; applyFilters(); });
   el('fPrio').addEventListener('change', e => { state.prio = e.target.value; state.onlyMulti = false; applyFilters(); });
   el('fDga').addEventListener('change', e => { state.dga = e.target.value; applyFilters(); });
   el('fOil').addEventListener('change', e => { state.oil = e.target.value; applyFilters(); });
   el('fSearch').addEventListener('input', e => { state.search = e.target.value; applyFilters(); });
   el('btnReset').addEventListener('click', () => {
-    state.ultg = state.gi = state.prio = state.dga = state.oil = state.search = state.oltcPick = ''; state.onlyMulti = false;
+    state.ultg = state.gi = state.bay = state.prio = state.dga = state.oil = state.search = state.oltcPick = ''; state.onlyMulti = false;
     el('fUltg').value = el('fPrio').value = el('fDga').value = el('fOil').value = el('fSearch').value = '';
+    if (el('fBay')) el('fBay').value = '';
     updateGi(); applyFilters();
   });
 

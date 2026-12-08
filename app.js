@@ -12,7 +12,7 @@
     'Belum Dinilai': '#cbd5e1'
   };
 
-  let state = { mtu: '', ultg: '', gi: '', ahi: '', prio: '', trend: '', search: '', page: 1, pageSize: 25 };
+  let state = { mtu: '', ultg: '', gi: '', bay: '', ahi: '', prio: '', trend: '', search: '', page: 1, pageSize: 25 };
   let filtered = [];
   let charts = { donut: null, mtu: null, gi: null, trend: null, detail: null };
 
@@ -86,6 +86,16 @@
     el('fGi').innerHTML = '<option value="">Semua GI</option>' + gis.map(g => `<option value="${esc(g)}">${esc(g)}</option>`).join('');
     if (gis.includes(cur)) el('fGi').value = cur;
     else { state.gi = ''; el('fGi').value = ''; }
+    updateBayDropdown();
+  }
+  function updateBayDropdown() {
+    const baySel = el('fBay');
+    if (!baySel) return;
+    const bays = [...new Set(ALL.filter(a => (!state.mtu || a.mtu === state.mtu) && (!state.ultg || a.ultg === state.ultg) && (!state.gi || a.gi === state.gi)).map(a => a.bay).filter(Boolean))].sort();
+    const cur = state.bay;
+    baySel.innerHTML = '<option value="">Semua Bay</option>' + bays.map(b => `<option value="${esc(b)}">${esc(b)}</option>`).join('');
+    if (bays.includes(cur)) baySel.value = cur;
+    else { state.bay = ''; baySel.value = ''; }
   }
 
   function applyFilters() {
@@ -94,6 +104,7 @@
       if (state.mtu && a.mtu !== state.mtu) return false;
       if (state.ultg && a.ultg !== state.ultg) return false;
       if (state.gi && a.gi !== state.gi) return false;
+      if (state.bay && a.bay !== state.bay) return false;
       if (state.ahi && a.ahi !== state.ahi) return false;
       if (state.prio && (a.prio || 'Belum Dinilai') !== state.prio) return false;
       if (state.trend && a.tr !== state.trend) return false;
@@ -143,6 +154,7 @@
       if (state.mtu && a.mtu !== state.mtu) return false;
       if (state.ultg && a.ultg !== state.ultg) return false;
       if (state.gi && a.gi !== state.gi) return false;
+      if (state.bay && a.bay !== state.bay) return false;
       if (state.trend && a.tr !== state.trend) return false;
       if (q) {
         const hay = `${a.mtu} ${a.ultg} ${a.gi} ${a.bay} ${a.pen} ${a.trig} ${a.ahi} ${a.prio || ''}`.toLowerCase();
@@ -574,7 +586,8 @@
 
   // Event listeners
   el('fUltg').addEventListener('change', e => { state.ultg = e.target.value; state.page = 1; updateGiDropdown(); applyFilters(); });
-  el('fGi').addEventListener('change', e => { state.gi = e.target.value; state.page = 1; applyFilters(); });
+  el('fGi').addEventListener('change', e => { state.gi = e.target.value; state.page = 1; updateBayDropdown(); applyFilters(); });
+  if (el('fBay')) el('fBay').addEventListener('change', e => { state.bay = e.target.value; state.page = 1; applyFilters(); });
   el('fAhi').addEventListener('change', e => { state.ahi = e.target.value; state.page = 1; applyFilters(); });
   if (el('fPrio')) el('fPrio').addEventListener('change', e => { state.prio = e.target.value; state.page = 1; applyFilters(); });
   el('fTrend').addEventListener('change', e => { state.trend = e.target.value; state.page = 1; applyFilters(); });
@@ -584,8 +597,8 @@
   el('btnNext').addEventListener('click', () => { state.page++; renderTable(); });
   el('btnExportCsv').addEventListener('click', exportCsv);
   el('btnReset').addEventListener('click', () => {
-    state = { mtu: '', ultg: '', gi: '', ahi: '', prio: '', trend: '', search: '', page: 1, pageSize: state.pageSize };
-    el('fUltg').value = ''; el('fGi').value = ''; el('fAhi').value = ''; if (el('fPrio')) el('fPrio').value = ''; el('fTrend').value = ''; el('fSearch').value = '';
+    state = { mtu: '', ultg: '', gi: '', bay: '', ahi: '', prio: '', trend: '', search: '', page: 1, pageSize: state.pageSize };
+    el('fUltg').value = ''; el('fGi').value = ''; if (el('fBay')) el('fBay').value = ''; el('fAhi').value = ''; if (el('fPrio')) el('fPrio').value = ''; el('fTrend').value = ''; el('fSearch').value = '';
     updateGiDropdown(); buildMtuTabs(); applyFilters();
   });
   document.querySelectorAll('.kpi-card').forEach(c => {

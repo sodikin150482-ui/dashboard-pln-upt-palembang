@@ -35,6 +35,7 @@
     return {
       ultg: el('fUltg') ? el('fUltg').value : '',
       gi: el('fGi') ? el('fGi').value : '',
+      bay: el('fBay') ? el('fBay').value.trim().toLowerCase() : '',
       q: el('fSearch') ? el('fSearch').value.trim().toLowerCase() : ''
     };
   }
@@ -62,6 +63,7 @@
       if (onlyDeviasi && !j.isDeviasi) return false;
       if (gf.ultg && j.ultg.toUpperCase() !== gf.ultg.toUpperCase()) return false;
       if (gf.gi && !giMatch(j.lok, gf.gi)) return false;
+      if (gf.bay && !String(j.bay || '').toLowerCase().includes(gf.bay)) return false;
       if (pState.bln && String(j.bln) !== pState.bln) return false;
       if (pState.area && j.area !== pState.area) return false;
       if (pState.jenis && j.jenis !== pState.jenis) return false;

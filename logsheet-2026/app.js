@@ -5,14 +5,16 @@
   const SF6 = DATA.sf6Pmt || [];
   const OLTC = DATA.oltcCounters || [];
   const MONTHLY = DATA.monthlyPeaks || [];
+  const LINES = DATA.lines || [];
 
-  const state = { view: 'penyaluran', ultg: '', gi: '', search: '', compFilter: '', loadPick: '', tempPick: '', sf6Pick: '', oltcPick: '', mpPick: '' };
+  const state = { view: 'penyaluran', ultg: '', gi: '', bay: '', search: '', compFilter: '', loadPick: '', linePick: '', tempPick: '', sf6Pick: '', oltcPick: '', mpPick: '' };
   const charts = {};
   const el = id => document.getElementById(id);
 
   el('genTime').textContent = DATA.meta.generatedAt;
   el('bGi').textContent = COMP.length;
   el('bTrafo').textContent = TRAFOS.length;
+  if (el('bLines')) el('bLines').textContent = LINES.length;
   if (el('bMonthly')) el('bMonthly').textContent = MONTHLY.length;
   el('bSf6').textContent = SF6.length;
   el('bOltc').textContent = OLTC.length;
@@ -53,13 +55,35 @@
     const cur = state.gi;
     el('fGi').innerHTML = '<option value="">Semua GI</option>' + gis.map(g => `<option value="${esc(g)}">${esc(g)}</option>`).join('');
     if (gis.includes(cur)) el('fGi').value = cur; else { state.gi = ''; el('fGi').value = ''; }
+    updateBay();
+  }
+  function updateBay() {
+    const baySel = el('fBay');
+    if (!baySel) return;
+    const pJobs = (window.PENYALURAN_2026_DATA?.jobs || []);
+    const allBays = [
+      ...TRAFOS.filter(x => (!state.ultg || x.ultg === state.ultg) && (!state.gi || normGiMatch(x.gi, state.gi))).map(x => x.trafo),
+      ...LINES.filter(x => (!state.ultg || x.ultg === state.ultg) && (!state.gi || normGiMatch(x.gi, state.gi))).map(x => x.line),
+      ...SF6.filter(x => (!state.ultg || x.ultg === state.ultg) && (!state.gi || normGiMatch(x.gi, state.gi))).map(x => x.bay),
+      ...OLTC.filter(x => (!state.ultg || x.ultg === state.ultg) && (!state.gi || normGiMatch(x.gi, state.gi))).map(x => x.bay),
+      ...pJobs.filter(x => (!state.ultg || x.ultg === state.ultg) && (!state.gi || normGiMatch(x.lok, state.gi))).map(x => x.bay)
+    ].map(b => String(b || '').trim()).filter(b => b && b !== '-');
+    const uniq = [...new Set(allBays)].sort();
+    const cur = state.bay;
+    baySel.innerHTML = '<option value="">Semua Bay</option>' + uniq.map(b => `<option value="${esc(b)}">${esc(b)}</option>`).join('');
+    if (uniq.includes(cur)) baySel.value = cur; else { state.bay = ''; baySel.value = ''; }
   }
 
   function filterList(list, fieldsFn) {
     const q = state.search.trim().toLowerCase();
+    const bayQ = state.bay.trim().toLowerCase();
     return list.filter(x => {
       if (state.ultg && String(x.ultg || '').toUpperCase() !== state.ultg.toUpperCase()) return false;
       if (state.gi && !normGiMatch(x.gi, state.gi)) return false;
+      if (bayQ) {
+        const bVal = String(x.bay || x.trafo || x.line || '').toLowerCase();
+        if (bVal && !bVal.includes(bayQ) && !bayQ.includes(bVal)) return false;
+      }
       if (q && !fieldsFn(x).toLowerCase().includes(q)) return false;
       return true;
     });
@@ -70,6 +94,7 @@
     else if (state.view === 'deviasi') { if (window.renderDeviasiView) window.renderDeviasiView(); }
     else if (state.view === 'completeness') renderCompleteness();
     else if (state.view === 'load') renderLoad();
+    else if (state.view === 'lines') renderLines();
     else if (state.view === 'monthly') renderMonthly();
     else if (state.view === 'temp') renderTemp();
     else if (state.view === 'sf6') renderSf6();
@@ -218,6 +243,101 @@
       </tr>`;
     }).join('');
     bindTrafoClicks('tbLoad');
+  }
+
+  // ==================== TAB 2L: BEBAN PENGHANTAR / SUTT ====================
+  function renderLines() {
+    const base = filterList(LINES, l => `${l.ultg} ${l.gi} ${l.line} ${l.tegKv} ${l.dateStr}`)
+      .slice().sort((a, b) => (b.mwMax ?? -1) - (a.mwMax ?? -1));
+    const topMw = base.find(l => l.mwMax !== null);
+    const topAmp = [...base].filter(l => l.ampMax !== null).sort((a, b) => b.ampMax - a.ampMax)[0];
+    const cnt150 = base.filter(l => l.tegKv === 150).length;
+    const cnt275 = base.filter(l => l.tegKv >= 275).length;
+
+    el('kLineCnt').textContent = base.length;
+    el('kLineMaxMw').textContent = topMw ? `${fmt(topMw.mwMax, 1)} MW` : '-';
+    el('kLineMaxMwSub').textContent = topMw ? `${topMw.gi} • ${topMw.line.slice(0, 26)} (${topMw.peakHour})` : '-';
+    el('kLineMaxAmp').textContent = topAmp ? `${fmt(topAmp.ampMax, 0)} A` : '-';
+    el('kLineMaxAmpSub').textContent = topAmp ? `${topAmp.gi} • ${topAmp.line.slice(0, 26)}` : '-';
+    el('kLineHv').textContent = `${cnt150} / ${cnt275}`;
+    el('kLineHvSub').textContent = `150 kV: ${cnt150} • 275 kV: ${cnt275} • 70 kV: ${base.length - cnt150 - cnt275}`;
+
+    document.querySelectorAll('#view-lines .kpi-card[data-line-pick]').forEach(c => {
+      c.classList.toggle('active', c.dataset.linePick && c.dataset.linePick === state.linePick);
+    });
+
+    const rows = state.linePick === '150' ? base.filter(l => l.tegKv === 150) : base;
+
+    const top15Mw = rows.filter(l => l.mwMax !== null).slice(0, 15);
+    mkChart('chLineTopMw', {
+      type: 'bar',
+      data: {
+        labels: top15Mw.map(l => `${l.gi.replace(/^GI[ST]?(ET)?\s+/,'')} • ${l.line.replace(/JURUSAN\s*/i,'').slice(0,22)}`),
+        datasets: [{ label: 'MW Tertinggi', data: top15Mw.map(l => l.mwMax), backgroundColor: top15Mw.map(l => l.tegKv >= 275 ? '#dc2626' : l.tegKv === 150 ? '#00a2b9' : '#f97316') }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, indexAxis: 'y', scales: { x: { beginAtZero: true } }, plugins: { legend: { display: false } } }
+    });
+
+    const top15Amp = [...rows].filter(l => l.ampMax !== null).sort((a, b) => b.ampMax - a.ampMax).slice(0, 15);
+    mkChart('chLineTopAmp', {
+      type: 'bar',
+      data: {
+        labels: top15Amp.map(l => `${l.gi.replace(/^GI[ST]?(ET)?\s+/,'')} • ${l.line.replace(/JURUSAN\s*/i,'').slice(0,22)}`),
+        datasets: [{ label: 'Arus Max (A)', data: top15Amp.map(l => l.ampMax), backgroundColor: '#7c3aed' }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, indexAxis: 'y', scales: { x: { beginAtZero: true } }, plugins: { legend: { display: false } } }
+    });
+
+    el('tbLines').innerHTML = rows.map((l, i) => `<tr class="clickable" data-lid="${l.id}">
+      <td>${i + 1}</td>
+      <td class="left">${esc(l.ultg)}</td>
+      <td class="left"><strong>${esc(l.gi)}</strong></td>
+      <td class="left"><strong>${esc(l.line)}</strong></td>
+      <td><span class="pill ${l.tegKv >= 275 ? 'p-crit' : l.tegKv === 150 ? 'p-blue' : 'p-fair'}">${l.tegKv} kV</span></td>
+      <td>${esc(l.dateStr)}</td>
+      <td>${fmt(l.mwAvg, 1)}</td>
+      <td><strong style="color:#b91c1c">${fmt(l.mwMax, 1)} MW</strong></td>
+      <td><strong>${fmt(l.ampMax, 0)} A</strong></td>
+      <td>${fmt(l.kvAvg, 1)} kV</td>
+      <td>${esc(l.peakHour)}</td>
+    </tr>`).join('');
+    el('tbLines').querySelectorAll('tr[data-lid]').forEach(tr => {
+      tr.addEventListener('click', () => {
+        const ln = LINES.find(x => x.id === Number(tr.dataset.lid));
+        if (ln) openLineModal(ln);
+      });
+    });
+  }
+
+  function openLineModal(l) {
+    el('trafoModal').classList.remove('hidden');
+    document.querySelector('#trafoModal .modal-charts').style.display = 'grid';
+    el('mTitle').textContent = `${l.gi} — ${l.line} (${l.tegKv} kV)`;
+    el('mSub').textContent = `${l.ultg} • Logsheet: ${l.dateStr}`;
+    el('mBadges').innerHTML = [
+      `<span class="pill p-crit">MW Tertinggi: ${fmt(l.mwMax, 2)} MW (${l.peakHour})</span>`,
+      `<span class="pill p-poor">Arus Max: ${fmt(l.ampMax, 1)} A</span>`,
+      `<span class="pill p-blue">Tegangan Rata²: ${fmt(l.kvAvg, 1)} kV</span>`,
+      `<a href="${esc(l.fileUrl)}" target="_blank" class="pill p-blue" style="text-decoration:none">Buka File Logsheet ↗</a>`
+    ].join(' ');
+    const hrs = (l.hourly || []).map(x => x.h);
+    mkChart('mChLoad', {
+      type: 'line',
+      data: { labels: hrs, datasets: [{ label: 'Beban Penghantar (MW)', data: l.hourly.map(x => x.mw), borderColor: '#dc2626', backgroundColor: 'rgba(220,38,38,.12)', fill: true, tension: 0.25, spanGaps: true }] },
+      options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+    });
+    mkChart('mChTemp', {
+      type: 'line',
+      data: { labels: hrs, datasets: [{ label: 'Arus Penghantar (A)', data: l.hourly.map(x => x.amp), borderColor: '#7c3aed', tension: 0.25, spanGaps: true }] },
+      options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+    });
+    mkChart('mChTap', {
+      type: 'line',
+      data: { labels: hrs, datasets: [{ label: 'Tegangan (kV)', data: l.hourly.map(x => x.kv), borderColor: '#00a2b9', tension: 0.2, spanGaps: true }] },
+      options: { responsive: true, maintainAspectRatio: false }
+    });
+    el('mTableWrap').innerHTML = `<table class="data-table"><thead><tr><th>Jam</th><th>MW</th><th>Arus (A)</th><th>Tegangan (kV)</th></tr></thead><tbody>` +
+      (l.hourly || []).map(x => `<tr><td><strong>${esc(x.h)}</strong></td><td>${fmt(x.mw, 2)}</td><td>${fmt(x.amp, 1)}</td><td>${fmt(x.kv, 1)}</td></tr>`).join('') + `</tbody></table>`;
   }
 
   // ==================== TAB 2B: BEBAN PUNCAK BULANAN ====================
@@ -679,13 +799,36 @@
   });
 
   el('fUltg').addEventListener('change', e => { state.ultg = e.target.value; updateGi(); renderCurrent(); });
-  el('fGi').addEventListener('change', e => { state.gi = e.target.value; renderCurrent(); });
+  el('fGi').addEventListener('change', e => { state.gi = e.target.value; updateBay(); renderCurrent(); });
+  if (el('fBay')) el('fBay').addEventListener('change', e => { state.bay = e.target.value; renderCurrent(); });
   el('fSearch').addEventListener('input', e => { state.search = e.target.value; renderCurrent(); });
   el('btnReset').addEventListener('click', () => {
-    state.ultg = state.gi = state.search = state.compFilter = state.loadPick = state.tempPick = state.sf6Pick = state.oltcPick = state.mpPick = '';
+    state.ultg = state.gi = state.bay = state.search = state.compFilter = state.loadPick = state.linePick = state.tempPick = state.sf6Pick = state.oltcPick = state.mpPick = '';
     el('fUltg').value = el('fGi').value = el('fSearch').value = '';
+    if (el('fBay')) el('fBay').value = '';
     if (window.resetPenyaluranFilters) window.resetPenyaluranFilters();
     updateGi(); renderCurrent();
+  });
+
+  document.querySelectorAll('#view-lines .kpi-card[data-line-pick]').forEach(c => {
+    c.addEventListener('click', () => {
+      const f = c.dataset.linePick;
+      const base = filterList(LINES, l => `${l.ultg} ${l.gi} ${l.line} ${l.tegKv} ${l.dateStr}`);
+      if (f === 'topmw') {
+        const top = base.filter(l => l.mwMax !== null).sort((a, b) => b.mwMax - a.mwMax)[0];
+        if (top) openLineModal(top);
+        return;
+      }
+      if (f === 'topamp') {
+        const top = base.filter(l => l.ampMax !== null).sort((a, b) => b.ampMax - a.ampMax)[0];
+        if (top) openLineModal(top);
+        return;
+      }
+      state.linePick = (f && state.linePick === f) ? '' : f;
+      renderLines();
+      const tbl = el('cardLineTable');
+      if (tbl) tbl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
   });
 
   document.querySelectorAll('#view-load .kpi-card[data-load-pick]').forEach(c => {
@@ -772,6 +915,10 @@
       lines = ['ULTG,GI,TERISI_BULAN,TEMPLATE_KOSONG,BELUM_ADA,KELENGKAPAN_PCT,TGL_TEREKSTRAK'];
       COMP.forEach(g => lines.push([g.ultg,g.gi,g.filled,g.template,g.missing,g.pct,g.latestDate].map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')));
       fn = 'rekap_kelengkapan_logsheet_2026.csv';
+    } else if (state.view === 'lines') {
+      lines = ['ULTG,GI,PENGHANTAR,TEG_KV,TGL,MW_AVG,MW_MAX,ARUS_MAX_A,KV_AVG,JAM_PUNCAK'];
+      LINES.forEach(l => lines.push([l.ultg,l.gi,l.line,l.tegKv,l.dateStr,l.mwAvg??'',l.mwMax??'',l.ampMax??'',l.kvAvg??'',l.peakHour].map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')));
+      fn = 'beban_tertinggi_penghantar_2026_upt_palembang.csv';
     } else if (state.view === 'monthly') {
       lines = ['ULTG,GI,TRAFO,MVA,JAN,FEB,MAR,APR,MEI,JUN,JUL,AGU,SEP,OKT,NOV,DES,MAX_2026_MW,BLN_PUNCAK,LOAD_PCT_MAX'];
       MONTHLY.forEach(r => lines.push([r.ultg,r.gi,r.trafo,r.mva??'',...[1,2,3,4,5,6,7,8,9,10,11,12].map(m=>r.months[m]??''),r.yearMax??'',r.yearMaxMonth??'',r.loadPctMax??''].map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')));
