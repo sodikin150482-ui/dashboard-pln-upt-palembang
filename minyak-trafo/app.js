@@ -582,13 +582,37 @@
       c.classList.toggle('active', c.dataset.oltcPick === state.oltcPick);
     });
 
-    // Apply KPI card filter to Main Tank Eval & OLTC table
-    const mtRows = state.oltcPick === 'mt_crit' ? mtBdvLow
+    // Helper ranking untuk pengurutan tabel Main Tank & OLTC
+    const oltcRank = p => {
+      const s = String(p || '');
+      if (/^P0/i.test(s)) return 0;
+      if (/^P1/i.test(s)) return 1;
+      if (/^P2/i.test(s)) return 2;
+      if (/^P3/i.test(s)) return 3;
+      if (/^P4/i.test(s)) return 4;
+      return 5; // Non-OLTC / belum dinilai
+    };
+    const oltcLatestBdv = t => t.oltc ? (t.oltc.bdvUlang ?? t.oltc.bdv26 ?? t.oltc.bdv25 ?? t.oltc.bdv24 ?? 999) : 999;
+    const mtAhiRank = a => a === 'Critical' ? 0 : a === 'Poor' ? 1 : 2;
+    const mtLatestBdv = t => { const o = latestOf(t.oil); return (o && o.bdv !== null && o.bdv !== undefined) ? o.bdv : 999; };
+
+    // Apply KPI card filter & sort to Main Tank Eval & OLTC table
+    const mtRows = (state.oltcPick === 'mt_crit' ? mtBdvLow
       : state.oltcPick === 'mt_other' ? mtOther
-      : mtBad;
-    const oltcRows = state.oltcPick === 'oltc_p0' ? oltcP0List
+      : mtBad).slice().sort((a, b) =>
+        (mtAhiRank(a.oilAhi) - mtAhiRank(b.oilAhi)) ||
+        (mtLatestBdv(a) - mtLatestBdv(b)) ||
+        String(a.gi || '').localeCompare(String(b.gi || '')) ||
+        String(a.bay || '').localeCompare(String(b.bay || ''))
+      );
+    const oltcRows = (state.oltcPick === 'oltc_p0' ? oltcP0List
       : state.oltcPick === 'oltc_p1' ? oltcP1List
-      : withOltc;
+      : withOltc).slice().sort((a, b) =>
+        (oltcRank(a.oltcPrio || a.oltc.prio) - oltcRank(b.oltcPrio || b.oltc.prio)) ||
+        (oltcLatestBdv(a) - oltcLatestBdv(b)) ||
+        String(a.gi || '').localeCompare(String(b.gi || '')) ||
+        String(a.bay || '').localeCompare(String(b.bay || ''))
+      );
 
     const mtBadge = el('mtEvalFilterBadge');
     if (mtBadge) {
