@@ -6,6 +6,7 @@
   const OLTC = DATA.oltcCounters || [];
   const MONTHLY = DATA.monthlyPeaks || [];
   const LINES = DATA.lines || [];
+  const PMT_CNT = DATA.pmtCounters || [];
 
   const state = { view: 'penyaluran', ultg: '', gi: '', bay: '', search: '', compFilter: '', loadPick: '', linePick: '', tempPick: '', sf6Pick: '', oltcPick: '', mpPick: '' };
   const charts = {};
@@ -569,6 +570,73 @@
         if (p) openSf6Modal(p);
       });
     });
+
+    // Render Counter Kerja PMT (LU21 - Okt 2026)
+    const pCntBase = filterList(PMT_CNT, p => `${p.ultg} ${p.gi} ${p.bay} ${p.ket}`);
+    const top15P = pCntBase.slice(0, 15);
+    mkChart('chPmtTopCnt', {
+      type: 'bar',
+      data: {
+        labels: top15P.map(p => `${p.gi.replace(/^GI[ST]?(ET)?\s+/,'')} • ${p.bay.slice(0,22)}`),
+        datasets: [{ label: 'Komulatif Kerja PMT', data: top15P.map(p => p.kumulatif), backgroundColor: top15P.map(p => p.kumulatif >= 2000 ? '#dc2626' : p.kumulatif >= 1000 ? '#ea580c' : '#00a2b9') }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, indexAxis: 'y', scales: { x: { beginAtZero: true } }, plugins: { legend: { display: false } } }
+    });
+
+    const mLabelsP = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt'];
+    const mSumsP = mLabelsP.map((_, idx) => pCntBase.reduce((s, p) => s + ((p.months && p.months[idx]) || 0), 0));
+    mkChart('chPmtMonth', {
+      type: 'bar',
+      data: {
+        labels: mLabelsP,
+        datasets: [{ label: 'Total Kali Kerja PMT (2026)', data: mSumsP, backgroundColor: '#1e3a5f', borderRadius: 5 }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } }, plugins: { legend: { display: false } } }
+    });
+
+    const tbPc = el('tbPmtCounter');
+    if (tbPc) {
+      tbPc.innerHTML = pCntBase.map((p, i) => `<tr class="clickable" data-pcid="${p.id}" title="Klik untuk grafik kerja bulanan PMT">
+        <td>${i + 1}</td>
+        <td class="left">${esc(p.ultg)}</td>
+        <td class="left"><strong>${esc(p.gi)}</strong></td>
+        <td class="left"><strong>${esc(p.bay)}</strong></td>
+        <td>${fmt(p.prev2025, 0)}</td>
+        ${(p.months || []).map(v => `<td style="${v > 0 ? 'font-weight:700;color:#0f2744' : 'color:#cbd5e1'}">${v || '-'}</td>`).join('')}
+        <td><span class="pill ${p.kerja2026 >= 50 ? 'p-poor' : p.kerja2026 > 0 ? 'p-blue' : 'p-na'}">+${fmt(p.kerja2026, 0)}</span></td>
+        <td><strong style="color:${p.kumulatif >= 2000 ? '#b91c1c' : '#0f2744'}">${fmt(p.kumulatif, 0)}</strong></td>
+        <td class="left">${esc(p.ket)}</td>
+      </tr>`).join('');
+      tbPc.querySelectorAll('tr[data-pcid]').forEach(tr => {
+        tr.addEventListener('click', () => {
+          const item = PMT_CNT.find(x => x.id === Number(tr.dataset.pcid));
+          if (item) openPmtCounterModal(item);
+        });
+      });
+    }
+  }
+
+  function openPmtCounterModal(p) {
+    const mNames = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt'];
+    el('trafoModal').classList.remove('hidden');
+    document.querySelector('#trafoModal .modal-charts').style.display = 'grid';
+    el('mTitle').textContent = `${p.gi} — ${p.bay} (Counter Kerja PMT)`;
+    el('mSub').textContent = `${p.ultg} • Sumber: Laporan Pengusahaan UPT PLM Oktober 2026 (LU21)`;
+    el('mBadges').innerHTML = [
+      `<span class="pill p-crit">Komulatif s/d Okt 2026: ${fmt(p.kumulatif, 0)}x</span>`,
+      `<span class="pill p-blue">Kerja 2026 (Jan–Okt): +${fmt(p.kerja2026, 0)}x</span>`,
+      `<span class="pill p-na">Akhir 2025: ${fmt(p.prev2025, 0)}x</span>`,
+      p.ket && p.ket !== '-' ? `<span class="pill p-fair">${esc(p.ket)}</span>` : '',
+      `<a href="https://docs.google.com/spreadsheets/d/1DPREH8qpNniJY984nlWRZ4vwMBGCtTjm77Z_Ky0iC5k/edit" target="_blank" class="pill p-blue" style="text-decoration:none">Buka Sheet LU21 ↗</a>`
+    ].filter(Boolean).join(' ');
+    mkChart('mChLoad', {
+      type: 'bar',
+      data: { labels: mNames, datasets: [{ label: 'Kali Kerja PMT / Bulan (2026)', data: p.months || [], backgroundColor: '#00a2b9', borderRadius: 5 }] },
+      options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+    });
+    if (charts['mChTemp']) charts['mChTemp'].destroy();
+    if (charts['mChTap']) charts['mChTap'].destroy();
+    el('mTableWrap').innerHTML = `<table class="data-table"><thead><tr><th>Akhir 2025</th>${mNames.map(m => `<th>${m}</th>`).join('')}<th>Total 2026</th><th>Komulatif</th></tr></thead><tbody><tr><td>${fmt(p.prev2025,0)}</td>${(p.months||[]).map(v => `<td>${v}</td>`).join('')}<td><strong>+${fmt(p.kerja2026,0)}</strong></td><td><strong>${fmt(p.kumulatif,0)}</strong></td></tr></tbody></table>`;
   }
 
   // ==================== TAB 5: OLTC COUNTER ====================

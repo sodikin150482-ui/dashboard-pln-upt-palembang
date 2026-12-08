@@ -36,13 +36,14 @@
         <button class="nav-tab" data-view="lines">Beban Penghantar <span class="tab-badge" id="bLines">-</span></button>
         <button class="nav-tab" data-view="monthly">Beban Puncak Bulanan <span class="tab-badge" id="bMonthly">-</span></button>
         <button class="nav-tab" data-view="temp">Tren Suhu (°C)</button>
-        <button class="nav-tab" data-view="sf6">Monitoring SF6 PMT <span class="tab-badge" id="bSf6">-</span></button>
+        <button class="nav-tab" data-view="sf6">Monitoring PMT (SF6 &amp; Counter) <span class="tab-badge" id="bSf6">-</span></button>
         <button class="nav-tab" data-view="oltc">Counter &amp; Aktivitas OLTC <span class="tab-badge" id="bOltc">-</span></button>
       </nav>
       <div class="top-actions">
         <details class="folder-menu">
           <summary class="btn btn-outline">Folder &amp; Sumber Data ▾</summary>
           <div class="folder-dropdown">
+            <a href="https://docs.google.com/spreadsheets/d/1DPREH8qpNniJY984nlWRZ4vwMBGCtTjm77Z_Ky0iC5k/edit" target="_blank">📈 Laporan Pengusahaan Okt 2026 (Counter PMT LU21) ↗</a>
             <a href="https://docs.google.com/spreadsheets/d/1xkSUfhHFL5myjvcuw129B8UDpzfZqT7J3qV-3R-OSIc/edit" target="_blank">📋 Pekerjaan Penyaluran 2026 (UPT PLM) ↗</a>
             <a href="https://drive.google.com/drive/folders/1BIkk7u8xdbip0pckxFFFCfSOl8OVl9nY" target="_blank">📁 Folder LOGSHEET 2026 (Sumsel Daratan) ↗</a>
             <a href="https://drive.google.com/drive/folders/1DddhD90d491N_h8ys135wiQqiYJGv1x8" target="_blank">📁 Folder Logsheet ULTG Belitung 2026 ↗</a>
@@ -517,7 +518,7 @@
     <!-- TAB 4: MONITORING SF6 PMT -->
     <section id="view-sf6" class="view">
       <div class="info-banner">
-        <strong>Catatan Sumber Data SF6:</strong> File logsheet harian GI 2026 hanya memuat tabel beban, tegangan, suhu trafo, dan tap/counter OLTC (belum memiliki kolom tekanan gas SF6). Parameter kualitas gas <strong>SF6 (Purity %, Dew Point °C, SO2 ppm)</strong> dan status AHI PMT di bawah ini terintegrasi langsung dari database hasil pengujian PMT UPT Palembang.
+        <strong>Sumber Terintegrasi Monitoring PMT:</strong> (1) <strong>Counter Kerja PMT (LU21 — 325 Bay lintas 32 GI)</strong> dari <a href="https://docs.google.com/spreadsheets/d/1DPREH8qpNniJY984nlWRZ4vwMBGCtTjm77Z_Ky0iC5k/edit" target="_blank">Laporan Pengusahaan UPT PLM Oktober 2026</a>, dan (2) <strong>Kualitas Gas SF6 (Purity %, Dew Point °C, SO2 ppm)</strong> dari database hasil pengujian PMT UPT Palembang.
       </div>
       <div class="kpi-grid">
         <div class="kpi-card kpi-teal" data-sf6-pick="">
@@ -553,10 +554,40 @@
         </div>
       </div>
 
+      <div class="chart-grid-2">
+        <div class="card">
+          <div class="card-hdr"><h3>Top 15 PMT Counter Kumulatif Tertinggi (LU21 — Okt 2026)</h3></div>
+          <div class="chart-box"><canvas id="chPmtTopCnt"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-hdr"><h3>Tren Total Kerja PMT per Bulan (Jan–Okt 2026)</h3></div>
+          <div class="chart-box"><canvas id="chPmtMonth"></canvas></div>
+        </div>
+      </div>
+
       <div class="card">
         <div class="card-hdr">
-          <h3>Daftar Monitoring Gas SF6 &amp; Kondisi PMT UPT Palembang</h3>
-          <span class="hint">Diurutkan dari AHI paling kritis (5 - Critical → 1 - Very Good)</span>
+          <h3>1. Statistik Counter Kerja PMT s/d Oktober 2026 (LU21 — 32 GI)</h3>
+          <span class="hint">Diurutkan dari Counter Kumulatif tertinggi • Klik baris untuk grafik kerja bulanan Jan–Okt 2026</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>No</th><th>ULTG</th><th>GI</th><th>Bay PMT</th><th>Thn 2025</th>
+                <th>Jan</th><th>Feb</th><th>Mar</th><th>Apr</th><th>Mei</th><th>Jun</th><th>Jul</th><th>Agu</th><th>Sep</th><th>Okt</th>
+                <th>Kerja 2026</th><th>Komulatif</th><th>Keterangan</th>
+              </tr>
+            </thead>
+            <tbody id="tbPmtCounter"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr">
+          <h3>2. Daftar Monitoring Gas SF6 &amp; Kondisi AHI PMT UPT Palembang</h3>
+          <span class="hint">Diurutkan dari AHI paling kritis (5 - Critical → 1 - Very Good) • Klik baris untuk detail hasil uji</span>
         </div>
         <div class="table-wrap">
           <table class="data-table">
@@ -667,9 +698,9 @@
     </div>
   </div>
 
-  <script src="data.js?v=20261208_4"></script>
+  <script src="data.js?v=20261208_5"></script>
   <script src="penyaluran_data.js?v=20261208_1"></script>
-  <script src="app.js?v=20261208_6"></script>
+  <script src="app.js?v=20261208_7"></script>
   <script src="penyaluran_view.js?v=20261208_2"></script>
 </body>
 </html>
