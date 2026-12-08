@@ -260,39 +260,60 @@
     });
   }
 
+  function getYrRec(obj, y) {
+    if (!obj) return null;
+    if (y === '2026') return obj['2026_r2'] || obj['2026'] || null;
+    return obj[y] || null;
+  }
+
   function renderSpecial() {
     const q = state.search.trim().toLowerCase();
-    const list = SPECIAL.filter(s => {
+    const enriched = SPECIAL.map(s => {
+      const t = ALL.find(x => x.id === s.trafoId);
+      const liveUrg = t ? t.combPrio : s.urgensi;
+      const improved = t && t.combPrio === 'P4 - Normal';
+      const dgaR2 = t && t.dga && t.dga['2026_r2'];
+      const oilR2 = t && t.oil && t.oil['2026_r2'];
+      const oltcR2 = t && t.oltc && (t.oltc.bdvUlang !== null && t.oltc.bdvUlang !== undefined);
+      return { ...s, t, liveUrg, improved, dgaR2, oilR2, oltcR2 };
+    });
+    const list = enriched.filter(s => {
       if (state.gi && s.gi !== state.gi) return false;
-      if (state.spFilter === 'P0' && !/P0|SANGAT KRITIS/i.test(s.urgensi)) return false;
+      if (state.spFilter === 'P0' && !/^P0/i.test(s.liveUrg)) return false;
       else if (state.spFilter && state.spFilter !== 'P0' && !s.domain.toLowerCase().includes(state.spFilter.toLowerCase())) return false;
       if (q) {
-        const hay = `${s.gi} ${s.bay} ${s.domain} ${s.urgensi} ${s.penyebab} ${s.rekom}`.toLowerCase();
+        const hay = `${s.gi} ${s.bay} ${s.domain} ${s.liveUrg} ${s.urgensi} ${s.penyebab} ${s.rekom}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
-    el('spTotal').textContent = SPECIAL.length;
-    el('spMulti').textContent = SPECIAL.filter(s => /Kombinasi|Multi/i.test(s.domain)).length;
-    el('spP0').textContent = SPECIAL.filter(s => /P0|SANGAT KRITIS/i.test(s.urgensi)).length;
-    el('spDga').textContent = SPECIAL.filter(s => /DGA/i.test(s.domain)).length;
-    el('spOil').textContent = SPECIAL.filter(s => /Karakteristik/i.test(s.domain)).length;
-    el('spOltc').textContent = SPECIAL.filter(s => /OLTC/i.test(s.domain)).length;
+    el('spTotal').textContent = enriched.length;
+    el('spMulti').textContent = enriched.filter(s => /Kombinasi|Multi/i.test(s.domain)).length;
+    el('spP0').textContent = enriched.filter(s => /^P0/i.test(s.liveUrg)).length;
+    el('spDga').textContent = enriched.filter(s => /DGA/i.test(s.domain)).length;
+    el('spOil').textContent = enriched.filter(s => /Karakteristik/i.test(s.domain)).length;
+    el('spOltc').textContent = enriched.filter(s => /OLTC/i.test(s.domain)).length;
 
-    el('tbSpecial').innerHTML = list.map(s => `<tr data-id="${s.trafoId || ''}">
+    el('tbSpecial').innerHTML = list.map(s => {
+      const dgaExtra = s.dgaR2 ? `<div style="margin-top:3px;font-size:11px;color:#15803d;font-weight:600">Uji Ulang: ${esc(s.dgaR2.ahi)} (TDCG ${fmt(s.dgaR2.tdcg,0)})</div>` : '';
+      const oilExtra = s.oilR2 ? `<div style="margin-top:3px;font-size:11px;color:#15803d;font-weight:600">Uji Ulang: ${esc(s.oilR2.ahi)} (BDV ${fmt(s.oilR2.bdv,1)} kV)</div>` : '';
+      const oltcExtra = s.oltcR2 ? `<div style="margin-top:3px;font-size:11px;color:#0369a1;font-weight:600">Uji Ulang: BDV ${fmt(s.t.oltc.bdvUlang,1)} kV (${esc(s.t.oltcPrio)})</div>` : '';
+      const urgNote = s.improved ? `<div style="margin-top:3px;font-size:10.5px;color:#15803d;font-weight:700">Membaik (Uji Terakhir)</div>` : '';
+      return `<tr data-id="${s.trafoId || ''}">
       <td>${s.no}</td>
       <td class="left"><strong>${esc(s.gi)}</strong></td>
       <td class="left">${esc(s.bay)}</td>
       <td>${esc(s.teg)}</td>
       <td>${pill(s.domain)}</td>
-      <td>${pill(s.urgensi)}</td>
-      <td class="left" style="white-space:normal;min-width:150px">${esc(s.dgaSum)}</td>
-      <td class="left" style="white-space:normal;min-width:150px">${esc(s.oilSum)}</td>
-      <td class="left" style="white-space:normal;min-width:140px">${esc(s.oltcSum)}</td>
+      <td>${pill(s.liveUrg)}${urgNote}</td>
+      <td class="left" style="white-space:normal;min-width:150px">${esc(s.dgaSum)}${dgaExtra}</td>
+      <td class="left" style="white-space:normal;min-width:150px">${esc(s.oilSum)}${oilExtra}</td>
+      <td class="left" style="white-space:normal;min-width:140px">${esc(s.oltcSum)}${oltcExtra}</td>
       <td class="left" style="white-space:normal;min-width:190px">${esc(s.penyebab)}</td>
       <td class="left" style="white-space:normal;min-width:140px">${esc(s.tren)}</td>
       <td class="left" style="white-space:normal;min-width:220px">${esc(s.rekom)}</td>
-    </tr>`).join('');
+    </tr>`;
+    }).join('');
     bindRowClicks('tbSpecial');
   }
 
@@ -314,28 +335,29 @@
     el('kP4').textContent = cP4; el('kP4Sub').textContent = `${pct(cP4)} • Kondisi prima`;
     el('kMulti').textContent = cMu;
 
-    // Chart 1: DGA AHI Evolution 2024->2026
+    // Chart 1: DGA AHI Evolution 2024->2026 (2026 uses latest test including Uji Ulang!)
     const yrs = ['2024', '2025', '2026'];
+    const yrLabels = ['2024', '2025', '2026 (Terakhir)'];
     mkChart('chDgaEvo', {
       type: 'bar',
       data: {
-        labels: yrs,
+        labels: yrLabels,
         datasets: AHI_CLASSES.map(cls => ({
           label: cls, backgroundColor: AHI_COLORS[cls],
-          data: yrs.map(y => filtered.filter(t => t.dga && t.dga[y] && t.dga[y].ahi === cls).length)
+          data: yrs.map(y => filtered.filter(t => { const r = getYrRec(t.dga, y); return r && r.ahi === cls; }).length)
         }))
       },
       options: { responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } } }
     });
 
-    // Chart 2: Oil AHI Evolution 2024->2026
+    // Chart 2: Oil AHI Evolution 2024->2026 (2026 uses latest test including Uji Ulang!)
     mkChart('chOilEvo', {
       type: 'bar',
       data: {
-        labels: yrs,
+        labels: yrLabels,
         datasets: AHI_CLASSES.map(cls => ({
           label: cls, backgroundColor: AHI_COLORS[cls],
-          data: yrs.map(y => filtered.filter(t => t.oil && t.oil[y] && t.oil[y].ahi === cls).length)
+          data: yrs.map(y => filtered.filter(t => { const r = getYrRec(t.oil, y); return r && r.ahi === cls; }).length)
         }))
       },
       options: { responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } } }
@@ -415,9 +437,9 @@
       data: {
         labels: gasLabels,
         datasets: yrs.map(y => ({
-          label: y, backgroundColor: yrCols[y],
+          label: y === '2026' ? '2026 (Terakhir)' : y, backgroundColor: yrCols[y],
           data: gases.map(g => {
-            const vals = filtered.map(t => t.dga && t.dga[y] ? t.dga[y][g] : null).filter(v => v !== null && v !== undefined);
+            const vals = filtered.map(t => { const r = getYrRec(t.dga, y); return r ? r[g] : null; }).filter(v => v !== null && v !== undefined);
             return vals.length ? +(vals.reduce((a,b) => a+b, 0) / vals.length).toFixed(1) : 0;
           })
         }))
@@ -433,8 +455,8 @@
       data: {
         labels: topTdcg.map(x => `${x.t.gi} ${x.t.bay}`),
         datasets: yrs.map(y => ({
-          label: y, backgroundColor: yrCols[y],
-          data: topTdcg.map(x => x.t.dga && x.t.dga[y] ? (x.t.dga[y].tdcg || 0) : 0)
+          label: y === '2026' ? '2026 (Terakhir)' : y, backgroundColor: yrCols[y],
+          data: topTdcg.map(x => { const r = getYrRec(x.t.dga, y); return r ? (r.tdcg || 0) : 0; })
         }))
       },
       options: { responsive: true, maintainAspectRatio: false, indexAxis: 'y', scales: { x: { beginAtZero: true } } }
@@ -475,7 +497,7 @@
         <td>${dL ? fmt(dL.c2h2, 2) : '-'}</td>
         <td>${t.dga['2024'] ? fmt(t.dga['2024'].tdcg, 0) : '-'}</td>
         <td>${t.dga['2025'] ? fmt(t.dga['2025'].tdcg, 0) : '-'}</td>
-        <td><strong>${t.dga['2026'] ? fmt(t.dga['2026'].tdcg, 0) : '-'}</strong></td>
+        <td><strong>${getYrRec(t.dga, '2026') ? fmt(getYrRec(t.dga, '2026').tdcg, 0) : '-'}</strong>${t.dga['2026_r2'] && t.dga['2026'] ? `<div style="font-size:10px;color:#64748b">T1: ${fmt(t.dga['2026'].tdcg, 0)}</div>` : ''}</td>
         <td>${dL ? esc(dL.keyGas || '-') : '-'}</td>
         <td>${pill(t.dgaAhi)}</td>
         <td class="left" style="white-space:normal;min-width:210px">${renderTrigHtml(dL?.trig || 'Belum ada data DGA')}</td>
@@ -488,13 +510,13 @@
   function renderOil() {
     const yrs = ['2024', '2025', '2026'];
     const avgOf = (y, f) => {
-      const arr = filtered.map(t => t.oil && t.oil[y] ? t.oil[y][f] : null).filter(v => v !== null && v !== undefined);
+      const arr = filtered.map(t => { const r = getYrRec(t.oil, y); return r ? r[f] : null; }).filter(v => v !== null && v !== undefined);
       return arr.length ? +(arr.reduce((a,b) => a+b, 0) / arr.length).toFixed(2) : 0;
     };
     mkChart('chOilParams', {
       type: 'bar',
       data: {
-        labels: yrs,
+        labels: ['2024', '2025', '2026 (Terakhir)'],
         datasets: [
           { label: 'BDV Rata-rata (kV)', backgroundColor: '#2563eb', data: yrs.map(y => avgOf(y, 'bdv')) },
           { label: 'IFT Rata-rata (mN/m)', backgroundColor: '#0d9488', data: yrs.map(y => avgOf(y, 'ift')) },
@@ -525,10 +547,10 @@
         <td class="left">${esc(t.bay)}</td>
         <td>${t.oil['2024'] ? fmt(t.oil['2024'].bdv, 1) : '-'}</td>
         <td>${t.oil['2025'] ? fmt(t.oil['2025'].bdv, 1) : '-'}</td>
-        <td><strong>${t.oil['2026'] ? fmt(t.oil['2026'].bdv, 1) : '-'}</strong></td>
+        <td><strong>${getYrRec(t.oil, '2026') ? fmt(getYrRec(t.oil, '2026').bdv, 1) : '-'}</strong>${t.oil['2026_r2'] && t.oil['2026'] ? `<div style="font-size:10px;color:#64748b">T1: ${fmt(t.oil['2026'].bdv, 1)}</div>` : ''}</td>
         <td>${t.oil['2024'] ? fmt(t.oil['2024'].air, 1) : '-'}</td>
         <td>${t.oil['2025'] ? fmt(t.oil['2025'].air, 1) : '-'}</td>
-        <td><strong>${t.oil['2026'] ? fmt(t.oil['2026'].air, 1) : '-'}</strong></td>
+        <td><strong>${getYrRec(t.oil, '2026') ? fmt(getYrRec(t.oil, '2026').air, 1) : '-'}</strong>${t.oil['2026_r2'] && t.oil['2026'] ? `<div style="font-size:10px;color:#64748b">T1: ${fmt(t.oil['2026'].air, 1)}</div>` : ''}</td>
         <td>${oL ? fmt(oL.clr, 1) : '-'}</td>
         <td>${oL ? fmt(oL.asam, 3) : '-'}</td>
         <td>${oL ? fmt(oL.ift, 1) : '-'}</td>
