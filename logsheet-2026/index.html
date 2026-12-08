@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard Monitoring Logsheet GI 2026 — PLN UPT Palembang</title>
+  <link rel="stylesheet" href="styles.css?v=20261208_1" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-brand-row">
+      <div class="brand-danantara">
+        <img src="logo-danantara.svg" alt="Danantara Indonesia" class="logo-danantara" />
+      </div>
+      <div class="topbar-title-center">
+        <div class="unit-kicker">PT PLN (PERSERO) UIP3B SUMATERA &bull; UPT PALEMBANG</div>
+        <h1>Dashboard Monitoring Logsheet GI 2026</h1>
+        <p class="subtitle">Rekap Kelengkapan 12 Bulan &bull; Tren Beban (MW) &bull; Suhu Minyak &amp; Lilitan &bull; SF6 PMT &bull; Counter OLTC &bull; <span id="genTime">-</span></p>
+      </div>
+      <div class="brand-pln">
+        <div class="pln-text">
+          <div class="pln-title">PLN UPT PALEMBANG</div>
+          <div class="pln-sub">UIP3B Sumatera</div>
+        </div>
+        <img src="logo-pln.svg" alt="PLN" class="logo-pln" />
+      </div>
+    </div>
+
+    <div class="topbar-nav-row">
+      <nav class="nav-tabs">
+        <button class="nav-tab active" data-view="completeness">Rekap Kelengkapan <span class="tab-badge" id="bGi">-</span></button>
+        <button class="nav-tab" data-view="load">Tren Beban Trafo <span class="tab-badge" id="bTrafo">-</span></button>
+        <button class="nav-tab" data-view="temp">Tren Suhu (°C)</button>
+        <button class="nav-tab" data-view="sf6">Monitoring SF6 PMT <span class="tab-badge" id="bSf6">-</span></button>
+        <button class="nav-tab" data-view="oltc">Counter &amp; Aktivitas OLTC <span class="tab-badge" id="bOltc">-</span></button>
+      </nav>
+      <div class="top-actions">
+        <a id="driveLink" href="https://drive.google.com/drive/folders/1BIkk7u8xdbip0pckxFFFCfSOl8OVl9nY" target="_blank" class="btn btn-outline">Folder LOGSHEET 2026 ↗</a>
+        <a href="https://sodikin150482-ui.github.io/dashboard-pln-upt-palembang/" class="btn btn-outline">Dashboard MTU ↗</a>
+        <a href="https://sodikin150482-ui.github.io/dashboard-pln-upt-palembang/minyak-trafo/" class="btn btn-outline">Minyak Trafo ↗</a>
+        <button id="btnExportCsv" class="btn btn-teal">Ekspor CSV</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="filter-bar">
+    <div class="filter-group">
+      <label for="fUltg">ULTG</label>
+      <select id="fUltg"><option value="">Semua ULTG</option></select>
+    </div>
+    <div class="filter-group">
+      <label for="fGi">Gardu Induk (GI)</label>
+      <select id="fGi"><option value="">Semua GI</option></select>
+    </div>
+    <div class="filter-group">
+      <label for="fSearch">Pencarian Cepat</label>
+      <input id="fSearch" type="text" placeholder="Cari GI, Trafo, Bay PMT, Status..." />
+    </div>
+    <button id="btnReset" class="btn-reset">Reset Filter</button>
+  </section>
+
+  <main class="container">
+    <!-- TAB 1: REKAP KELENGKAPAN -->
+    <section id="view-completeness" class="view active">
+      <div class="kpi-grid">
+        <div class="kpi-card kpi-teal" data-comp-filter="">
+          <div class="kpi-label">Total Gardu Induk (GI)</div>
+          <div class="kpi-val" id="kGiTotal">-</div>
+          <div class="kpi-sub">Terpantau di folder LOGSHEET 2026</div>
+        </div>
+        <div class="kpi-card kpi-green" data-comp-filter="full">
+          <div class="kpi-label">GI Lengkap 12/12 Bulan</div>
+          <div class="kpi-val" id="kGiFull">-</div>
+          <div class="kpi-sub">Pengisian rutin Jan–Des 2026</div>
+        </div>
+        <div class="kpi-card kpi-orange" data-comp-filter="partial">
+          <div class="kpi-label">GI Belum Lengkap (&lt;12 Bln)</div>
+          <div class="kpi-val" id="kGiPartial">-</div>
+          <div class="kpi-sub">Masih ada template kosong / belum upload</div>
+        </div>
+        <div class="kpi-card kpi-blue" data-comp-filter="">
+          <div class="kpi-label">Rata-rata Kelengkapan 2026</div>
+          <div class="kpi-val" id="kCompPct">-</div>
+          <div class="kpi-sub" id="kCompSub">- file aktif dari 264 GI-bulan</div>
+        </div>
+      </div>
+
+      <div class="chart-grid-2">
+        <div class="card">
+          <div class="card-hdr"><h3>Tren Kelengkapan Logsheet per Bulan (Jan–Des 2026)</h3></div>
+          <div class="chart-box"><canvas id="chCompMonth"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-hdr"><h3>Rata-rata Kepatuhan Pengisian per ULTG (%)</h3></div>
+          <div class="chart-box"><canvas id="chCompUltg"></canvas></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr">
+          <h3>Matrix Kelengkapan Logsheet GI 2026 (22 GI &times; 12 Bulan)</h3>
+          <span class="hint"><span class="m-cell m-filled">✓</span> Terisi Aktif &nbsp; <span class="m-cell m-tpl">○</span> Template Belum Diisi &nbsp; <span class="m-cell m-miss">—</span> Belum Ada File &bull; Klik sel untuk buka file di Google Drive</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>No</th><th>ULTG</th><th>Gardu Induk</th>
+                <th>Jan</th><th>Feb</th><th>Mar</th><th>Apr</th><th>Mei</th><th>Jun</th>
+                <th>Jul</th><th>Agu</th><th>Sep</th><th>Okt</th><th>Nov</th><th>Des</th>
+                <th>Terisi</th><th>%</th><th>Data Terakhir Terekstrak</th>
+              </tr>
+            </thead>
+            <tbody id="tbComp"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: TREN BEBAN TRAFO -->
+    <section id="view-load" class="view">
+      <div class="kpi-grid">
+        <div class="kpi-card kpi-teal">
+          <div class="kpi-label">Trafo Terekstrak (Logsheet 2026)</div>
+          <div class="kpi-val" id="kLoadCnt">-</div>
+          <div class="kpi-sub">Kurva beban harian 01.00–24.00</div>
+        </div>
+        <div class="kpi-card kpi-red">
+          <div class="kpi-label">Beban Puncak Tertinggi</div>
+          <div class="kpi-val" id="kLoadMaxMw">-</div>
+          <div class="kpi-sub" id="kLoadMaxSub">-</div>
+        </div>
+        <div class="kpi-card kpi-orange">
+          <div class="kpi-label">Pembebanan Tinggi (≥ 70%)</div>
+          <div class="kpi-val" id="kLoadHigh">-</div>
+          <div class="kpi-sub">Perlu monitoring pembebanan puncak</div>
+        </div>
+        <div class="kpi-card kpi-green">
+          <div class="kpi-label">Rata-rata Pembebanan</div>
+          <div class="kpi-val" id="kLoadAvgPct">-</div>
+          <div class="kpi-sub">Terhadap kapasitas nominal MVA</div>
+        </div>
+      </div>
+
+      <div class="chart-grid-2">
+        <div class="card">
+          <div class="card-hdr"><h3>Top 12 Trafo Beban Puncak Tertinggi (MW)</h3></div>
+          <div class="chart-box"><canvas id="chTopLoad"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-hdr"><h3>Kurva Beban Harian 24 Jam (Top 5 Trafo MW Tertinggi)</h3></div>
+          <div class="chart-box"><canvas id="chCurve24"></canvas></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr">
+          <h3>Rekap Beban Harian Trafo Tenaga (Ekstraksi Logsheet 2026)</h3>
+          <span class="hint">Klik baris mana saja untuk membuka grafik kurva 24 jam (Beban MW, Suhu &amp; Tap)</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>No</th><th>ULTG</th><th>GI</th><th>Trafo / Bay</th><th>Kapasitas</th><th>Tgl Logsheet</th>
+                <th>MW Min</th><th>MW Rata²</th><th>MW Puncak</th><th>Jam Puncak</th><th>% Beban</th><th>Arus Max (A)</th><th>Status Beban</th>
+              </tr>
+            </thead>
+            <tbody id="tbLoad"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: TREN SUHU -->
+    <section id="view-temp" class="view">
+      <div class="kpi-grid">
+        <div class="kpi-card kpi-orange">
+          <div class="kpi-label">Suhu Minyak Tertinggi</div>
+          <div class="kpi-val" id="kOilMax">-</div>
+          <div class="kpi-sub" id="kOilMaxSub">Ambang Waspada ≥70°C • Kritis ≥85°C</div>
+        </div>
+        <div class="kpi-card kpi-red">
+          <div class="kpi-label">Suhu Lilitan Tertinggi</div>
+          <div class="kpi-val" id="kWindMax">-</div>
+          <div class="kpi-sub" id="kWindMaxSub">Ambang Waspada ≥80°C • Kritis ≥95°C</div>
+        </div>
+        <div class="kpi-card kpi-yellow">
+          <div class="kpi-label">Trafo Waspada / Kritis Suhu</div>
+          <div class="kpi-val" id="kTempWarn">-</div>
+          <div class="kpi-sub">Perlu cek cooling fan / radiator</div>
+        </div>
+        <div class="kpi-card kpi-green">
+          <div class="kpi-label">Trafo Kondisi Termal Normal</div>
+          <div class="kpi-val" id="kTempNorm">-</div>
+          <div class="kpi-sub">Suhu minyak &amp; lilitan dalam batas aman</div>
+        </div>
+      </div>
+
+      <div class="chart-grid-2">
+        <div class="card">
+          <div class="card-hdr"><h3>Top 12 Trafo Suhu Minyak &amp; Lilitan Tertinggi (°C)</h3></div>
+          <div class="chart-box"><canvas id="chTopTemp"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-hdr"><h3>Distribusi Status Termal Trafo (Logsheet 2026)</h3></div>
+          <div class="chart-box"><canvas id="chTempDist"></canvas></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr">
+          <h3>Rekap Suhu Minyak &amp; Suhu Lilitan Trafo (Logsheet 2026)</h3>
+          <span class="hint">Klik baris trafo untuk melihat kurva suhu minyak &amp; lilitan per jam</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>No</th><th>ULTG</th><th>GI</th><th>Trafo</th><th>Tgl Logsheet</th>
+                <th>Suhu Minyak Avg</th><th>Suhu Minyak Max</th><th>Suhu Lilitan Avg</th><th>Suhu Lilitan Max</th>
+                <th>MW Puncak</th><th>Status Termal</th>
+              </tr>
+            </thead>
+            <tbody id="tbTemp"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: MONITORING SF6 PMT -->
+    <section id="view-sf6" class="view">
+      <div class="info-banner">
+        <strong>Catatan Sumber Data SF6:</strong> File logsheet harian GI 2026 hanya memuat tabel beban, tegangan, suhu trafo, dan tap/counter OLTC (belum memiliki kolom tekanan gas SF6). Parameter kualitas gas <strong>SF6 (Purity %, Dew Point °C, SO2 ppm)</strong> dan status AHI PMT di bawah ini terintegrasi langsung dari database hasil pengujian PMT UPT Palembang.
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi-card kpi-teal" data-sf6-pick="">
+          <div class="kpi-label">Total Bay PMT Terpantau</div>
+          <div class="kpi-val" id="kSf6Total">-</div>
+          <div class="kpi-sub">Seluruh GI UPT Palembang</div>
+        </div>
+        <div class="kpi-card kpi-blue" data-sf6-pick="tested">
+          <div class="kpi-label">Sudah Uji Kualitas SF6</div>
+          <div class="kpi-val" id="kSf6Tested">-</div>
+          <div class="kpi-sub">Data Purity / Dew Point / SO2</div>
+        </div>
+        <div class="kpi-card kpi-red" data-sf6-pick="bad">
+          <div class="kpi-label">PMT Critical / Poor</div>
+          <div class="kpi-val" id="kSf6Bad">-</div>
+          <div class="kpi-sub">Prioritas P0 / P1</div>
+        </div>
+        <div class="kpi-card kpi-green" data-sf6-pick="good">
+          <div class="kpi-label">PMT Good / Very Good</div>
+          <div class="kpi-val" id="kSf6Good">-</div>
+          <div class="kpi-sub">Kondisi operasi normal</div>
+        </div>
+      </div>
+
+      <div class="chart-grid-2">
+        <div class="card">
+          <div class="card-hdr"><h3>Distribusi Kondisi PMT per ULTG</h3></div>
+          <div class="chart-box"><canvas id="chSf6Ultg"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-hdr"><h3>Distribusi Kemurnian Gas SF6 (Purity %)</h3></div>
+          <div class="chart-box"><canvas id="chSf6Purity"></canvas></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr">
+          <h3>Daftar Monitoring Gas SF6 &amp; Kondisi PMT UPT Palembang</h3>
+          <span class="hint">Diurutkan dari AHI paling kritis (5 - Critical → 1 - Very Good)</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>No</th><th>ULTG</th><th>GI</th><th>Bay PMT</th><th>Fasa</th><th>Teg (kV)</th><th>Tgl Uji</th>
+                <th>Purity SF6 (%)</th><th>Dew Point (°C)</th><th>SO2 (ppm)</th><th>AHI PMT</th><th>Prioritas</th><th>Pemicu / Catatan</th>
+              </tr>
+            </thead>
+            <tbody id="tbSf6"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: COUNTER & AKTIVITAS OLTC -->
+    <section id="view-oltc" class="view">
+      <div class="kpi-grid">
+        <div class="kpi-card kpi-red" data-oltc-pick="P0">
+          <div class="kpi-label">OLTC Prioritas P0 (Emergency)</div>
+          <div class="kpi-val" id="kOltcP0">-</div>
+          <div class="kpi-sub">BDV &lt; 25 kV • Ganti &lt; 1 bln</div>
+        </div>
+        <div class="kpi-card kpi-orange" data-oltc-pick="P1">
+          <div class="kpi-label">OLTC Prioritas P1 (Urgent)</div>
+          <div class="kpi-val" id="kOltcP1">-</div>
+          <div class="kpi-sub">BDV 25–30 kV atau Air &gt; 40 ppm</div>
+        </div>
+        <div class="kpi-card kpi-purple" data-oltc-pick="">
+          <div class="kpi-label">Counter OLTC Tertinggi</div>
+          <div class="kpi-val" id="kOltcMax">-</div>
+          <div class="kpi-sub" id="kOltcMaxSub">-</div>
+        </div>
+        <div class="kpi-card kpi-teal" data-oltc-pick="">
+          <div class="kpi-label">Total Perpindahan Tap / Hari</div>
+          <div class="kpi-val" id="kTapOps">-</div>
+          <div class="kpi-sub">Tercatat dari Logsheet 2026</div>
+        </div>
+      </div>
+
+      <div class="chart-grid-2">
+        <div class="card">
+          <div class="card-hdr"><h3>Top 12 Trafo dengan Counter Kumulatif OLTC Tertinggi</h3></div>
+          <div class="chart-box"><canvas id="chOltcTopCnt"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-hdr"><h3>Sebaran Prioritas Penggantian Minyak OLTC (P0–P4)</h3></div>
+          <div class="chart-box"><canvas id="chOltcPrio"></canvas></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr">
+          <h3>1. Aktivitas Tap Changer Harian &amp; Stand Counter (Logsheet 2026)</h3>
+          <span class="hint">Klik baris trafo untuk melihat pergerakan posisi tap per jam</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>No</th><th>ULTG</th><th>GI</th><th>Trafo</th><th>Tgl Logsheet</th>
+                <th>Tap Min</th><th>Tap Max</th><th>Tap Terakhir</th><th>Perpindahan Tap/Hari</th><th>Stand Counter Logsheet</th>
+              </tr>
+            </thead>
+            <tbody id="tbTapDaily"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr">
+          <h3>2. Master Counter Kumulatif &amp; Kondisi Minyak OLTC (75 Unit — Urut P0 → P4)</h3>
+          <span class="hint">Terintegrasi dengan hasil uji BDV &amp; Kadar Air OLTC UPT Palembang</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>No</th><th>ULTG</th><th>GI</th><th>Bay</th><th>MVA</th><th>Merk / Tipe OLTC</th>
+                <th>Counter Kumulatif</th><th>BDV 2024</th><th>BDV 2025</th><th>BDV 2026</th><th>Uji Ulang</th><th>Prioritas</th><th>Rekomendasi</th>
+              </tr>
+            </thead>
+            <tbody id="tbOltcMaster"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL KURVA 24 JAM PER TRAFO -->
+  <div id="trafoModal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+      <div class="modal-hdr">
+        <div>
+          <h2 id="mTitle">-</h2>
+          <p id="mSub" class="subtitle">-</p>
+        </div>
+        <button id="mClose" class="btn-close">&times;</button>
+      </div>
+      <div id="mBadges" class="modal-badges"></div>
+      <div class="modal-charts">
+        <div class="card" style="margin-bottom:0"><div class="card-hdr"><h4>Kurva Beban 24 Jam (MW &amp; MVAR)</h4></div><div class="chart-box-sm"><canvas id="mChLoad"></canvas></div></div>
+        <div class="card" style="margin-bottom:0"><div class="card-hdr"><h4>Kurva Suhu Minyak &amp; Lilitan (°C)</h4></div><div class="chart-box-sm"><canvas id="mChTemp"></canvas></div></div>
+        <div class="card" style="margin-bottom:0"><div class="card-hdr"><h4>Pergerakan Posisi Tap OLTC (24 Jam)</h4></div><div class="chart-box-sm"><canvas id="mChTap"></canvas></div></div>
+      </div>
+      <div id="mTableWrap" class="table-wrap"></div>
+    </div>
+  </div>
+
+  <script src="data.js?v=20261208_1"></script>
+  <script src="app.js?v=20261208_1"></script>
+</body>
+</html>

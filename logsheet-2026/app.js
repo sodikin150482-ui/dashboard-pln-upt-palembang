@@ -1,0 +1,539 @@
+(function () {
+  const DATA = window.LOGSHEET_2026_DATA;
+  const COMP = DATA.completeness || [];
+  const TRAFOS = DATA.trafos || [];
+  const SF6 = DATA.sf6Pmt || [];
+  const OLTC = DATA.oltcCounters || [];
+
+  const state = { view: 'completeness', ultg: '', gi: '', search: '', compFilter: '', sf6Pick: '', oltcPick: '' };
+  const charts = {};
+  const el = id => document.getElementById(id);
+
+  el('genTime').textContent = DATA.meta.generatedAt;
+  el('bGi').textContent = COMP.length;
+  el('bTrafo').textContent = TRAFOS.length;
+  el('bSf6').textContent = SF6.length;
+  el('bOltc').textContent = OLTC.length;
+
+  function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function fmt(v, d = 1) { return (v === null || v === undefined || v === '') ? '-' : Number(v).toLocaleString('id-ID', { maximumFractionDigits: d }); }
+  function pill(val) {
+    const s = String(val || '-');
+    let cls = 'p-na';
+    if (/Critical|^P0|Kritis|Tinggi/i.test(s)) cls = 'p-crit';
+    else if (/Poor|^P1|Waspada/i.test(s)) cls = 'p-poor';
+    else if (/Fair|^P2|Sedang/i.test(s)) cls = 'p-fair';
+    else if (/Very Good/i.test(s)) cls = 'p-vg';
+    else if (/Good|^P4|Normal|Aman/i.test(s)) cls = 'p-good';
+    else if (/^P3/i.test(s)) cls = 'p-blue';
+    return `<span class="pill ${cls}">${esc(s)}</span>`;
+  }
+  function mkChart(id, cfg) {
+    if (charts[id]) charts[id].destroy();
+    const ctx = el(id);
+    if (!ctx) return;
+    charts[id] = new Chart(ctx, cfg);
+  }
+  function normGiMatch(itemGi, filterGi) {
+    if (!filterGi) return true;
+    const a = String(itemGi || '').toUpperCase().replace(/^GI[ST]?(ET)?\s+/, '').trim();
+    const b = String(filterGi || '').toUpperCase().replace(/^GI[ST]?(ET)?\s+/, '').trim();
+    return a === b || a.includes(b) || b.includes(a);
+  }
+
+  function initDropdowns() {
+    const ultgs = [...new Set([...COMP, ...TRAFOS, ...SF6, ...OLTC].map(x => x.ultg).filter(Boolean))].sort();
+    el('fUltg').innerHTML = '<option value="">Semua ULTG</option>' + ultgs.map(u => `<option value="${esc(u)}">${esc(u)}</option>`).join('');
+    updateGi();
+  }
+  function updateGi() {
+    const gis = [...new Set(COMP.filter(x => !state.ultg || x.ultg === state.ultg).map(x => x.gi).filter(Boolean))].sort();
+    const cur = state.gi;
+    el('fGi').innerHTML = '<option value="">Semua GI</option>' + gis.map(g => `<option value="${esc(g)}">${esc(g)}</option>`).join('');
+    if (gis.includes(cur)) el('fGi').value = cur; else { state.gi = ''; el('fGi').value = ''; }
+  }
+
+  function filterList(list, fieldsFn) {
+    const q = state.search.trim().toLowerCase();
+    return list.filter(x => {
+      if (state.ultg && String(x.ultg || '').toUpperCase() !== state.ultg.toUpperCase()) return false;
+      if (state.gi && !normGiMatch(x.gi, state.gi)) return false;
+      if (q && !fieldsFn(x).toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }
+
+  function renderCurrent() {
+    if (state.view === 'completeness') renderCompleteness();
+    else if (state.view === 'load') renderLoad();
+    else if (state.view === 'temp') renderTemp();
+    else if (state.view === 'sf6') renderSf6();
+    else if (state.view === 'oltc') renderOltc();
+  }
+
+  // ==================== TAB 1: KELENGKAPAN ====================
+  function renderCompleteness() {
+    const base = filterList(COMP, g => `${g.ultg} ${g.gi} ${g.latestDate}`);
+    const fullCnt = base.filter(g => g.filled >= 12).length;
+    const partCnt = base.length - fullCnt;
+    const totalFilled = base.reduce((s, g) => s + g.filled, 0);
+    const totalSlots = base.length * 12;
+    const pct = totalSlots ? ((totalFilled / totalSlots) * 100).toFixed(1) : '0';
+
+    el('kGiTotal').textContent = base.length;
+    el('kGiFull').textContent = fullCnt;
+    el('kGiPartial').textContent = partCnt;
+    el('kCompPct').textContent = pct + '%';
+    el('kCompSub').textContent = `${totalFilled} file aktif dari ${totalSlots} GI-bulan`;
+
+    document.querySelectorAll('#view-completeness .kpi-card[data-comp-filter]').forEach(c => {
+      c.classList.toggle('active', c.dataset.compFilter && c.dataset.compFilter === state.compFilter);
+    });
+
+    const mLabels = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+    const mFilled = mLabels.map((_, i) => base.filter(g => g.months[i]?.status === 'filled').length);
+    const mTpl = mLabels.map((_, i) => base.filter(g => g.months[i]?.status === 'template').length);
+    const mMiss = mLabels.map((_, i) => base.filter(g => g.months[i]?.status === 'missing').length);
+    mkChart('chCompMonth', {
+      type: 'bar',
+      data: {
+        labels: mLabels,
+        datasets: [
+          { label: 'Terisi Aktif', data: mFilled, backgroundColor: '#16a34a' },
+          { label: 'Template Kosong', data: mTpl, backgroundColor: '#facc15' },
+          { label: 'Belum Ada File', data: mMiss, backgroundColor: '#cbd5e1' }
+        ]
+      },
+      options: { responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } } }
+    });
+
+    const ultgs = [...new Set(base.map(g => g.ultg))].sort();
+    const uPcts = ultgs.map(u => {
+      const sub = base.filter(g => g.ultg === u);
+      const tot = sub.reduce((s, g) => s + g.filled, 0);
+      return sub.length ? +((tot / (sub.length * 12)) * 100).toFixed(1) : 0;
+    });
+    mkChart('chCompUltg', {
+      type: 'bar',
+      data: {
+        labels: ultgs.map(u => u.replace(/^ULTG\s+/, '')),
+        datasets: [{ label: 'Kepatuhan (%)', data: uPcts, backgroundColor: uPcts.map(p => p >= 80 ? '#16a34a' : p >= 60 ? '#00a2b9' : '#f97316'), borderRadius: 6 }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: 100 } }, plugins: { legend: { display: false } } }
+    });
+
+    const rows = state.compFilter === 'full' ? base.filter(g => g.filled >= 12)
+      : state.compFilter === 'partial' ? base.filter(g => g.filled < 12)
+      : base;
+
+    el('tbComp').innerHTML = rows.map((g, i) => {
+      const cells = g.months.map(m => {
+        if (m.status === 'filled') return `<td><a class="m-cell m-filled" href="${esc(m.url)}" target="_blank" title="${esc(m.name)} (Update: ${esc(m.mod)})">✓</a></td>`;
+        if (m.status === 'template') return `<td><a class="m-cell m-tpl" href="${esc(m.url)}" target="_blank" title="Template belum diisi: ${esc(m.name)}">○</a></td>`;
+        return `<td><span class="m-cell m-miss" title="Belum ada file">—</span></td>`;
+      }).join('');
+      const pctBadge = g.pct >= 90 ? 'p-good' : g.pct >= 60 ? 'p-fair' : 'p-crit';
+      return `<tr>
+        <td>${i + 1}</td>
+        <td class="left">${esc(g.ultg)}</td>
+        <td class="left"><strong>${esc(g.gi)}</strong></td>
+        ${cells}
+        <td><strong>${g.filled}/12</strong></td>
+        <td><span class="pill ${pctBadge}">${g.pct}%</span></td>
+        <td class="left">${g.parsed ? `<span class="pill p-blue">${esc(g.latestDate)} (${g.trafoCount} TD)</span>` : `<span class="pill p-na">Belum ada jam-an</span>`}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  // ==================== TAB 2: TREN BEBAN ====================
+  function renderLoad() {
+    const list = filterList(TRAFOS, t => `${t.ultg} ${t.gi} ${t.trafo} ${t.dateStr}`)
+      .slice().sort((a, b) => (b.mwMax ?? -1) - (a.mwMax ?? -1));
+    const withMw = list.filter(t => t.mwMax !== null && t.mwMax > 0);
+    const top = withMw[0];
+    const highLoad = list.filter(t => t.loadPct !== null && t.loadPct >= 70);
+    const withPct = list.filter(t => t.loadPct !== null);
+    const avgPct = withPct.length ? (withPct.reduce((s, t) => s + t.loadPct, 0) / withPct.length).toFixed(1) : '-';
+
+    el('kLoadCnt').textContent = list.length;
+    el('kLoadMaxMw').textContent = top ? `${fmt(top.mwMax, 1)} MW` : '-';
+    el('kLoadMaxSub').textContent = top ? `${top.gi} • ${top.trafo.slice(0, 26)} (${top.peakHour})` : '-';
+    el('kLoadHigh').textContent = highLoad.length;
+    el('kLoadAvgPct').textContent = avgPct === '-' ? '-' : avgPct + '%';
+
+    const top12 = withMw.slice(0, 12);
+    mkChart('chTopLoad', {
+      type: 'bar',
+      data: {
+        labels: top12.map(t => `${t.gi.replace(/^GI\s+/,'')} • ${t.trafo.replace(/TRANSFORMATOR\s*/i,'TD ').slice(0,18)}`),
+        datasets: [{ label: 'MW Puncak', data: top12.map(t => t.mwMax), backgroundColor: top12.map(t => (t.loadPct||0) >= 80 ? '#dc2626' : (t.loadPct||0) >= 65 ? '#f97316' : '#00a2b9') }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, indexAxis: 'y', scales: { x: { beginAtZero: true } }, plugins: { legend: { display: false } } }
+    });
+
+    const hrs = ['01.00','02.00','03.00','04.00','05.00','06.00','07.00','08.00','09.00','10.00','11.00','12.00','13.00','14.00','15.00','16.00','17.00','18.00','19.00','20.00','21.00','22.00','23.00','24.00'];
+    const cols = ['#dc2626','#2563eb','#16a34a','#ea580c','#7c3aed'];
+    mkChart('chCurve24', {
+      type: 'line',
+      data: {
+        labels: hrs,
+        datasets: withMw.slice(0, 5).map((t, i) => ({
+          label: `${t.gi.replace(/^GI\s+/,'')} (${fmt(t.mwMax,1)} MW)`,
+          data: hrs.map(h => { const p = (t.hourly || []).find(x => x.h === h); return p ? p.mw : null; }),
+          borderColor: cols[i], backgroundColor: 'transparent', tension: 0.25, spanGaps: true, pointRadius: 2
+        }))
+      },
+      options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, title: { display: true, text: 'MW' } } } }
+    });
+
+    el('tbLoad').innerHTML = list.map((t, i) => {
+      const st = t.loadPct === null ? 'Belum Dinilai' : t.loadPct >= 80 ? 'Tinggi (≥80%)' : t.loadPct >= 65 ? 'Waspada' : 'Normal';
+      return `<tr class="clickable" data-tid="${t.id}">
+        <td>${i + 1}</td>
+        <td class="left">${esc(t.ultg)}</td>
+        <td class="left"><strong>${esc(t.gi)}</strong></td>
+        <td class="left">${esc(t.trafo)}</td>
+        <td>${t.mva ? t.mva + ' MVA' : '-'}</td>
+        <td>${esc(t.dateStr)}</td>
+        <td>${fmt(t.mwMin, 1)}</td>
+        <td>${fmt(t.mwAvg, 1)}</td>
+        <td><strong>${fmt(t.mwMax, 1)}</strong></td>
+        <td>${esc(t.peakHour)}</td>
+        <td><strong>${t.loadPct !== null ? fmt(t.loadPct, 1) + '%' : '-'}</strong></td>
+        <td>${fmt(t.ampMax, 0)}</td>
+        <td>${pill(st)}</td>
+      </tr>`;
+    }).join('');
+    bindTrafoClicks('tbLoad');
+  }
+
+  // ==================== TAB 3: TREN SUHU ====================
+  function renderTemp() {
+    const list = filterList(TRAFOS, t => `${t.ultg} ${t.gi} ${t.trafo} ${t.tempStatus}`)
+      .slice().sort((a, b) => Math.max(b.windMax ?? 0, b.oilMax ?? 0) - Math.max(a.windMax ?? 0, a.oilMax ?? 0));
+    const withOil = list.filter(t => t.oilMax !== null);
+    const withWind = list.filter(t => t.windMax !== null);
+    const maxOilT = [...withOil].sort((a, b) => b.oilMax - a.oilMax)[0];
+    const maxWindT = [...withWind].sort((a, b) => b.windMax - a.windMax)[0];
+    const warnCnt = list.filter(t => t.tempStatus === 'Waspada' || t.tempStatus === 'Kritis').length;
+    const normCnt = list.filter(t => t.tempStatus === 'Normal').length;
+
+    el('kOilMax').textContent = maxOilT ? `${fmt(maxOilT.oilMax, 1)} °C` : '-';
+    el('kOilMaxSub').textContent = maxOilT ? `${maxOilT.gi} • ${maxOilT.trafo.slice(0, 26)}` : '-';
+    el('kWindMax').textContent = maxWindT ? `${fmt(maxWindT.windMax, 1)} °C` : '-';
+    el('kWindMaxSub').textContent = maxWindT ? `${maxWindT.gi} • ${maxWindT.trafo.slice(0, 26)}` : '-';
+    el('kTempWarn').textContent = warnCnt;
+    el('kTempNorm').textContent = normCnt;
+
+    const top12 = list.filter(t => t.oilMax !== null || t.windMax !== null).slice(0, 12);
+    mkChart('chTopTemp', {
+      type: 'bar',
+      data: {
+        labels: top12.map(t => `${t.gi.replace(/^GI\s+/,'')} • ${t.trafo.replace(/TRANSFORMATOR\s*/i,'TD ').slice(0,16)}`),
+        datasets: [
+          { label: 'Suhu Minyak Max (°C)', data: top12.map(t => t.oilMax || 0), backgroundColor: '#f97316' },
+          { label: 'Suhu Lilitan Max (°C)', data: top12.map(t => t.windMax || 0), backgroundColor: '#dc2626' }
+        ]
+      },
+      options: { responsive: true, maintainAspectRatio: false, indexAxis: 'y', scales: { x: { beginAtZero: true } } }
+    });
+
+    const stMap = { Normal: 0, Waspada: 0, Kritis: 0, 'Belum Tercatat': 0 };
+    list.forEach(t => { stMap[t.tempStatus] = (stMap[t.tempStatus] || 0) + 1; });
+    mkChart('chTempDist', {
+      type: 'doughnut',
+      data: {
+        labels: Object.keys(stMap),
+        datasets: [{ data: Object.values(stMap), backgroundColor: ['#16a34a', '#f97316', '#dc2626', '#cbd5e1'] }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right' } } }
+    });
+
+    el('tbTemp').innerHTML = list.map((t, i) => `<tr class="clickable" data-tid="${t.id}">
+      <td>${i + 1}</td>
+      <td class="left">${esc(t.ultg)}</td>
+      <td class="left"><strong>${esc(t.gi)}</strong></td>
+      <td class="left">${esc(t.trafo)}</td>
+      <td>${esc(t.dateStr)}</td>
+      <td>${t.oilAvg !== null ? fmt(t.oilAvg, 1) + ' °C' : '-'}</td>
+      <td><strong>${t.oilMax !== null ? fmt(t.oilMax, 1) + ' °C' : '-'}</strong></td>
+      <td>${t.windAvg !== null ? fmt(t.windAvg, 1) + ' °C' : '-'}</td>
+      <td><strong>${t.windMax !== null ? fmt(t.windMax, 1) + ' °C' : '-'}</strong></td>
+      <td>${fmt(t.mwMax, 1)} MW</td>
+      <td>${pill(t.tempStatus)}</td>
+    </tr>`).join('');
+    bindTrafoClicks('tbTemp');
+  }
+
+  // ==================== TAB 4: SF6 PMT ====================
+  function renderSf6() {
+    const ahiRank = a => a === '5 - Critical' ? 0 : a === '4 - Poor' ? 1 : a === '3 - Fair' ? 2 : a === '2 - Good' ? 3 : a === '1 - Very Good' ? 4 : 5;
+    const base = filterList(SF6, p => `${p.ultg} ${p.gi} ${p.bay} ${p.ahi} ${p.prio} ${p.trig}`);
+    const tested = base.filter(p => p.purity !== null || p.dewPoint !== null || p.so2 !== null);
+    const bad = base.filter(p => p.ahi === '5 - Critical' || p.ahi === '4 - Poor');
+    const good = base.filter(p => p.ahi === '1 - Very Good' || p.ahi === '2 - Good');
+
+    el('kSf6Total').textContent = base.length;
+    el('kSf6Tested').textContent = tested.length;
+    el('kSf6Bad').textContent = bad.length;
+    el('kSf6Good').textContent = good.length;
+
+    document.querySelectorAll('#view-sf6 .kpi-card[data-sf6-pick]').forEach(c => {
+      c.classList.toggle('active', c.dataset.sf6Pick && c.dataset.sf6Pick === state.sf6Pick);
+    });
+
+    const ultgs = [...new Set(base.map(p => p.ultg).filter(Boolean))].sort();
+    mkChart('chSf6Ultg', {
+      type: 'bar',
+      data: {
+        labels: ultgs.map(u => u.replace(/^ULTG\s+/, '')),
+        datasets: [
+          { label: 'Critical / Poor', data: ultgs.map(u => base.filter(p => p.ultg === u && (p.ahi === '5 - Critical' || p.ahi === '4 - Poor')).length), backgroundColor: '#dc2626' },
+          { label: 'Fair', data: ultgs.map(u => base.filter(p => p.ultg === u && p.ahi === '3 - Fair').length), backgroundColor: '#facc15' },
+          { label: 'Good / Very Good', data: ultgs.map(u => base.filter(p => p.ultg === u && (p.ahi === '2 - Good' || p.ahi === '1 - Very Good')).length), backgroundColor: '#16a34a' }
+        ]
+      },
+      options: { responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } } }
+    });
+
+    const purBins = { '≥ 99% (Prima)': 0, '97–98.9% (Baik)': 0, '< 97% (Anomali)': 0, 'Belum Uji Purity': 0 };
+    base.forEach(p => {
+      if (p.purity === null) purBins['Belum Uji Purity']++;
+      else if (p.purity >= 99) purBins['≥ 99% (Prima)']++;
+      else if (p.purity >= 97) purBins['97–98.9% (Baik)']++;
+      else purBins['< 97% (Anomali)']++;
+    });
+    mkChart('chSf6Purity', {
+      type: 'doughnut',
+      data: { labels: Object.keys(purBins), datasets: [{ data: Object.values(purBins), backgroundColor: ['#10b981', '#84cc16', '#dc2626', '#cbd5e1'] }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right' } } }
+    });
+
+    let rows = state.sf6Pick === 'tested' ? tested : state.sf6Pick === 'bad' ? bad : state.sf6Pick === 'good' ? good : base;
+    rows = rows.slice().sort((a, b) => (ahiRank(a.ahi) - ahiRank(b.ahi)) || String(a.gi).localeCompare(String(b.gi)));
+    el('tbSf6').innerHTML = rows.slice(0, 300).map((p, i) => `<tr>
+      <td>${i + 1}</td>
+      <td class="left">${esc(p.ultg)}</td>
+      <td class="left"><strong>${esc(p.gi)}</strong></td>
+      <td class="left">${esc(p.bay)}</td>
+      <td>${esc(p.ph || '-')}</td>
+      <td>${esc(p.teg || '-')}</td>
+      <td>${esc(p.tgl || '-')}</td>
+      <td><strong>${p.purity !== null ? fmt(p.purity, 2) + '%' : '-'}</strong></td>
+      <td>${p.dewPoint !== null ? fmt(p.dewPoint, 1) + ' °C' : '-'}</td>
+      <td>${p.so2 !== null ? fmt(p.so2, 1) : '-'}</td>
+      <td>${pill(p.ahi)}</td>
+      <td>${pill(p.prio)}</td>
+      <td class="left" style="white-space:normal;min-width:200px">${esc(p.trig)}</td>
+    </tr>`).join('');
+  }
+
+  // ==================== TAB 5: OLTC COUNTER ====================
+  function renderOltc() {
+    const oRank = p => /^P0/i.test(p) ? 0 : /^P1/i.test(p) ? 1 : /^P2/i.test(p) ? 2 : /^P3/i.test(p) ? 3 : /^P4/i.test(p) ? 4 : 5;
+    const baseO = filterList(OLTC, o => `${o.ultg} ${o.gi} ${o.bay} ${o.merk} ${o.prio} ${o.rec}`);
+    const baseT = filterList(TRAFOS, t => `${t.ultg} ${t.gi} ${t.trafo}`);
+
+    const p0Cnt = baseO.filter(o => /^P0/i.test(o.prio)).length;
+    const p1Cnt = baseO.filter(o => /^P1/i.test(o.prio)).length;
+    const topCnt = [...baseO].filter(o => o.counter !== null).sort((a, b) => b.counter - a.counter)[0];
+    const totTapOps = baseT.reduce((s, t) => s + (t.tapChanges || 0), 0);
+
+    el('kOltcP0').textContent = p0Cnt;
+    el('kOltcP1').textContent = p1Cnt;
+    el('kOltcMax').textContent = topCnt ? fmt(topCnt.counter, 0) : '-';
+    el('kOltcMaxSub').textContent = topCnt ? `${topCnt.gi} • ${topCnt.bay}` : '-';
+    el('kTapOps').textContent = fmt(totTapOps, 0);
+
+    document.querySelectorAll('#view-oltc .kpi-card[data-oltc-pick]').forEach(c => {
+      c.classList.toggle('active', c.dataset.oltcPick && c.dataset.oltcPick === state.oltcPick);
+    });
+
+    const top12 = [...baseO].filter(o => o.counter !== null && o.counter > 0).sort((a, b) => b.counter - a.counter).slice(0, 12);
+    mkChart('chOltcTopCnt', {
+      type: 'bar',
+      data: {
+        labels: top12.map(o => `${o.gi} ${o.bay}`),
+        datasets: [{ label: 'Counter Kumulatif', data: top12.map(o => o.counter), backgroundColor: top12.map(o => /^P0/i.test(o.prio) ? '#dc2626' : /^P1/i.test(o.prio) ? '#ea580c' : '#7c3aed') }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, indexAxis: 'y', scales: { x: { beginAtZero: true } }, plugins: { legend: { display: false } } }
+    });
+
+    const pMap = {};
+    baseO.forEach(o => { const k = o.prio || 'Non-OLTC'; pMap[k] = (pMap[k] || 0) + 1; });
+    mkChart('chOltcPrio', {
+      type: 'doughnut',
+      data: {
+        labels: Object.keys(pMap),
+        datasets: [{ data: Object.values(pMap), backgroundColor: Object.keys(pMap).map(k => /^P0/i.test(k)?'#dc2626':/^P1/i.test(k)?'#ea580c':/^P2/i.test(k)?'#facc15':/^P4/i.test(k)?'#16a34a':'#94a3b8') }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right' } } }
+    });
+
+    const tapSorted = baseT.slice().sort((a, b) => (b.tapChanges || 0) - (a.tapChanges || 0));
+    el('tbTapDaily').innerHTML = tapSorted.map((t, i) => `<tr class="clickable" data-tid="${t.id}">
+      <td>${i + 1}</td>
+      <td class="left">${esc(t.ultg)}</td>
+      <td class="left"><strong>${esc(t.gi)}</strong></td>
+      <td class="left">${esc(t.trafo)}</td>
+      <td>${esc(t.dateStr)}</td>
+      <td>${t.tapMin ?? '-'}</td>
+      <td>${t.tapMax ?? '-'}</td>
+      <td><strong>${t.tapLatest ?? '-'}</strong></td>
+      <td><span class="pill ${t.tapChanges >= 6 ? 'p-poor' : t.tapChanges > 0 ? 'p-blue' : 'p-na'}">${t.tapChanges}x / hari</span></td>
+      <td>${t.oltcStandAkhir !== null ? fmt(t.oltcStandAkhir, 0) : '-'}</td>
+    </tr>`).join('');
+    bindTrafoClicks('tbTapDaily');
+
+    let oRows = state.oltcPick ? baseO.filter(o => new RegExp('^' + state.oltcPick, 'i').test(o.prio)) : baseO;
+    oRows = oRows.slice().sort((a, b) => (oRank(a.prio) - oRank(b.prio)) || ((a.bdvLatest ?? 999) - (b.bdvLatest ?? 999)));
+    el('tbOltcMaster').innerHTML = oRows.map((o, i) => `<tr>
+      <td>${i + 1}</td>
+      <td class="left">${esc(o.ultg)}</td>
+      <td class="left"><strong>${esc(o.gi)}</strong></td>
+      <td class="left">${esc(o.bay)}</td>
+      <td>${fmt(o.mva, 0)}</td>
+      <td class="left">${esc(o.merk)}</td>
+      <td><strong>${fmt(o.counter, 0)}</strong></td>
+      <td>${fmt(o.bdv24, 1)}</td>
+      <td>${fmt(o.bdv25, 1)}</td>
+      <td><strong>${fmt(o.bdv26, 1)}</strong></td>
+      <td>${fmt(o.bdvUlang, 1)}</td>
+      <td>${pill(o.prio)}</td>
+      <td class="left" style="white-space:normal;min-width:200px">${esc(o.rec)}</td>
+    </tr>`).join('');
+  }
+
+  // ==================== MODAL 24 JAM ====================
+  function bindTrafoClicks(tbId) {
+    el(tbId).querySelectorAll('tr[data-tid]').forEach(tr => {
+      tr.addEventListener('click', () => {
+        const t = TRAFOS.find(x => x.id === Number(tr.dataset.tid));
+        if (t) openModal(t);
+      });
+    });
+  }
+
+  function openModal(t) {
+    el('trafoModal').classList.remove('hidden');
+    el('mTitle').textContent = `${t.gi} — ${t.trafo}`;
+    el('mSub').textContent = `${t.ultg} • Logsheet: ${t.dateStr} (${t.fileName})`;
+    el('mBadges').innerHTML = [
+      `<span class="pill p-blue">Kapasitas: ${t.mva ? t.mva + ' MVA' : '-'}</span>`,
+      `<span class="pill p-good">MW Puncak: ${fmt(t.mwMax, 1)} MW (${t.peakHour})</span>`,
+      t.loadPct !== null ? `<span class="pill ${t.loadPct >= 80 ? 'p-crit' : 'p-blue'}">Beban: ${fmt(t.loadPct, 1)}%</span>` : '',
+      t.oilMax !== null ? `<span class="pill p-poor">Suhu Minyak Max: ${fmt(t.oilMax, 1)} °C</span>` : '',
+      t.windMax !== null ? `<span class="pill p-crit">Suhu Lilitan Max: ${fmt(t.windMax, 1)} °C</span>` : '',
+      `<span class="pill p-na">Perpindahan Tap: ${t.tapChanges}x</span>`,
+      `<a href="${esc(t.fileUrl)}" target="_blank" class="pill p-blue" style="text-decoration:none">Buka File Logsheet ↗</a>`
+    ].filter(Boolean).join(' ');
+
+    const hrs = (t.hourly || []).map(x => x.h);
+    mkChart('mChLoad', {
+      type: 'line',
+      data: {
+        labels: hrs,
+        datasets: [
+          { label: 'MW', data: t.hourly.map(x => x.mw), borderColor: '#00a2b9', backgroundColor: 'rgba(0,162,185,.12)', fill: true, tension: 0.25, spanGaps: true },
+          { label: 'MVAR', data: t.hourly.map(x => x.mvar), borderColor: '#7c3aed', backgroundColor: 'transparent', tension: 0.25, spanGaps: true }
+        ]
+      },
+      options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+    });
+    mkChart('mChTemp', {
+      type: 'line',
+      data: {
+        labels: hrs,
+        datasets: [
+          { label: 'Suhu Minyak (°C)', data: t.hourly.map(x => x.tOil), borderColor: '#f97316', tension: 0.2, spanGaps: true },
+          { label: 'Suhu Lilitan (°C)', data: t.hourly.map(x => x.tWind), borderColor: '#dc2626', tension: 0.2, spanGaps: true }
+        ]
+      },
+      options: { responsive: true, maintainAspectRatio: false }
+    });
+    mkChart('mChTap', {
+      type: 'line',
+      data: {
+        labels: hrs,
+        datasets: [{ label: 'Posisi Tap', data: t.hourly.map(x => x.tap), borderColor: '#2563eb', stepped: true, spanGaps: true }]
+      },
+      options: { responsive: true, maintainAspectRatio: false }
+    });
+
+    el('mTableWrap').innerHTML = `<table class="data-table"><thead><tr><th>Jam</th><th>MW</th><th>MVAR</th><th>Teg 20kV (kV)</th><th>Arus (A)</th><th>Suhu Minyak (°C)</th><th>Suhu Lilitan (°C)</th><th>Posisi Tap</th></tr></thead><tbody>` +
+      (t.hourly || []).map(x => `<tr><td><strong>${esc(x.h)}</strong></td><td>${fmt(x.mw, 2)}</td><td>${fmt(x.mvar, 2)}</td><td>${fmt(x.kv, 2)}</td><td>${fmt(x.amp, 1)}</td><td>${fmt(x.tOil, 1)}</td><td>${fmt(x.tWind, 1)}</td><td>${x.tap ?? '-'}</td></tr>`).join('') +
+      `</tbody></table>`;
+  }
+
+  // ==================== EVENTS ====================
+  document.querySelectorAll('.nav-tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      btn.classList.add('active');
+      state.view = btn.dataset.view;
+      el(`view-${state.view}`).classList.add('active');
+      renderCurrent();
+    });
+  });
+
+  el('fUltg').addEventListener('change', e => { state.ultg = e.target.value; updateGi(); renderCurrent(); });
+  el('fGi').addEventListener('change', e => { state.gi = e.target.value; renderCurrent(); });
+  el('fSearch').addEventListener('input', e => { state.search = e.target.value; renderCurrent(); });
+  el('btnReset').addEventListener('click', () => {
+    state.ultg = state.gi = state.search = state.compFilter = state.sf6Pick = state.oltcPick = '';
+    el('fUltg').value = el('fGi').value = el('fSearch').value = '';
+    updateGi(); renderCurrent();
+  });
+
+  document.querySelectorAll('#view-completeness .kpi-card[data-comp-filter]').forEach(c => {
+    c.addEventListener('click', () => {
+      const f = c.dataset.compFilter;
+      state.compFilter = (f && state.compFilter === f) ? '' : f;
+      renderCompleteness();
+    });
+  });
+  document.querySelectorAll('#view-sf6 .kpi-card[data-sf6-pick]').forEach(c => {
+    c.addEventListener('click', () => {
+      const f = c.dataset.sf6Pick;
+      state.sf6Pick = (f && state.sf6Pick === f) ? '' : f;
+      renderSf6();
+    });
+  });
+  document.querySelectorAll('#view-oltc .kpi-card[data-oltc-pick]').forEach(c => {
+    c.addEventListener('click', () => {
+      const f = c.dataset.oltcPick;
+      state.oltcPick = (f && state.oltcPick === f) ? '' : f;
+      renderOltc();
+    });
+  });
+
+  el('mClose').addEventListener('click', () => el('trafoModal').classList.add('hidden'));
+  document.querySelector('.modal-backdrop').addEventListener('click', () => el('trafoModal').classList.add('hidden'));
+
+  el('btnExportCsv').addEventListener('click', () => {
+    let lines = [], fn = 'logsheet_2026_upt_palembang.csv';
+    if (state.view === 'completeness') {
+      lines = ['ULTG,GI,TERISI_BULAN,TEMPLATE_KOSONG,BELUM_ADA,KELENGKAPAN_PCT,TGL_TEREKSTRAK'];
+      COMP.forEach(g => lines.push([g.ultg,g.gi,g.filled,g.template,g.missing,g.pct,g.latestDate].map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')));
+      fn = 'rekap_kelengkapan_logsheet_2026.csv';
+    } else if (state.view === 'load' || state.view === 'temp') {
+      lines = ['ULTG,GI,TRAFO,MVA,TGL,MW_MIN,MW_AVG,MW_MAX,JAM_PUNCAK,LOAD_PCT,OIL_MAX_C,WIND_MAX_C,STATUS_SUHU,TAP_CHANGES'];
+      TRAFOS.forEach(t => lines.push([t.ultg,t.gi,t.trafo,t.mva??'',t.dateStr,t.mwMin??'',t.mwAvg??'',t.mwMax??'',t.peakHour,t.loadPct??'',t.oilMax??'',t.windMax??'',t.tempStatus,t.tapChanges].map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')));
+      fn = 'tren_beban_suhu_logsheet_2026.csv';
+    } else if (state.view === 'sf6') {
+      lines = ['ULTG,GI,BAY,FASA,TEG_KV,TGL_UJI,PURITY_PCT,DEW_POINT_C,SO2_PPM,AHI,PRIORITAS'];
+      SF6.forEach(p => lines.push([p.ultg,p.gi,p.bay,p.ph,p.teg,p.tgl,p.purity??'',p.dewPoint??'',p.so2??'',p.ahi,p.prio].map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')));
+      fn = 'monitoring_sf6_pmt_upt_palembang.csv';
+    } else {
+      lines = ['ULTG,GI,BAY,MVA,MERK_OLTC,COUNTER,BDV24,BDV25,BDV26,BDV_ULANG,PRIORITAS,REKOMENDASI'];
+      OLTC.forEach(o => lines.push([o.ultg,o.gi,o.bay,o.mva??'',o.merk,o.counter??'',o.bdv24??'',o.bdv25??'',o.bdv26??'',o.bdvUlang??'',o.prio,o.rec].map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')));
+      fn = 'counter_oltc_upt_palembang.csv';
+    }
+    const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fn; a.click();
+  });
+
+  initDropdowns();
+  renderCurrent();
+})();
