@@ -84,6 +84,18 @@
           </select>
         </div>
         <div class="field">
+          <label for="fPrio">Prioritas (P0–P4)</label>
+          <select id="fPrio">
+            <option value="">Semua Prioritas</option>
+            <option value="P0 - Diganti Segera">P0 - Diganti Segera</option>
+            <option value="P1 - Maks 1 Tahun">P1 - Maks 1 Tahun</option>
+            <option value="P2 - Obsolete / Perhatian">P2 - Obsolete / Perhatian</option>
+            <option value="P3 - Proyeksi / Pantau">P3 - Proyeksi / Pantau</option>
+            <option value="P4 - Normal / Rutin">P4 - Normal / Rutin</option>
+            <option value="Belum Dinilai">Belum Dinilai</option>
+          </select>
+        </div>
+        <div class="field">
           <label for="fTrend">Tren 3 Periode</label>
           <select id="fTrend">
             <option value="">Semua Tren</option>
@@ -186,12 +198,16 @@
           </select>
         </div>
       </div>
+      <!-- Quick P0-P4 Priority Summary Strip (Clickable) -->
+      <div id="prioStrip" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px"></div>
+
       <div class="table-responsive">
         <table>
           <thead>
             <tr>
               <th style="width:46px">#</th>
               <th>MTU</th>
+              <th>Prioritas (P0–P4)</th>
               <th>ULTG</th>
               <th>Gardu Induk</th>
               <th>Bay</th>
@@ -667,12 +683,12 @@
     </div>
   </div>
 
-  <script src="data.js?v=20261207_10"></script>
-  <script src="roadmap_data.js?v=20261207_10"></script>
-  <script src="riwayat_penggantian_data.js?v=20261207_14"></script>
-  <script src="app.js?v=20261207_14"></script>
-  <script src="roadmap_view.js?v=20261207_14"></script>
-  <script src="riwayat_view.js?v=20261207_14"></script>
+  <script src="data.js?v=20261208_1"></script>
+  <script src="roadmap_data.js?v=20261208_1"></script>
+  <script src="riwayat_penggantian_data.js?v=20261208_1"></script>
+  <script src="app.js?v=20261208_1"></script>
+  <script src="roadmap_view.js?v=20261208_1"></script>
+  <script src="riwayat_view.js?v=20261208_1"></script>
   <script>window.SYNC_CFG = { localBase: 'http://localhost:8088', title: 'Dashboard Trend & AHI MTU + Roadmap Obsolete' };</script>
   <script src="sync_widget.js?v=20261207_6"></script>
 </body>

@@ -12,7 +12,7 @@
     'Belum Dinilai': '#cbd5e1'
   };
 
-  let state = { mtu: '', ultg: '', gi: '', ahi: '', trend: '', search: '', page: 1, pageSize: 25 };
+  let state = { mtu: '', ultg: '', gi: '', ahi: '', prio: '', trend: '', search: '', page: 1, pageSize: 25 };
   let filtered = [];
   let charts = { donut: null, mtu: null, gi: null, trend: null, detail: null };
 
@@ -32,6 +32,20 @@
       : a === '4 - Poor' ? 'pill-p'
       : a === '5 - Critical' ? 'pill-vp' : 'pill-u';
     return `<span class="pill ${cls}">${esc(a)}</span>`;
+  }
+  function prioPill(p) {
+    const v = p || 'Belum Dinilai';
+    const styles = {
+      'P0 - Diganti Segera':       'background:#fee2e2;color:#b91c1c;border:1px solid #fecaca',
+      'P1 - Maks 1 Tahun':         'background:#ffedd5;color:#c2410c;border:1px solid #fed7aa',
+      'P2 - Obsolete / Perhatian': 'background:#fef9c3;color:#a16207;border:1px solid #fef08a',
+      'P3 - Proyeksi / Pantau':    'background:#e0f2fe;color:#0369a1;border:1px solid #bae6fd',
+      'P4 - Normal / Rutin':       'background:#dcfce7;color:#15803d;border:1px solid #bbf7d0',
+      'Belum Dinilai':             'background:#f1f5f9;color:#475569;border:1px solid #e2e8f0'
+    };
+    const st = styles[v] || styles['Belum Dinilai'];
+    const shortLbl = v.startsWith('P') ? v.split(' - ')[0] + ' • ' + v.split(' - ')[1] : v;
+    return `<span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:700;white-space:nowrap;${st}">${esc(shortLbl)}</span>`;
   }
   function trendPill(t) {
     if (t === 'MEMBURUK') return `<span class="pill pill-bad">MEMBURUK</span>`;
@@ -81,9 +95,10 @@
       if (state.ultg && a.ultg !== state.ultg) return false;
       if (state.gi && a.gi !== state.gi) return false;
       if (state.ahi && a.ahi !== state.ahi) return false;
+      if (state.prio && (a.prio || 'Belum Dinilai') !== state.prio) return false;
       if (state.trend && a.tr !== state.trend) return false;
       if (q) {
-        const hay = `${a.mtu} ${a.ultg} ${a.gi} ${a.bay} ${a.pen} ${a.trig} ${a.ahi}`.toLowerCase();
+        const hay = `${a.mtu} ${a.ultg} ${a.gi} ${a.bay} ${a.pen} ${a.trig} ${a.ahi} ${a.prio || ''}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -224,9 +239,44 @@
     el('btnPrev').disabled = state.page <= 1;
     el('btnNext').disabled = state.page >= totalPages;
 
+    const strip = el('prioStrip');
+    if (strip) {
+      const baseForStrip = ALL.filter(a => {
+        if (state.mtu && a.mtu !== state.mtu) return false;
+        if (state.ultg && a.ultg !== state.ultg) return false;
+        if (state.gi && a.gi !== state.gi) return false;
+        if (state.ahi && a.ahi !== state.ahi) return false;
+        if (state.trend && a.tr !== state.trend) return false;
+        return true;
+      });
+      const pDefs = [
+        { k: 'P0 - Diganti Segera',       lbl: 'P0 Diganti Segera', bg: '#fee2e2', fg: '#b91c1c', bd: '#fca5a5' },
+        { k: 'P1 - Maks 1 Tahun',         lbl: 'P1 Maks 1 Thn',     bg: '#ffedd5', fg: '#c2410c', bd: '#fdba74' },
+        { k: 'P2 - Obsolete / Perhatian', lbl: 'P2 Obsolete/Fair',  bg: '#fef9c3', fg: '#a16207', bd: '#fde047' },
+        { k: 'P3 - Proyeksi / Pantau',    lbl: 'P3 Proyeksi/Pantau',bg: '#e0f2fe', fg: '#0369a1', bd: '#7dd3fc' },
+        { k: 'P4 - Normal / Rutin',       lbl: 'P4 Normal/Rutin',   bg: '#dcfce7', fg: '#15803d', bd: '#86efac' }
+      ];
+      strip.innerHTML = '<span style="font-size:12px;font-weight:700;color:#334155">Filter Cepat Prioritas:</span>' +
+        pDefs.map(d => {
+          const c = baseForStrip.filter(a => a.prio === d.k).length;
+          const act = state.prio === d.k;
+          return `<button type="button" class="prio-chip" data-prio="${d.k}" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;font-size:11.5px;font-weight:700;background:${d.bg};color:${d.fg};border:${act ? '2px solid #0f2942' : '1px solid ' + d.bd};box-shadow:${act ? '0 0 0 2px rgba(0,162,185,0.35)' : 'none'}">${d.lbl} <span style="background:rgba(255,255,255,0.75);padding:1px 7px;border-radius:999px">${fmtNum(c)}</span></button>`;
+        }).join('') +
+        (state.prio ? `<button type="button" class="prio-chip" data-prio="" style="cursor:pointer;padding:5px 10px;border-radius:999px;font-size:11.5px;font-weight:600;background:#f1f5f9;color:#334155;border:1px solid #cbd5e1">Tampilkan Semua &times;</button>` : '');
+      strip.querySelectorAll('.prio-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const val = btn.dataset.prio;
+          state.prio = (state.prio === val) ? '' : val;
+          if (el('fPrio')) el('fPrio').value = state.prio;
+          state.page = 1;
+          applyFilters();
+        });
+      });
+    }
+
     const tbody = el('assetTbody');
     if (slice.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="13" style="text-align:center;padding:28px;color:#64748b">Tidak ada aset yang cocok dengan filter.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="14" style="text-align:center;padding:28px;color:#64748b">Tidak ada aset yang cocok dengan filter.</td></tr>`;
       return;
     }
 
@@ -234,6 +284,7 @@
       <tr data-id="${a.id}">
         <td>${start + idx + 1}</td>
         <td><span class="pill pill-mtu">${esc(a.mtu)}</span></td>
+        <td>${prioPill(a.prio)}</td>
         <td>${esc(a.ultg)}</td>
         <td><strong>${esc(a.gi)}</strong></td>
         <td>${esc(a.bay)}</td>
@@ -257,14 +308,14 @@
   }
 
   function openModal(a) {
-    el('mBadges').innerHTML = `<span class="pill pill-mtu">${esc(a.mtu)}</span> ${ahiPill(a.ahi)} ${trendPill(a.tr)}`;
+    el('mBadges').innerHTML = `<span class="pill pill-mtu">${esc(a.mtu)}</span> ${prioPill(a.prio)} ${ahiPill(a.ahi)} ${trendPill(a.tr)}`;
     el('mTitle').textContent = `${a.gi} — ${a.bay}`;
     el('mSubtitle').textContent = `${a.ultg} • Penempatan: ${a.pen} • Fasa: ${a.ph} • Tegangan: ${a.teg} kV`;
 
     el('mInfoGrid').innerHTML = `
+      <div class="info-item"><div class="lbl">Prioritas (P0–P4)</div><div class="val">${esc(a.prio || 'Belum Dinilai')}</div></div>
       <div class="info-item"><div class="lbl">AHI Power Inspect</div><div class="val">${esc(a.ahip)}</div></div>
       <div class="info-item"><div class="lbl">Klasifikasi AHI (Uji)</div><div class="val">${esc(a.ahi)}</div></div>
-      <div class="info-item"><div class="lbl">Status Kondisi</div><div class="val">${esc(a.st)}</div></div>
       <div class="info-item"><div class="lbl">Tanggal Uji Terakhir</div><div class="val">${esc(a.d1)}</div></div>
     `;
 
@@ -457,11 +508,11 @@
 
   // Export CSV
   function exportCsv() {
-    const headers = ['MTU','ULTG','GI','BAY','PENEMPATAN','FASA','TEG_KV','TGL_P3','TGL_P2','TGL_P1','AHI_POWER_INSPECT','KLASIFIKASI_AHI','STATUS','TREN','PARAMETER_PEMICU','REKOMENDASI'];
+    const headers = ['MTU','PRIORITAS_P0_P4','ULTG','GI','BAY','PENEMPATAN','FASA','TEG_KV','TGL_P3','TGL_P2','TGL_P1','AHI_POWER_INSPECT','KLASIFIKASI_AHI','STATUS','TREN','PARAMETER_PEMICU','REKOMENDASI'];
     const csvEscape = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
     const lines = [headers.join(',')];
     filtered.forEach(a => {
-      lines.push([a.mtu,a.ultg,a.gi,a.bay,a.pen,a.ph,a.teg,a.d3,a.d2,a.d1,a.ahip,a.ahi,a.st,a.tr,a.trig,a.rec].map(csvEscape).join(','));
+      lines.push([a.mtu,a.prio||'',a.ultg,a.gi,a.bay,a.pen,a.ph,a.teg,a.d3,a.d2,a.d1,a.ahip,a.ahi,a.st,a.tr,a.trig,a.rec].map(csvEscape).join(','));
     });
     const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
@@ -476,6 +527,7 @@
   el('fUltg').addEventListener('change', e => { state.ultg = e.target.value; state.page = 1; updateGiDropdown(); applyFilters(); });
   el('fGi').addEventListener('change', e => { state.gi = e.target.value; state.page = 1; applyFilters(); });
   el('fAhi').addEventListener('change', e => { state.ahi = e.target.value; state.page = 1; applyFilters(); });
+  if (el('fPrio')) el('fPrio').addEventListener('change', e => { state.prio = e.target.value; state.page = 1; applyFilters(); });
   el('fTrend').addEventListener('change', e => { state.trend = e.target.value; state.page = 1; applyFilters(); });
   el('fSearch').addEventListener('input', e => { state.search = e.target.value; state.page = 1; applyFilters(); });
   el('pageSize').addEventListener('change', e => { state.pageSize = Number(e.target.value); state.page = 1; renderTable(); });
@@ -483,8 +535,8 @@
   el('btnNext').addEventListener('click', () => { state.page++; renderTable(); });
   el('btnExportCsv').addEventListener('click', exportCsv);
   el('btnReset').addEventListener('click', () => {
-    state = { mtu: '', ultg: '', gi: '', ahi: '', trend: '', search: '', page: 1, pageSize: state.pageSize };
-    el('fUltg').value = ''; el('fGi').value = ''; el('fAhi').value = ''; el('fTrend').value = ''; el('fSearch').value = '';
+    state = { mtu: '', ultg: '', gi: '', ahi: '', prio: '', trend: '', search: '', page: 1, pageSize: state.pageSize };
+    el('fUltg').value = ''; el('fGi').value = ''; el('fAhi').value = ''; if (el('fPrio')) el('fPrio').value = ''; el('fTrend').value = ''; el('fSearch').value = '';
     updateGiDropdown(); buildMtuTabs(); applyFilters();
   });
   document.querySelectorAll('.kpi-card').forEach(c => {
