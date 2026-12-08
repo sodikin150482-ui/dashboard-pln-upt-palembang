@@ -4,14 +4,16 @@
   const TRAFOS = DATA.trafos || [];
   const SF6 = DATA.sf6Pmt || [];
   const OLTC = DATA.oltcCounters || [];
+  const MONTHLY = DATA.monthlyPeaks || [];
 
-  const state = { view: 'completeness', ultg: '', gi: '', search: '', compFilter: '', sf6Pick: '', oltcPick: '' };
+  const state = { view: 'completeness', ultg: '', gi: '', search: '', compFilter: '', sf6Pick: '', oltcPick: '', mpPick: '' };
   const charts = {};
   const el = id => document.getElementById(id);
 
   el('genTime').textContent = DATA.meta.generatedAt;
   el('bGi').textContent = COMP.length;
   el('bTrafo').textContent = TRAFOS.length;
+  if (el('bMonthly')) el('bMonthly').textContent = MONTHLY.length;
   el('bSf6').textContent = SF6.length;
   el('bOltc').textContent = OLTC.length;
 
@@ -66,6 +68,7 @@
   function renderCurrent() {
     if (state.view === 'completeness') renderCompleteness();
     else if (state.view === 'load') renderLoad();
+    else if (state.view === 'monthly') renderMonthly();
     else if (state.view === 'temp') renderTemp();
     else if (state.view === 'sf6') renderSf6();
     else if (state.view === 'oltc') renderOltc();
@@ -207,6 +210,81 @@
     bindTrafoClicks('tbLoad');
   }
 
+  // ==================== TAB 2B: BEBAN PUNCAK BULANAN ====================
+  function renderMonthly() {
+    const mNames = ['','Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+    const base = filterList(MONTHLY, r => `${r.ultg} ${r.gi} ${r.trafo} ${r.source || ''}`)
+      .slice().sort((a, b) => (b.yearMax ?? -1) - (a.yearMax ?? -1));
+    const withVal = base.filter(r => r.yearMax !== null && r.yearMax > 0);
+    const top = withVal[0];
+    const high = base.filter(r => r.loadPctMax !== null && r.loadPctMax >= 75);
+    const full12 = base.filter(r => r.coverage >= 11);
+
+    el('kMpCnt').textContent = withVal.length;
+    el('kMpMax').textContent = top ? `${fmt(top.yearMax, 1)} MW` : '-';
+    el('kMpMaxSub').textContent = top ? `${top.gi} • ${top.trafo.slice(0, 24)} (${mNames[top.yearMaxMonth] || '-'})` : '-';
+    el('kMpHigh').textContent = high.length;
+    el('kMpFull').textContent = full12.length;
+
+    document.querySelectorAll('#view-monthly .kpi-card[data-mp-pick]').forEach(c => {
+      c.classList.toggle('active', c.dataset.mpPick && c.dataset.mpPick === state.mpPick);
+    });
+
+    const mLabels = mNames.slice(1);
+    const cols = ['#dc2626','#2563eb','#16a34a','#ea580c','#7c3aed','#00a2b9'];
+    const trendTop = full12.slice(0, 6);
+    mkChart('chMpTrend', {
+      type: 'line',
+      data: {
+        labels: mLabels,
+        datasets: trendTop.map((r, i) => ({
+          label: `${r.gi.replace(/^GI\s+/,'')} ${r.trafo.replace(/\s*\(.*\)/,'')}`,
+          data: [1,2,3,4,5,6,7,8,9,10,11,12].map(m => r.months[m] ?? null),
+          borderColor: cols[i % cols.length], backgroundColor: 'transparent', tension: 0.25, spanGaps: true, pointRadius: 3
+        }))
+      },
+      options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, title: { display: true, text: 'MW' } } } }
+    });
+
+    const top12 = withVal.slice(0, 12);
+    mkChart('chMpTop', {
+      type: 'bar',
+      data: {
+        labels: top12.map(r => `${r.gi.replace(/^GI\s+/,'')} • ${r.trafo.replace(/TRANSFORMATOR\s*/i,'TD ').slice(0,18)}`),
+        datasets: [{ label: 'Beban Puncak 2026 (MW)', data: top12.map(r => r.yearMax), backgroundColor: top12.map(r => (r.loadPctMax||0) >= 80 ? '#dc2626' : (r.loadPctMax||0) >= 65 ? '#f97316' : '#00a2b9') }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, indexAxis: 'y', scales: { x: { beginAtZero: true } }, plugins: { legend: { display: false } } }
+    });
+
+    const rows = state.mpPick === 'high' ? high : state.mpPick === 'full12' ? full12 : withVal;
+    el('tbMonthly').innerHTML = rows.map((r, i) => {
+      const cells = [1,2,3,4,5,6,7,8,9,10,11,12].map(m => {
+        const v = r.months[m];
+        if (v === undefined || v === null) return `<td style="color:#cbd5e1">-</td>`;
+        const isPk = m === r.yearMaxMonth;
+        return `<td style="${isPk ? 'background:#fef2f2;color:#b91c1c;font-weight:800' : ''}">${fmt(v, 1)}</td>`;
+      }).join('');
+      const pctCls = r.loadPctMax === null ? 'p-na' : r.loadPctMax >= 80 ? 'p-crit' : r.loadPctMax >= 65 ? 'p-poor' : 'p-good';
+      return `<tr class="clickable" data-mp-idx="${i}">
+        <td>${i + 1}</td>
+        <td class="left">${esc(r.ultg)}</td>
+        <td class="left"><strong>${esc(r.gi)}</strong></td>
+        <td class="left">${esc(r.trafo)}</td>
+        <td>${r.mva ? r.mva : '-'}</td>
+        ${cells}
+        <td><strong>${fmt(r.yearMax, 1)}</strong></td>
+        <td><span class="pill p-blue">${mNames[r.yearMaxMonth] || '-'}${r.peakDay ? ' (Tgl ' + r.peakDay + ')' : ''}</span></td>
+        <td><span class="pill ${pctCls}">${r.loadPctMax !== null ? fmt(r.loadPctMax, 1) + '%' : '-'}</span></td>
+      </tr>`;
+    }).join('');
+    el('tbMonthly').querySelectorAll('tr[data-mp-idx]').forEach(tr => {
+      tr.addEventListener('click', () => {
+        const r = rows[Number(tr.dataset.mpIdx)];
+        if (r) openMonthlyModal(r);
+      });
+    });
+  }
+
   // ==================== TAB 3: TREN SUHU ====================
   function renderTemp() {
     const list = filterList(TRAFOS, t => `${t.ultg} ${t.gi} ${t.trafo} ${t.tempStatus}`)
@@ -311,7 +389,8 @@
 
     let rows = state.sf6Pick === 'tested' ? tested : state.sf6Pick === 'bad' ? bad : state.sf6Pick === 'good' ? good : base;
     rows = rows.slice().sort((a, b) => (ahiRank(a.ahi) - ahiRank(b.ahi)) || String(a.gi).localeCompare(String(b.gi)));
-    el('tbSf6').innerHTML = rows.slice(0, 300).map((p, i) => `<tr>
+    const sf6Slice = rows.slice(0, 300);
+    el('tbSf6').innerHTML = sf6Slice.map((p, i) => `<tr class="clickable" data-sf6-idx="${i}" title="Klik untuk melihat detail hasil uji PMT & gas SF6">
       <td>${i + 1}</td>
       <td class="left">${esc(p.ultg)}</td>
       <td class="left"><strong>${esc(p.gi)}</strong></td>
@@ -326,6 +405,12 @@
       <td>${pill(p.prio)}</td>
       <td class="left" style="white-space:normal;min-width:200px">${esc(p.trig)}</td>
     </tr>`).join('');
+    el('tbSf6').querySelectorAll('tr[data-sf6-idx]').forEach(tr => {
+      tr.addEventListener('click', () => {
+        const p = sf6Slice[Number(tr.dataset.sf6Idx)];
+        if (p) openSf6Modal(p);
+      });
+    });
   }
 
   // ==================== TAB 5: OLTC COUNTER ====================
@@ -387,7 +472,7 @@
 
     let oRows = state.oltcPick ? baseO.filter(o => new RegExp('^' + state.oltcPick, 'i').test(o.prio)) : baseO;
     oRows = oRows.slice().sort((a, b) => (oRank(a.prio) - oRank(b.prio)) || ((a.bdvLatest ?? 999) - (b.bdvLatest ?? 999)));
-    el('tbOltcMaster').innerHTML = oRows.map((o, i) => `<tr>
+    el('tbOltcMaster').innerHTML = oRows.map((o, i) => `<tr class="clickable" data-oltc-idx="${i}" title="Klik untuk melihat detail Counter & Tren BDV OLTC">
       <td>${i + 1}</td>
       <td class="left">${esc(o.ultg)}</td>
       <td class="left"><strong>${esc(o.gi)}</strong></td>
@@ -402,6 +487,12 @@
       <td>${pill(o.prio)}</td>
       <td class="left" style="white-space:normal;min-width:200px">${esc(o.rec)}</td>
     </tr>`).join('');
+    el('tbOltcMaster').querySelectorAll('tr[data-oltc-idx]').forEach(tr => {
+      tr.addEventListener('click', () => {
+        const o = oRows[Number(tr.dataset.oltcIdx)];
+        if (o) openOltcModal(o);
+      });
+    });
   }
 
   // ==================== MODAL 24 JAM ====================
@@ -416,6 +507,7 @@
 
   function openModal(t) {
     el('trafoModal').classList.remove('hidden');
+    document.querySelector('#trafoModal .modal-charts').style.display = 'grid';
     el('mTitle').textContent = `${t.gi} — ${t.trafo}`;
     el('mSub').textContent = `${t.ultg} • Logsheet: ${t.dateStr} (${t.fileName})`;
     el('mBadges').innerHTML = [
@@ -465,6 +557,97 @@
       `</tbody></table>`;
   }
 
+  function openSf6Modal(p) {
+    el('trafoModal').classList.remove('hidden');
+    document.querySelector('#trafoModal .modal-charts').style.display = 'none';
+    el('mTitle').textContent = `${p.gi} — ${p.bay} (PMT Fasa ${p.ph || '-'})`;
+    el('mSub').textContent = `${p.ultg} • Tegangan: ${p.teg || '-'} kV • Tgl Uji Terakhir: ${p.tgl || '-'}`;
+    el('mBadges').innerHTML = [
+      pill(p.ahi), pill(p.prio),
+      `<a href="https://sodikin150482-ui.github.io/dashboard-pln-upt-palembang/" target="_blank" class="pill p-blue" style="text-decoration:none">Buka Detail Lengkap di Dashboard MTU ↗</a>`
+    ].join(' ');
+    const purSt = p.purity === null ? 'Belum Diuji' : p.purity >= 97 ? 'Normal' : 'Critical';
+    const dpSt  = p.dewPoint === null ? 'Belum Diuji' : p.dewPoint <= -15 ? 'Normal' : 'Waspada';
+    const so2St = p.so2 === null ? 'Belum Diuji' : p.so2 <= 1 ? 'Normal' : 'Waspada';
+    el('mTableWrap').innerHTML = `
+      <table class="data-table">
+        <thead><tr><th>Parameter Uji PMT &amp; Gas SF6</th><th>Nilai Hasil Uji Terakhir</th><th>Batas Standar PLN</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td class="left"><strong>Kemurnian Gas SF6 (Purity)</strong></td><td><strong>${p.purity !== null ? fmt(p.purity, 2) + ' %' : '-'}</strong></td><td>≥ 97 % (IEC 60480 / PLN)</td><td>${pill(purSt)}</td></tr>
+          <tr><td class="left"><strong>Titik Embun Gas SF6 (Dew Point)</strong></td><td><strong>${p.dewPoint !== null ? fmt(p.dewPoint, 1) + ' °C' : '-'}</strong></td><td>≤ -15 °C (pada tekanan operasi)</td><td>${pill(dpSt)}</td></tr>
+          <tr><td class="left"><strong>Kandungan Gas Dekomposisi (SO2)</strong></td><td><strong>${p.so2 !== null ? fmt(p.so2, 2) + ' ppm' : '-'}</strong></td><td>≤ 1 ppm (Normal), &gt; 5 ppm Kritis</td><td>${pill(so2St)}</td></tr>
+          <tr><td class="left"><strong>Tahanan Kontak PMT</strong></td><td><strong>${p.tKontak !== null ? fmt(p.tKontak, 1) + ' µΩ' : '-'}</strong></td><td>≤ 50–100 µΩ (sesuai tipe PMT)</td><td>${pill(p.tKontak !== null ? 'Tercatat' : 'Belum Diuji')}</td></tr>
+          <tr><td class="left"><strong>Parameter Pemicu AHI</strong></td><td class="left" colspan="3" style="white-space:normal">${esc(p.trig || '-')}</td></tr>
+          <tr><td class="left"><strong>Rekomendasi Tindak Lanjut</strong></td><td class="left" colspan="3" style="white-space:normal"><strong>${esc(p.rec || '-')}</strong></td></tr>
+        </tbody>
+      </table>`;
+  }
+
+  function openOltcModal(o) {
+    el('trafoModal').classList.remove('hidden');
+    document.querySelector('#trafoModal .modal-charts').style.display = 'grid';
+    el('mTitle').textContent = `${o.gi} — ${o.bay} (OLTC)`;
+    el('mSub').textContent = `${o.ultg} • ${o.mva ? o.mva + ' MVA • ' : ''}Merk/Tipe OLTC: ${o.merk}`;
+    el('mBadges').innerHTML = [
+      pill(o.prio),
+      `<span class="pill p-blue">Counter Kumulatif: ${fmt(o.counter, 0)}</span>`,
+      `<span class="pill p-na">BDV Terbaru: ${fmt(o.bdvLatest, 1)} kV</span>`,
+      `<a href="https://sodikin150482-ui.github.io/dashboard-pln-upt-palembang/minyak-trafo/" target="_blank" class="pill p-blue" style="text-decoration:none">Buka di Dashboard Minyak Trafo ↗</a>`
+    ].join(' ');
+    mkChart('mChLoad', {
+      type: 'bar',
+      data: {
+        labels: ['2024', '2025', '2026 (T1)', 'Uji Ulang'],
+        datasets: [{ label: 'BDV Minyak OLTC (kV)', data: [o.bdv24, o.bdv25, o.bdv26, o.bdvUlang], backgroundColor: ['#94a3b8','#3b82f6','#00a2b9','#16a34a'] }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+    });
+    if (charts['mChTemp']) charts['mChTemp'].destroy();
+    if (charts['mChTap']) charts['mChTap'].destroy();
+    el('mTableWrap').innerHTML = `
+      <table class="data-table">
+        <thead><tr><th>Parameter OLTC</th><th>Nilai</th><th>Keterangan</th></tr></thead>
+        <tbody>
+          <tr><td class="left"><strong>Counter Kumulatif OLTC</strong></td><td><strong>${fmt(o.counter, 0)}</strong></td><td class="left">Jumlah operasi tap changer kumulatif</td></tr>
+          <tr><td class="left"><strong>BDV 2024 / 2025 / 2026 / Uji Ulang</strong></td><td>${fmt(o.bdv24,1)} / ${fmt(o.bdv25,1)} / <strong>${fmt(o.bdv26,1)}</strong> / <strong>${fmt(o.bdvUlang,1)} kV</strong></td><td class="left">Batas P0 &lt; 25 kV • P1 25–30 kV</td></tr>
+          <tr><td class="left"><strong>Kadar Air OLTC 2026</strong></td><td><strong>${o.air26 !== null ? fmt(o.air26, 1) + ' ppm' : '-'}</strong></td><td class="left">Batas P1 &gt; 40 ppm</td></tr>
+          <tr><td class="left"><strong>Prioritas &amp; Rekomendasi</strong></td><td>${pill(o.prio)}</td><td class="left" style="white-space:normal"><strong>${esc(o.rec)}</strong></td></tr>
+        </tbody>
+      </table>`;
+  }
+
+  function openMonthlyModal(r) {
+    const mNames = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+    el('trafoModal').classList.remove('hidden');
+    document.querySelector('#trafoModal .modal-charts').style.display = 'grid';
+    el('mTitle').textContent = `${r.gi} — ${r.trafo} (Beban Puncak Bulanan 2026)`;
+    el('mSub').textContent = `${r.ultg} • Kapasitas: ${r.mva ? r.mva + ' MVA' : '-'} • Sumber: ${r.source || '-'}`;
+    el('mBadges').innerHTML = [
+      `<span class="pill p-crit">Puncak 2026: ${fmt(r.yearMax, 2)} MW (${mNames[(r.yearMaxMonth||1)-1]})</span>`,
+      r.loadPctMax !== null ? `<span class="pill ${r.loadPctMax >= 80 ? 'p-crit' : 'p-blue'}">% Pembebanan Max: ${fmt(r.loadPctMax, 1)}%</span>` : '',
+      `<span class="pill p-good">Cakupan: ${r.coverage}/12 bulan</span>`
+    ].filter(Boolean).join(' ');
+    mkChart('mChLoad', {
+      type: 'bar',
+      data: {
+        labels: mNames,
+        datasets: [{
+          label: 'Beban Puncak Bulanan (MW)',
+          data: [1,2,3,4,5,6,7,8,9,10,11,12].map(m => r.months[m] ?? null),
+          backgroundColor: [1,2,3,4,5,6,7,8,9,10,11,12].map(m => m === r.yearMaxMonth ? '#dc2626' : '#00a2b9')
+        }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+    });
+    if (charts['mChTemp']) charts['mChTemp'].destroy();
+    if (charts['mChTap']) charts['mChTap'].destroy();
+    el('mTableWrap').innerHTML = `<table class="data-table"><thead><tr>${mNames.map(m => `<th>${m}</th>`).join('')}</tr></thead><tbody><tr>` +
+      [1,2,3,4,5,6,7,8,9,10,11,12].map(m => {
+        const v = r.months[m];
+        return `<td style="${m === r.yearMaxMonth ? 'background:#fef2f2;color:#b91c1c;font-weight:800' : ''}">${v !== undefined && v !== null ? fmt(v, 2) + ' MW' : '-'}</td>`;
+      }).join('') + `</tr></tbody></table>`;
+  }
+
   // ==================== EVENTS ====================
   document.querySelectorAll('.nav-tab').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -481,9 +664,17 @@
   el('fGi').addEventListener('change', e => { state.gi = e.target.value; renderCurrent(); });
   el('fSearch').addEventListener('input', e => { state.search = e.target.value; renderCurrent(); });
   el('btnReset').addEventListener('click', () => {
-    state.ultg = state.gi = state.search = state.compFilter = state.sf6Pick = state.oltcPick = '';
+    state.ultg = state.gi = state.search = state.compFilter = state.sf6Pick = state.oltcPick = state.mpPick = '';
     el('fUltg').value = el('fGi').value = el('fSearch').value = '';
     updateGi(); renderCurrent();
+  });
+
+  document.querySelectorAll('#view-monthly .kpi-card[data-mp-pick]').forEach(c => {
+    c.addEventListener('click', () => {
+      const f = c.dataset.mpPick;
+      state.mpPick = (f && state.mpPick === f) ? '' : f;
+      renderMonthly();
+    });
   });
 
   document.querySelectorAll('#view-completeness .kpi-card[data-comp-filter]').forEach(c => {
@@ -517,6 +708,10 @@
       lines = ['ULTG,GI,TERISI_BULAN,TEMPLATE_KOSONG,BELUM_ADA,KELENGKAPAN_PCT,TGL_TEREKSTRAK'];
       COMP.forEach(g => lines.push([g.ultg,g.gi,g.filled,g.template,g.missing,g.pct,g.latestDate].map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')));
       fn = 'rekap_kelengkapan_logsheet_2026.csv';
+    } else if (state.view === 'monthly') {
+      lines = ['ULTG,GI,TRAFO,MVA,JAN,FEB,MAR,APR,MEI,JUN,JUL,AGU,SEP,OKT,NOV,DES,MAX_2026_MW,BLN_PUNCAK,LOAD_PCT_MAX'];
+      MONTHLY.forEach(r => lines.push([r.ultg,r.gi,r.trafo,r.mva??'',...[1,2,3,4,5,6,7,8,9,10,11,12].map(m=>r.months[m]??''),r.yearMax??'',r.yearMaxMonth??'',r.loadPctMax??''].map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')));
+      fn = 'beban_puncak_bulanan_2026_upt_palembang.csv';
     } else if (state.view === 'load' || state.view === 'temp') {
       lines = ['ULTG,GI,TRAFO,MVA,TGL,MW_MIN,MW_AVG,MW_MAX,JAM_PUNCAK,LOAD_PCT,OIL_MAX_C,WIND_MAX_C,STATUS_SUHU,TAP_CHANGES'];
       TRAFOS.forEach(t => lines.push([t.ultg,t.gi,t.trafo,t.mva??'',t.dateStr,t.mwMin??'',t.mwAvg??'',t.mwMax??'',t.peakHour,t.loadPct??'',t.oilMax??'',t.windMax??'',t.tempStatus,t.tapChanges].map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')));

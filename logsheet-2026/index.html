@@ -31,6 +31,7 @@
       <nav class="nav-tabs">
         <button class="nav-tab active" data-view="completeness">Rekap Kelengkapan <span class="tab-badge" id="bGi">-</span></button>
         <button class="nav-tab" data-view="load">Tren Beban Trafo <span class="tab-badge" id="bTrafo">-</span></button>
+        <button class="nav-tab" data-view="monthly">Beban Puncak Bulanan <span class="tab-badge" id="bMonthly">-</span></button>
         <button class="nav-tab" data-view="temp">Tren Suhu (°C)</button>
         <button class="nav-tab" data-view="sf6">Monitoring SF6 PMT <span class="tab-badge" id="bSf6">-</span></button>
         <button class="nav-tab" data-view="oltc">Counter &amp; Aktivitas OLTC <span class="tab-badge" id="bOltc">-</span></button>
@@ -168,6 +169,63 @@
               </tr>
             </thead>
             <tbody id="tbLoad"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2B: BEBAN PUNCAK BULANAN 2026 -->
+    <section id="view-monthly" class="view">
+      <div class="kpi-grid">
+        <div class="kpi-card kpi-teal" data-mp-pick="">
+          <div class="kpi-label">Trafo Terdata Bulanan</div>
+          <div class="kpi-val" id="kMpCnt">-</div>
+          <div class="kpi-sub">Rekap beban puncak bulanan 2026</div>
+        </div>
+        <div class="kpi-card kpi-red" data-mp-pick="">
+          <div class="kpi-label">Beban Puncak Tertinggi 2026</div>
+          <div class="kpi-val" id="kMpMax">-</div>
+          <div class="kpi-sub" id="kMpMaxSub">-</div>
+        </div>
+        <div class="kpi-card kpi-orange" data-mp-pick="high">
+          <div class="kpi-label">Pembebanan Puncak ≥ 75%</div>
+          <div class="kpi-val" id="kMpHigh">-</div>
+          <div class="kpi-sub">Klik untuk filter trafo beban tinggi</div>
+        </div>
+        <div class="kpi-card kpi-blue" data-mp-pick="full12">
+          <div class="kpi-label">Data 12 Bulan Penuh (Jan–Des)</div>
+          <div class="kpi-val" id="kMpFull">-</div>
+          <div class="kpi-sub">ULTG Bangka &amp; Belitung (30-menit penuh)</div>
+        </div>
+      </div>
+
+      <div class="chart-grid-2">
+        <div class="card">
+          <div class="card-hdr"><h3>Tren Beban Puncak Bulanan Jan–Des 2026 (Top 6 Trafo 12 Bulan)</h3></div>
+          <div class="chart-box"><canvas id="chMpTrend"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-hdr"><h3>Top 12 Trafo Beban Puncak Tertinggi 2026 (MW)</h3></div>
+          <div class="chart-box"><canvas id="chMpTop"></canvas></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr">
+          <h3>Matrix Beban Puncak Bulanan Trafo Tenaga 2026 (MW)</h3>
+          <span class="hint">Nilai puncak tiap bulan (MW) &bull; Sel tercetak tebal = bulan puncak tertinggi 2026</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>No</th><th>ULTG</th><th>GI</th><th>Trafo</th><th>MVA</th>
+                <th>Jan</th><th>Feb</th><th>Mar</th><th>Apr</th><th>Mei</th><th>Jun</th>
+                <th>Jul</th><th>Agu</th><th>Sep</th><th>Okt</th><th>Nov</th><th>Des</th>
+                <th>Max 2026</th><th>Bln Puncak</th><th>% Beban</th>
+              </tr>
+            </thead>
+            <tbody id="tbMonthly"></tbody>
           </table>
         </div>
       </div>
@@ -382,7 +440,7 @@
     </div>
   </div>
 
-  <script src="data.js?v=20261208_2"></script>
-  <script src="app.js?v=20261208_1"></script>
+  <script src="data.js?v=20261208_3"></script>
+  <script src="app.js?v=20261208_2"></script>
 </body>
 </html>
