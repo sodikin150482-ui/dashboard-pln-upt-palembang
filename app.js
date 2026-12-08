@@ -135,25 +135,57 @@
   }
 
   function renderCharts() {
-    // 1. Donut AHI
-    const ahiCounts = AHI_ORDER.map(k => filtered.filter(a => a.ahi === k).length);
+    // Basis grafik AHI: tetap ikuti filter MTU, ULTG, GI, Tren & Pencarian,
+    // tetapi JANGAN menghilangkan kelas AHI lain (Very Good, Good, Fair, Poor, Critical)
+    // saat pengguna sedang memfilter satu kelas AHI atau Prioritas P0-P4.
+    const q = state.search.trim().toLowerCase();
+    const chartBase = ALL.filter(a => {
+      if (state.mtu && a.mtu !== state.mtu) return false;
+      if (state.ultg && a.ultg !== state.ultg) return false;
+      if (state.gi && a.gi !== state.gi) return false;
+      if (state.trend && a.tr !== state.trend) return false;
+      if (q) {
+        const hay = `${a.mtu} ${a.ultg} ${a.gi} ${a.bay} ${a.pen} ${a.trig} ${a.ahi} ${a.prio || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    // 1. Donut AHI (selalu tampilkan Very Good, Good, Fair, Poor, Critical, Belum Dinilai)
+    const ahiCounts = AHI_ORDER.map(k => chartBase.filter(a => a.ahi === k).length);
     if (charts.donut) charts.donut.destroy();
     charts.donut = new Chart(el('chartAhiDonut'), {
       type: 'doughnut',
       data: {
         labels: AHI_ORDER,
-        datasets: [{ data: ahiCounts, backgroundColor: AHI_ORDER.map(k => AHI_COLORS[k]), borderWidth: 2, borderColor: '#fff' }]
+        datasets: [{
+          data: ahiCounts,
+          backgroundColor: AHI_ORDER.map(k => AHI_COLORS[k]),
+          borderWidth: 2,
+          borderColor: '#fff',
+          offset: AHI_ORDER.map(k => state.ahi === k ? 10 : 0)
+        }]
       },
       options: {
         responsive: true, maintainAspectRatio: false, cutout: '56%',
+        onClick: (evt, elems) => {
+          if (!elems.length) return;
+          const picked = AHI_ORDER[elems[0].index];
+          state.ahi = (state.ahi === picked) ? '' : picked;
+          state.prio = '';
+          el('fAhi').value = state.ahi;
+          if (el('fPrio')) el('fPrio').value = '';
+          state.page = 1;
+          applyFilters();
+        },
         plugins: {
           legend: { position: 'right', labels: { boxWidth: 12, font: { size: 11 } } },
           tooltip: {
             callbacks: {
               label: ctx => {
                 const v = ctx.raw;
-                const p = filtered.length ? ((v / filtered.length) * 100).toFixed(1) : 0;
-                return ` ${ctx.label}: ${fmtNum(v)} (${p}%)`;
+                const p = chartBase.length ? ((v / chartBase.length) * 100).toFixed(1) : 0;
+                return ` ${ctx.label}: ${fmtNum(v)} (${p}%) — klik untuk filter`;
               }
             }
           }
@@ -161,11 +193,11 @@
       }
     });
 
-    // 2. Stacked Bar AHI per MTU
+    // 2. Stacked Bar AHI per MTU (selalu tampilkan seluruh 5 kelas AHI + Belum Dinilai)
     const mtuDatasets = AHI_ORDER.map(k => ({
       label: k,
       backgroundColor: AHI_COLORS[k],
-      data: MTUS.map(m => filtered.filter(a => a.mtu === m && a.ahi === k).length)
+      data: MTUS.map(m => chartBase.filter(a => a.mtu === m && a.ahi === k).length)
     }));
     if (charts.mtu) charts.mtu.destroy();
     charts.mtu = new Chart(el('chartMtuStack'), {
@@ -173,6 +205,16 @@
       data: { labels: MTUS, datasets: mtuDatasets },
       options: {
         responsive: true, maintainAspectRatio: false,
+        onClick: (evt, elems) => {
+          if (!elems.length) return;
+          const picked = AHI_ORDER[elems[0].datasetIndex];
+          state.ahi = (state.ahi === picked) ? '' : picked;
+          state.prio = '';
+          el('fAhi').value = state.ahi;
+          if (el('fPrio')) el('fPrio').value = '';
+          state.page = 1;
+          applyFilters();
+        },
         scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } },
         plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } } }
       }
@@ -545,8 +587,11 @@
         state.trend = state.trend === c.dataset.quickTrend ? '' : c.dataset.quickTrend;
         el('fTrend').value = state.trend;
       } else {
-        state.ahi = c.dataset.quickAhi;
+        const nextAhi = c.dataset.quickAhi || '';
+        state.ahi = (nextAhi && state.ahi === nextAhi) ? '' : nextAhi;
+        state.prio = '';
         el('fAhi').value = state.ahi;
+        if (el('fPrio')) el('fPrio').value = '';
       }
       state.page = 1;
       applyFilters();
