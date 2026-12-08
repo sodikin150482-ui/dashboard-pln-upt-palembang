@@ -6,7 +6,7 @@
   const OLTC = DATA.oltcCounters || [];
   const MONTHLY = DATA.monthlyPeaks || [];
 
-  const state = { view: 'completeness', ultg: '', gi: '', search: '', compFilter: '', loadPick: '', tempPick: '', sf6Pick: '', oltcPick: '', mpPick: '' };
+  const state = { view: 'penyaluran', ultg: '', gi: '', search: '', compFilter: '', loadPick: '', tempPick: '', sf6Pick: '', oltcPick: '', mpPick: '' };
   const charts = {};
   const el = id => document.getElementById(id);
 
@@ -66,7 +66,9 @@
   }
 
   function renderCurrent() {
-    if (state.view === 'completeness') renderCompleteness();
+    if (state.view === 'penyaluran') { if (window.renderPenyaluranView) window.renderPenyaluranView(); }
+    else if (state.view === 'deviasi') { if (window.renderDeviasiView) window.renderDeviasiView(); }
+    else if (state.view === 'completeness') renderCompleteness();
     else if (state.view === 'load') renderLoad();
     else if (state.view === 'monthly') renderMonthly();
     else if (state.view === 'temp') renderTemp();
@@ -682,6 +684,7 @@
   el('btnReset').addEventListener('click', () => {
     state.ultg = state.gi = state.search = state.compFilter = state.loadPick = state.tempPick = state.sf6Pick = state.oltcPick = state.mpPick = '';
     el('fUltg').value = el('fGi').value = el('fSearch').value = '';
+    if (window.resetPenyaluranFilters) window.resetPenyaluranFilters();
     updateGi(); renderCurrent();
   });
 
@@ -762,7 +765,9 @@
   document.querySelector('.modal-backdrop').addEventListener('click', () => el('trafoModal').classList.add('hidden'));
 
   el('btnExportCsv').addEventListener('click', () => {
-    let lines = [], fn = 'logsheet_2026_upt_palembang.csv';
+    if (state.view === 'penyaluran' && window.exportPenyaluranCsv) { window.exportPenyaluranCsv(false); return; }
+    if (state.view === 'deviasi' && window.exportPenyaluranCsv) { window.exportPenyaluranCsv(true); return; }
+    let lines = [], fn = 'penyaluran_upt_palembang_2026.csv';
     if (state.view === 'completeness') {
       lines = ['ULTG,GI,TERISI_BULAN,TEMPLATE_KOSONG,BELUM_ADA,KELENGKAPAN_PCT,TGL_TEREKSTRAK'];
       COMP.forEach(g => lines.push([g.ultg,g.gi,g.filled,g.template,g.missing,g.pct,g.latestDate].map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')));
@@ -789,5 +794,6 @@
   });
 
   initDropdowns();
-  renderCurrent();
+  // Defer initial render slightly so penyaluran_view.js (loaded right after app.js) is registered
+  setTimeout(() => renderCurrent(), 0);
 })();

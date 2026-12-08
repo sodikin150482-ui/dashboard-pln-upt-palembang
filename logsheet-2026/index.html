@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Dashboard Monitoring Logsheet GI 2026 — PLN UPT Palembang</title>
+  <title>Dashboard Monitoring Penyaluran UPT Palembang 2026</title>
   <link rel="stylesheet" href="styles.css?v=20261208_2" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 </head>
@@ -15,8 +15,8 @@
       </div>
       <div class="topbar-title-center">
         <div class="unit-kicker">PT PLN (PERSERO) UIP3B SUMATERA &bull; UPT PALEMBANG</div>
-        <h1>Dashboard Monitoring Logsheet GI 2026</h1>
-        <p class="subtitle">Rekap Kelengkapan 12 Bulan &bull; Tren Beban (MW) &bull; Suhu Minyak &amp; Lilitan &bull; SF6 PMT &bull; Counter OLTC &bull; <span id="genTime">-</span></p>
+        <h1>Dashboard Monitoring Penyaluran UPT Palembang 2026</h1>
+        <p class="subtitle">Pekerjaan Penyaluran (PO/MO/FO &amp; Audit Deviasi) &bull; Kelengkapan Logsheet 32 GI &bull; Tren Beban &amp; Suhu &bull; SF6 PMT &bull; Counter OLTC &bull; <span id="genTime">-</span></p>
       </div>
       <div class="brand-pln">
         <div class="pln-text">
@@ -29,7 +29,9 @@
 
     <div class="topbar-nav-row">
       <nav class="nav-tabs">
-        <button class="nav-tab active" data-view="completeness">Rekap Kelengkapan <span class="tab-badge" id="bGi">-</span></button>
+        <button class="nav-tab active" data-view="penyaluran">Pekerjaan Penyaluran <span class="tab-badge" id="bPenyaluran">-</span></button>
+        <button class="nav-tab" data-view="deviasi">Audit Deviasi &amp; Tertunda <span class="tab-badge" id="bDeviasi">-</span></button>
+        <button class="nav-tab" data-view="completeness">Kelengkapan Logsheet <span class="tab-badge" id="bGi">-</span></button>
         <button class="nav-tab" data-view="load">Tren Beban Trafo <span class="tab-badge" id="bTrafo">-</span></button>
         <button class="nav-tab" data-view="monthly">Beban Puncak Bulanan <span class="tab-badge" id="bMonthly">-</span></button>
         <button class="nav-tab" data-view="temp">Tren Suhu (°C)</button>
@@ -38,8 +40,9 @@
       </nav>
       <div class="top-actions">
         <details class="folder-menu">
-          <summary class="btn btn-outline">Folder &amp; Sumber Logsheet ▾</summary>
+          <summary class="btn btn-outline">Folder &amp; Sumber Data ▾</summary>
           <div class="folder-dropdown">
+            <a href="https://docs.google.com/spreadsheets/d/1xkSUfhHFL5myjvcuw129B8UDpzfZqT7J3qV-3R-OSIc/edit" target="_blank">📋 Pekerjaan Penyaluran 2026 (UPT PLM) ↗</a>
             <a href="https://drive.google.com/drive/folders/1BIkk7u8xdbip0pckxFFFCfSOl8OVl9nY" target="_blank">📁 Folder LOGSHEET 2026 (Sumsel Daratan) ↗</a>
             <a href="https://drive.google.com/drive/folders/1DddhD90d491N_h8ys135wiQqiYJGv1x8" target="_blank">📁 Folder Logsheet ULTG Belitung 2026 ↗</a>
             <a href="https://docs.google.com/spreadsheets/d/1jrMUGpLoNGDTYM2Ow4Zwrp3a6K3XfNqZztAV5CKYPEM/edit" target="_blank">📊 GS Bangka: Air Anyir – PKP – Sungailiat ↗</a>
@@ -70,8 +73,170 @@
   </section>
 
   <main class="container">
+    <!-- TAB 0A: PEKERJAAN PENYALURAN 2026 -->
+    <section id="view-penyaluran" class="view active">
+      <div class="card" style="padding:10px 14px;margin-bottom:14px;display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end">
+        <div class="filter-group">
+          <label for="pBln">Bulan 2026</label>
+          <select id="pBln" style="min-width:125px">
+            <option value="">Semua Bulan</option>
+            <option value="1">Januari</option><option value="2">Februari</option><option value="3">Maret</option>
+            <option value="4">April</option><option value="5">Mei</option><option value="6">Juni</option>
+            <option value="7">Juli</option><option value="8">Agustus</option><option value="9">September</option>
+            <option value="10">Oktober</option><option value="11">November</option><option value="12">Desember</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label for="pArea">Bidang / Area</label>
+          <select id="pArea"><option value="">Semua Bidang</option></select>
+        </div>
+        <div class="filter-group">
+          <label for="pJenis">Jenis Pekerjaan</label>
+          <select id="pJenis" style="min-width:130px">
+            <option value="">Semua (PO/MO/FO)</option>
+            <option value="PO">PO (ROT)</option>
+            <option value="MO">MO (ROB/ROM/ROH)</option>
+            <option value="FO">FO (Emergency)</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label for="pStatus">Status Realisasi</label>
+          <select id="pStatus" style="min-width:185px">
+            <option value="">Semua Status</option>
+            <option value="Terealisasi Tepat Waktu">Terealisasi Tepat Waktu</option>
+            <option value="Terealisasi (Deviasi Jadwal)">Terealisasi (Deviasi Jadwal)</option>
+            <option value="Durasi > Rencana">Durasi &gt; Rencana (&gt;30 mnt)</option>
+            <option value="Reschedule / Ditunda">Reschedule / Ditunda</option>
+            <option value="Belum Realisasi">Belum Realisasi (Lewat Jadwal)</option>
+            <option value="Batal">Batal</option>
+            <option value="Terjadwal (Mendatang)">Terjadwal (Mendatang)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card kpi-teal" data-p-pick="ALL" title="Klik untuk tampilkan semua pekerjaan">
+          <div class="kpi-label">Total Pekerjaan 2026</div>
+          <div class="kpi-val" id="kPenTotal">-</div>
+          <div class="kpi-sub">Tab UPT PLM (FR-TRS-RNV-01)</div>
+        </div>
+        <div class="kpi-card kpi-green" data-p-pick="REAL" title="Klik untuk filter terealisasi tepat waktu">
+          <div class="kpi-label">Total Terealisasi</div>
+          <div class="kpi-val" id="kPenReal">-</div>
+          <div class="kpi-sub">Termasuk realisasi tepat &amp; deviasi</div>
+        </div>
+        <div class="kpi-card kpi-blue" data-p-pick="PO" title="Klik untuk filter pekerjaan PO (ROT)">
+          <div class="kpi-label">PO (ROT Terjadwal)</div>
+          <div class="kpi-val" id="kPenPo">-</div>
+          <div class="kpi-sub">Rencana Operasi Tahunan</div>
+        </div>
+        <div class="kpi-card kpi-purple" data-p-pick="MO" title="Klik untuk filter pekerjaan MO (ROB/ROM/ROH)">
+          <div class="kpi-label">MO (ROB / ROM / ROH)</div>
+          <div class="kpi-val" id="kPenMo">-</div>
+          <div class="kpi-sub">Pemeliharaan Bulanan/Mingguan</div>
+        </div>
+        <div class="kpi-card kpi-red" data-p-pick="FO" title="Klik untuk filter pekerjaan FO (Emergency)">
+          <div class="kpi-label">FO (Emergency)</div>
+          <div class="kpi-val" id="kPenFo">-</div>
+          <div class="kpi-sub">Preventif / Pasca Gangguan</div>
+        </div>
+        <div class="kpi-card kpi-orange" data-p-pick="DEV" title="Klik untuk langsung masuk ke Tab Audit Deviasi">
+          <div class="kpi-label">Total Durasi Padam</div>
+          <div class="kpi-val" id="kPenPadam">-</div>
+          <div class="kpi-sub" id="kPenDevSub">-</div>
+        </div>
+      </div>
+
+      <div class="chart-grid-2">
+        <div class="card"><div class="card-hdr"><h3>Rekap Rencana vs Realisasi per Bulan (Jan–Des 2026)</h3></div><div class="chart-box"><canvas id="chPenMonth"></canvas></div></div>
+        <div class="card"><div class="card-hdr"><h3>Sebaran Pekerjaan per Bidang / Area</h3></div><div class="chart-box"><canvas id="chPenArea"></canvas></div></div>
+        <div class="card"><div class="card-hdr"><h3>Rasio Jenis Pekerjaan (PO / MO / FO)</h3></div><div class="chart-box"><canvas id="chPenJenis"></canvas></div></div>
+        <div class="card"><div class="card-hdr"><h3>Top 10 Lokasi GI / SUTT Volume Pekerjaan Tertinggi</h3></div><div class="chart-box"><canvas id="chPenLok"></canvas></div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr">
+          <h3>Daftar Pekerjaan Penyaluran UPT Palembang 2026</h3>
+          <div style="display:flex;align-items:center;gap:8px">
+            <span class="hint" id="pPageInfo">-</span>
+            <button id="pPrev" class="btn-reset" style="padding:4px 10px">&laquo; Prev</button>
+            <button id="pNext" class="btn-reset" style="padding:4px 10px">Next &raquo;</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>No</th><th>Bln</th><th>ULTG</th><th>Bidang</th><th>Lokasi GI / SUTT</th><th>Bay</th>
+                <th>Uraian Pekerjaan</th><th>Jenis</th><th>Sifat</th><th>Ren (Jam)</th><th>Real (Jam)</th><th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="tbPenyaluran"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 0B: AUDIT DEVIASI & PEKERJAAN TERTUNDA -->
+    <section id="view-deviasi" class="view">
+      <div class="kpi-grid">
+        <div class="kpi-card kpi-orange" data-dev-pick="">
+          <div class="kpi-label">Total Deviasi &amp; Tertunda</div>
+          <div class="kpi-val" id="kDevTotal">-</div>
+          <div class="kpi-sub">Semua deviasi jadwal / durasi / batal</div>
+        </div>
+        <div class="kpi-card kpi-yellow" data-dev-pick="reschedule">
+          <div class="kpi-label">Reschedule / Ditunda</div>
+          <div class="kpi-val" id="kDevResch">-</div>
+          <div class="kpi-sub">Termasuk Siaga 1 &amp; SPPD (klik filter)</div>
+        </div>
+        <div class="kpi-card kpi-red" data-dev-pick="belum">
+          <div class="kpi-label">Belum Realisasi (Lewat Jadwal)</div>
+          <div class="kpi-val" id="kDevBelum">-</div>
+          <div class="kpi-sub">Perlu konfirmasi / update realisasi</div>
+        </div>
+        <div class="kpi-card kpi-purple" data-dev-pick="overdur">
+          <div class="kpi-label">Durasi &gt; Rencana (&gt;30 mnt)</div>
+          <div class="kpi-val" id="kDevOver">-</div>
+          <div class="kpi-sub">Melebihi toleransi FR-TRS-RNV-01</div>
+        </div>
+        <div class="kpi-card kpi-teal" data-dev-pick="batal">
+          <div class="kpi-label">Pekerjaan Batal</div>
+          <div class="kpi-val" id="kDevBatal">-</div>
+          <div class="kpi-sub">Optimasi biaya / kondisi lapangan</div>
+        </div>
+      </div>
+
+      <div class="chart-grid-2">
+        <div class="card"><div class="card-hdr"><h3>Breakdown Kategori Alasan Deviasi (UPT PLM 2026)</h3></div><div class="chart-box"><canvas id="chDevCat"></canvas></div></div>
+        <div class="card"><div class="card-hdr"><h3>Tren Deviasi &amp; Pekerjaan Tertunda per Bulan (2026)</h3></div><div class="chart-box"><canvas id="chDevMonth"></canvas></div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr">
+          <h3>Daftar Audit Deviasi, Reschedule, Batal &amp; Durasi &gt; Rencana</h3>
+          <div style="display:flex;align-items:center;gap:8px">
+            <span class="hint" id="dPageInfo">-</span>
+            <button id="dPrev" class="btn-reset" style="padding:4px 10px">&laquo; Prev</button>
+            <button id="dNext" class="btn-reset" style="padding:4px 10px">Next &raquo;</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>No</th><th>Bln</th><th>ULTG</th><th>Bidang</th><th>Lokasi GI / SUTT</th><th>Uraian Pekerjaan</th>
+                <th>Jenis</th><th>Status Audit</th><th>Selisih Durasi</th><th>Kategori Deviasi</th><th>Alasan Deviasi</th>
+              </tr>
+            </thead>
+            <tbody id="tbDeviasi"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
     <!-- TAB 1: REKAP KELENGKAPAN -->
-    <section id="view-completeness" class="view active">
+    <section id="view-completeness" class="view">
       <div class="kpi-grid">
         <div class="kpi-card kpi-teal" data-comp-filter="">
           <div class="kpi-label">Total Gardu Induk (GI)</div>
@@ -449,6 +614,8 @@
   </div>
 
   <script src="data.js?v=20261208_3"></script>
-  <script src="app.js?v=20261208_3"></script>
+  <script src="penyaluran_data.js?v=20261208_1"></script>
+  <script src="app.js?v=20261208_4"></script>
+  <script src="penyaluran_view.js?v=20261208_1"></script>
 </body>
 </html>
