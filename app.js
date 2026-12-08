@@ -393,6 +393,9 @@
         if (nm.includes('tan delta')) {
           return isReaktor ? (n > 1 ? 5 : n > 0.5 ? 3 : 1) : (n > 2 ? 5 : n > 1.5 ? 4 : n > 1 ? 3 : n >= 0.5 ? 2 : 1);
         }
+        if (nm.includes('furan') || nm.includes('2-fal')) {
+          return n > 2500 ? 5 : n > 1000 ? 4 : n > 250 ? 3 : n >= 100 ? 2 : 1;
+        }
         if (nm.includes('bdv') && nm.includes('oltc')) {
           return n < 25 ? 5 : n < 30 ? 4 : n < 40 ? 3 : n < 50 ? 2 : 1;
         }

@@ -570,6 +570,34 @@
       </tr>`;
     }).join('');
     bindRowClicks('tbOil');
+
+    // Render Furan (HPLC - IEC 61198) table
+    const tbF = el('tbFuran');
+    if (tbF) {
+      const fList = (DATA.furan || []).filter(f => {
+        if (state.ultg && f.ultg !== state.ultg) return false;
+        if (state.gi && !f.gi.toUpperCase().includes(state.gi.toUpperCase())) return false;
+        if (state.bay && f.bay.toUpperCase() !== state.bay.toUpperCase()) return false;
+        return true;
+      });
+      tbF.innerHTML = fList.length ? fList.map((f, i) => `<tr>
+        <td>${i + 1}</td>
+        <td class="left">${esc(f.ultg)}</td>
+        <td class="left"><strong>${esc(f.gi)}</strong></td>
+        <td class="left"><strong>${esc(f.bay)}</strong></td>
+        <td>${esc(f.tgl)}</td>
+        <td class="left">${esc(f.alat)}</td>
+        <td>${fmt(f.h5f, 3)}</td>
+        <td>${fmt(f.fol, 3)}</td>
+        <td><strong>${fmt(f.fal2, 3)}</strong></td>
+        <td>${fmt(f.acf2, 3)}</td>
+        <td>${fmt(f.m5f, 3)}</td>
+        <td><strong>${fmt(f.total, 3)}</strong></td>
+        <td><span class="pill p-vg">${esc(f.estPaper)}</span></td>
+        <td>${pill(f.ahi)} <small style="color:#64748b">${esc(f.kesimpulan)}</small></td>
+        <td><a href="${esc(f.pdfUrl)}" target="_blank" class="pill p-good" style="text-decoration:none">PDF Lab ↗</a></td>
+      </tr>`).join('') : `<tr><td colspan="15" style="padding:14px;color:#64748b">Belum ada data uji Furan (HPLC) untuk filter ini.</td></tr>`;
+    }
   }
 
   // ==================== VIEW 4: OLTC ====================
@@ -874,7 +902,12 @@
     ];
     el('mTableWrap').innerHTML = `<table class="data-table"><thead><tr><th>Parameter</th><th>2024</th><th>Kondisi</th><th>2025</th><th>Kondisi</th><th>2026 (T1)</th><th>Kondisi</th>${hasR2 ? '<th>2026 (Uji Ulang)</th><th>Kondisi</th>' : ''}</tr></thead><tbody>` +
       rows.map(r => `<tr><td class="left"><strong>${r[1]}</strong></td>${cellPair(r[0], r[2], r[6])}${cellPair(r[0], r[3], r[6])}${cellPair(r[0], r[4], r[6], !hasR2)}${hasR2 ? cellPair(r[0], r[5], r[6], true) : ''}</tr>`).join('') +
-      `</tbody></table>`;
+      `</tbody></table>` +
+      (t.furan ? `<div style="margin-top:12px;padding:10px 14px;background:#ecfdf5;border:1px solid #86efac;border-radius:8px;font-size:12px">
+        <strong>Hasil Uji Furan (HPLC — ${esc(t.furan.tgl)}):</strong>
+        2-FAL = <strong>${fmt(t.furan.fal2, 3)} ppb</strong> • FOL = ${fmt(t.furan.fol, 3)} ppb • 2ACF = ${fmt(t.furan.acf2, 3)} ppb • 5M2F = ${fmt(t.furan.m5f, 3)} ppb • 5H2F = ${fmt(t.furan.h5f, 3)} ppb • Total = <strong>${fmt(t.furan.total, 3)} ppb</strong> • Kekuatan Kertas = <strong>${esc(t.furan.estPaper)}</strong> (${esc(t.furan.kesimpulan)})
+        &nbsp;<a href="${esc(t.furan.pdfUrl)}" target="_blank" class="pill p-good" style="text-decoration:none">Buka PDF Lab ↗</a>
+      </div>` : '');
   }
 
   // ==================== EVENTS ====================
