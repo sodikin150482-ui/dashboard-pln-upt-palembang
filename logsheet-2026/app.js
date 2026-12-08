@@ -207,14 +207,24 @@
 
     const hrs = ['01.00','02.00','03.00','04.00','05.00','06.00','07.00','08.00','09.00','10.00','11.00','12.00','13.00','14.00','15.00','16.00','17.00','18.00','19.00','20.00','21.00','22.00','23.00','24.00'];
     const cols = ['#dc2626','#2563eb','#16a34a','#ea580c','#7c3aed'];
+    const cleanCurve = (hourly, field) => {
+      const arr = hrs.map(h => {
+        const p = (hourly || []).find(x => x.h === h);
+        const v = p ? p[field] : null;
+        return (v !== null && v !== undefined && v > 0) ? v : null;
+      });
+      return arr;
+    };
     mkChart('chCurve24', {
       type: 'line',
       data: {
         labels: hrs,
         datasets: withMw.slice(0, 5).map((t, i) => ({
-          label: `${t.gi.replace(/^GI\s+/,'')} (${fmt(t.mwMax,1)} MW)`,
-          data: hrs.map(h => { const p = (t.hourly || []).find(x => x.h === h); return p ? p.mw : null; }),
-          borderColor: cols[i], backgroundColor: 'transparent', tension: 0.25, spanGaps: true, pointRadius: 2
+          label: `${t.gi.replace(/^GI[ST]?(ET)?\s+/,'')} • ${t.trafo.replace(/TRANSFORMATOR\s*/i,'TD ').slice(0,14)} (${fmt(t.mwMax,1)} MW)`,
+          data: cleanCurve(t.hourly, 'mw'),
+          borderColor: cols[i], backgroundColor: cols[i] + '18',
+          fill: false, tension: 0.42, cubicInterpolationMode: 'monotone',
+          borderWidth: 2.5, spanGaps: true, pointRadius: 2.5, pointHoverRadius: 5
         }))
       },
       options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, title: { display: true, text: 'MW' } } } }
@@ -278,14 +288,24 @@
       options: { responsive: true, maintainAspectRatio: false, indexAxis: 'y', scales: { x: { beginAtZero: true } }, plugins: { legend: { display: false } } }
     });
 
-    const top15Amp = [...rows].filter(l => l.ampMax !== null).sort((a, b) => b.ampMax - a.ampMax).slice(0, 15);
-    mkChart('chLineTopAmp', {
-      type: 'bar',
+    const hrsL = ['01.00','02.00','03.00','04.00','05.00','06.00','07.00','08.00','09.00','10.00','11.00','12.00','13.00','14.00','15.00','16.00','17.00','18.00','19.00','20.00','21.00','22.00','23.00','24.00'];
+    const colsL = ['#dc2626','#2563eb','#16a34a','#ea580c','#7c3aed'];
+    mkChart('chLineCurve24', {
+      type: 'line',
       data: {
-        labels: top15Amp.map(l => `${l.gi.replace(/^GI[ST]?(ET)?\s+/,'')} • ${l.line.replace(/JURUSAN\s*/i,'').slice(0,22)}`),
-        datasets: [{ label: 'Arus Max (A)', data: top15Amp.map(l => l.ampMax), backgroundColor: '#7c3aed' }]
+        labels: hrsL,
+        datasets: top15Mw.slice(0, 5).map((l, i) => ({
+          label: `${l.gi.replace(/^GI[ST]?(ET)?\s+/,'')} • ${l.line.replace(/JURUSAN\s*/i,'').slice(0,18)} (${fmt(l.mwMax,1)} MW)`,
+          data: hrsL.map(h => {
+            const p = (l.hourly || []).find(x => x.h === h);
+            return (p && p.mw !== null && p.mw > 0) ? p.mw : null;
+          }),
+          borderColor: colsL[i], backgroundColor: colsL[i] + '18',
+          fill: false, tension: 0.42, cubicInterpolationMode: 'monotone',
+          borderWidth: 2.5, spanGaps: true, pointRadius: 2.5, pointHoverRadius: 5
+        }))
       },
-      options: { responsive: true, maintainAspectRatio: false, indexAxis: 'y', scales: { x: { beginAtZero: true } }, plugins: { legend: { display: false } } }
+      options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, title: { display: true, text: 'MW' } } } }
     });
 
     el('tbLines').innerHTML = rows.map((l, i) => `<tr class="clickable" data-lid="${l.id}">
@@ -323,17 +343,17 @@
     const hrs = (l.hourly || []).map(x => x.h);
     mkChart('mChLoad', {
       type: 'line',
-      data: { labels: hrs, datasets: [{ label: 'Beban Penghantar (MW)', data: l.hourly.map(x => x.mw), borderColor: '#dc2626', backgroundColor: 'rgba(220,38,38,.12)', fill: true, tension: 0.25, spanGaps: true }] },
+      data: { labels: hrs, datasets: [{ label: 'Beban Penghantar (MW)', data: l.hourly.map(x => (x.mw > 0 ? x.mw : null)), borderColor: '#dc2626', backgroundColor: 'rgba(220,38,38,.12)', fill: true, tension: 0.42, cubicInterpolationMode: 'monotone', borderWidth: 2.5, spanGaps: true }] },
       options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
     });
     mkChart('mChTemp', {
       type: 'line',
-      data: { labels: hrs, datasets: [{ label: 'Arus Penghantar (A)', data: l.hourly.map(x => x.amp), borderColor: '#7c3aed', tension: 0.25, spanGaps: true }] },
+      data: { labels: hrs, datasets: [{ label: 'Arus Penghantar (A)', data: l.hourly.map(x => (x.amp > 0 ? x.amp : null)), borderColor: '#7c3aed', tension: 0.42, cubicInterpolationMode: 'monotone', borderWidth: 2.5, spanGaps: true }] },
       options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
     });
     mkChart('mChTap', {
       type: 'line',
-      data: { labels: hrs, datasets: [{ label: 'Tegangan (kV)', data: l.hourly.map(x => x.kv), borderColor: '#00a2b9', tension: 0.2, spanGaps: true }] },
+      data: { labels: hrs, datasets: [{ label: 'Tegangan (kV)', data: l.hourly.map(x => x.kv), borderColor: '#00a2b9', tension: 0.42, cubicInterpolationMode: 'monotone', borderWidth: 2.5, spanGaps: true }] },
       options: { responsive: true, maintainAspectRatio: false }
     });
     el('mTableWrap').innerHTML = `<table class="data-table"><thead><tr><th>Jam</th><th>MW</th><th>Arus (A)</th><th>Tegangan (kV)</th></tr></thead><tbody>` +
@@ -370,7 +390,7 @@
         datasets: trendTop.map((r, i) => ({
           label: `${r.gi.replace(/^GI\s+/,'')} ${r.trafo.replace(/\s*\(.*\)/,'')}`,
           data: [1,2,3,4,5,6,7,8,9,10,11,12].map(m => r.months[m] ?? null),
-          borderColor: cols[i % cols.length], backgroundColor: 'transparent', tension: 0.25, spanGaps: true, pointRadius: 3
+          borderColor: cols[i % cols.length], backgroundColor: 'transparent', tension: 0.42, cubicInterpolationMode: 'monotone', borderWidth: 2.5, spanGaps: true, pointRadius: 3
         }))
       },
       options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, title: { display: true, text: 'MW' } } } }
@@ -664,8 +684,8 @@
       data: {
         labels: hrs,
         datasets: [
-          { label: 'MW', data: t.hourly.map(x => x.mw), borderColor: '#00a2b9', backgroundColor: 'rgba(0,162,185,.12)', fill: true, tension: 0.25, spanGaps: true },
-          { label: 'MVAR', data: t.hourly.map(x => x.mvar), borderColor: '#7c3aed', backgroundColor: 'transparent', tension: 0.25, spanGaps: true }
+          { label: 'MW', data: t.hourly.map(x => (x.mw > 0 ? x.mw : null)), borderColor: '#00a2b9', backgroundColor: 'rgba(0,162,185,.12)', fill: true, tension: 0.42, cubicInterpolationMode: 'monotone', borderWidth: 2.5, spanGaps: true },
+          { label: 'MVAR', data: t.hourly.map(x => x.mvar), borderColor: '#7c3aed', backgroundColor: 'transparent', tension: 0.42, cubicInterpolationMode: 'monotone', borderWidth: 2, spanGaps: true }
         ]
       },
       options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
