@@ -49,6 +49,21 @@ body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background
 .btn-teal { background: var(--teal); color: #fff; }
 .btn-teal:hover { background: #0284c7; }
 
+.folder-menu { position: relative; display: inline-block; }
+.folder-menu summary { list-style: none; user-select: none; }
+.folder-menu summary::-webkit-details-marker { display: none; }
+.folder-dropdown {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 50;
+  min-width: 315px; background: #fff; border: 1px solid var(--border);
+  border-radius: 10px; box-shadow: 0 12px 28px rgba(15,23,42,.22);
+  padding: 6px; display: flex; flex-direction: column; gap: 3px;
+}
+.folder-dropdown a {
+  display: block; padding: 8px 10px; border-radius: 7px; font-size: 12px; font-weight: 600;
+  color: var(--navy); text-decoration: none; white-space: nowrap; transition: .12s;
+}
+.folder-dropdown a:hover { background: #f0fdfa; color: #0f766e; }
+
 /* Filter Bar */
 .filter-bar {
   background: #fff; border-bottom: 1px solid var(--border); padding: 10px 24px;

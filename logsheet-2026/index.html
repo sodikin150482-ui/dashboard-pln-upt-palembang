@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Dashboard Monitoring Logsheet GI 2026 — PLN UPT Palembang</title>
-  <link rel="stylesheet" href="styles.css?v=20261208_1" />
+  <link rel="stylesheet" href="styles.css?v=20261208_2" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 </head>
 <body>
@@ -37,7 +37,15 @@
         <button class="nav-tab" data-view="oltc">Counter &amp; Aktivitas OLTC <span class="tab-badge" id="bOltc">-</span></button>
       </nav>
       <div class="top-actions">
-        <a id="driveLink" href="https://drive.google.com/drive/folders/1BIkk7u8xdbip0pckxFFFCfSOl8OVl9nY" target="_blank" class="btn btn-outline">Folder LOGSHEET 2026 ↗</a>
+        <details class="folder-menu">
+          <summary class="btn btn-outline">Folder &amp; Sumber Logsheet ▾</summary>
+          <div class="folder-dropdown">
+            <a href="https://drive.google.com/drive/folders/1BIkk7u8xdbip0pckxFFFCfSOl8OVl9nY" target="_blank">📁 Folder LOGSHEET 2026 (Sumsel Daratan) ↗</a>
+            <a href="https://drive.google.com/drive/folders/1DddhD90d491N_h8ys135wiQqiYJGv1x8" target="_blank">📁 Folder Logsheet ULTG Belitung 2026 ↗</a>
+            <a href="https://docs.google.com/spreadsheets/d/1jrMUGpLoNGDTYM2Ow4Zwrp3a6K3XfNqZztAV5CKYPEM/edit" target="_blank">📊 GS Bangka: Air Anyir – PKP – Sungailiat ↗</a>
+            <a href="https://docs.google.com/spreadsheets/d/1pLOU1z-mHOD6ZGJBTEId7wzh5hIj5hHUYi5q6GUGBlo/edit" target="_blank">📊 GS Bangka: Koba – Toboali – Kelapa – Mentok ↗</a>
+          </div>
+        </details>
         <a href="https://sodikin150482-ui.github.io/dashboard-pln-upt-palembang/" class="btn btn-outline">Dashboard MTU ↗</a>
         <a href="https://sodikin150482-ui.github.io/dashboard-pln-upt-palembang/minyak-trafo/" class="btn btn-outline">Minyak Trafo ↗</a>
         <button id="btnExportCsv" class="btn btn-teal">Ekspor CSV</button>
