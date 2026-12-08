@@ -122,22 +122,22 @@
     <!-- TAB 2: TREN BEBAN TRAFO -->
     <section id="view-load" class="view">
       <div class="kpi-grid">
-        <div class="kpi-card kpi-teal">
+        <div class="kpi-card kpi-teal" data-load-pick="" title="Klik untuk menampilkan seluruh trafo">
           <div class="kpi-label">Trafo Terekstrak (Logsheet 2026)</div>
           <div class="kpi-val" id="kLoadCnt">-</div>
           <div class="kpi-sub">Kurva beban harian 01.00–24.00</div>
         </div>
-        <div class="kpi-card kpi-red">
+        <div class="kpi-card kpi-red" data-load-pick="top" title="Klik untuk membuka kurva 24 jam trafo beban puncak tertinggi">
           <div class="kpi-label">Beban Puncak Tertinggi</div>
           <div class="kpi-val" id="kLoadMaxMw">-</div>
           <div class="kpi-sub" id="kLoadMaxSub">-</div>
         </div>
-        <div class="kpi-card kpi-orange">
+        <div class="kpi-card kpi-orange" data-load-pick="high" title="Klik untuk memfilter trafo dengan pembebanan ≥ 70%">
           <div class="kpi-label">Pembebanan Tinggi (≥ 70%)</div>
           <div class="kpi-val" id="kLoadHigh">-</div>
           <div class="kpi-sub">Perlu monitoring pembebanan puncak</div>
         </div>
-        <div class="kpi-card kpi-green">
+        <div class="kpi-card kpi-green" data-load-pick="withpct" title="Klik untuk mengurutkan berdasarkan % pembebanan tertinggi">
           <div class="kpi-label">Rata-rata Pembebanan</div>
           <div class="kpi-val" id="kLoadAvgPct">-</div>
           <div class="kpi-sub">Terhadap kapasitas nominal MVA</div>
@@ -155,7 +155,7 @@
         </div>
       </div>
 
-      <div class="card">
+      <div class="card" id="cardLoadTable">
         <div class="card-hdr">
           <h3>Rekap Beban Harian Trafo Tenaga (Ekstraksi Logsheet 2026)</h3>
           <span class="hint">Klik baris mana saja untuk membuka grafik kurva 24 jam (Beban MW, Suhu &amp; Tap)</span>
@@ -182,7 +182,7 @@
           <div class="kpi-val" id="kMpCnt">-</div>
           <div class="kpi-sub">Rekap beban puncak bulanan 2026</div>
         </div>
-        <div class="kpi-card kpi-red" data-mp-pick="">
+        <div class="kpi-card kpi-red" data-mp-pick="top" title="Klik untuk membuka grafik bulanan trafo puncak tertinggi">
           <div class="kpi-label">Beban Puncak Tertinggi 2026</div>
           <div class="kpi-val" id="kMpMax">-</div>
           <div class="kpi-sub" id="kMpMaxSub">-</div>
@@ -234,22 +234,22 @@
     <!-- TAB 3: TREN SUHU -->
     <section id="view-temp" class="view">
       <div class="kpi-grid">
-        <div class="kpi-card kpi-orange">
+        <div class="kpi-card kpi-orange" data-temp-pick="maxoil" title="Klik untuk membuka kurva suhu trafo minyak tertinggi">
           <div class="kpi-label">Suhu Minyak Tertinggi</div>
           <div class="kpi-val" id="kOilMax">-</div>
           <div class="kpi-sub" id="kOilMaxSub">Ambang Waspada ≥70°C • Kritis ≥85°C</div>
         </div>
-        <div class="kpi-card kpi-red">
+        <div class="kpi-card kpi-red" data-temp-pick="maxwind" title="Klik untuk membuka kurva suhu trafo lilitan tertinggi">
           <div class="kpi-label">Suhu Lilitan Tertinggi</div>
           <div class="kpi-val" id="kWindMax">-</div>
           <div class="kpi-sub" id="kWindMaxSub">Ambang Waspada ≥80°C • Kritis ≥95°C</div>
         </div>
-        <div class="kpi-card kpi-yellow">
+        <div class="kpi-card kpi-yellow" data-temp-pick="warn" title="Klik untuk memfilter trafo Waspada / Kritis suhu">
           <div class="kpi-label">Trafo Waspada / Kritis Suhu</div>
           <div class="kpi-val" id="kTempWarn">-</div>
           <div class="kpi-sub">Perlu cek cooling fan / radiator</div>
         </div>
-        <div class="kpi-card kpi-green">
+        <div class="kpi-card kpi-green" data-temp-pick="norm" title="Klik untuk memfilter trafo kondisi termal normal">
           <div class="kpi-label">Trafo Kondisi Termal Normal</div>
           <div class="kpi-val" id="kTempNorm">-</div>
           <div class="kpi-sub">Suhu minyak &amp; lilitan dalam batas aman</div>
@@ -267,7 +267,7 @@
         </div>
       </div>
 
-      <div class="card">
+      <div class="card" id="cardTempTable">
         <div class="card-hdr">
           <h3>Rekap Suhu Minyak &amp; Suhu Lilitan Trafo (Logsheet 2026)</h3>
           <span class="hint">Klik baris trafo untuk melihat kurva suhu minyak &amp; lilitan per jam</span>
@@ -441,6 +441,6 @@
   </div>
 
   <script src="data.js?v=20261208_3"></script>
-  <script src="app.js?v=20261208_2"></script>
+  <script src="app.js?v=20261208_3"></script>
 </body>
 </html>

@@ -6,7 +6,7 @@
   const OLTC = DATA.oltcCounters || [];
   const MONTHLY = DATA.monthlyPeaks || [];
 
-  const state = { view: 'completeness', ultg: '', gi: '', search: '', compFilter: '', sf6Pick: '', oltcPick: '', mpPick: '' };
+  const state = { view: 'completeness', ultg: '', gi: '', search: '', compFilter: '', loadPick: '', tempPick: '', sf6Pick: '', oltcPick: '', mpPick: '' };
   const charts = {};
   const el = id => document.getElementById(id);
 
@@ -164,6 +164,10 @@
     el('kLoadHigh').textContent = highLoad.length;
     el('kLoadAvgPct').textContent = avgPct === '-' ? '-' : avgPct + '%';
 
+    document.querySelectorAll('#view-load .kpi-card[data-load-pick]').forEach(c => {
+      c.classList.toggle('active', c.dataset.loadPick && c.dataset.loadPick === state.loadPick);
+    });
+
     const top12 = withMw.slice(0, 12);
     mkChart('chTopLoad', {
       type: 'bar',
@@ -189,7 +193,11 @@
       options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, title: { display: true, text: 'MW' } } } }
     });
 
-    el('tbLoad').innerHTML = list.map((t, i) => {
+    let loadRows = list;
+    if (state.loadPick === 'high') loadRows = highLoad;
+    else if (state.loadPick === 'withpct') loadRows = withPct.slice().sort((a, b) => (b.loadPct ?? -1) - (a.loadPct ?? -1));
+
+    el('tbLoad').innerHTML = loadRows.map((t, i) => {
       const st = t.loadPct === null ? 'Belum Dinilai' : t.loadPct >= 80 ? 'Tinggi (≥80%)' : t.loadPct >= 65 ? 'Waspada' : 'Normal';
       return `<tr class="clickable" data-tid="${t.id}">
         <td>${i + 1}</td>
@@ -303,6 +311,10 @@
     el('kTempWarn').textContent = warnCnt;
     el('kTempNorm').textContent = normCnt;
 
+    document.querySelectorAll('#view-temp .kpi-card[data-temp-pick]').forEach(c => {
+      c.classList.toggle('active', c.dataset.tempPick && c.dataset.tempPick === state.tempPick);
+    });
+
     const top12 = list.filter(t => t.oilMax !== null || t.windMax !== null).slice(0, 12);
     mkChart('chTopTemp', {
       type: 'bar',
@@ -327,7 +339,11 @@
       options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right' } } }
     });
 
-    el('tbTemp').innerHTML = list.map((t, i) => `<tr class="clickable" data-tid="${t.id}">
+    let tempRows = list;
+    if (state.tempPick === 'warn') tempRows = list.filter(t => t.tempStatus === 'Waspada' || t.tempStatus === 'Kritis');
+    else if (state.tempPick === 'norm') tempRows = list.filter(t => t.tempStatus === 'Normal');
+
+    el('tbTemp').innerHTML = tempRows.map((t, i) => `<tr class="clickable" data-tid="${t.id}">
       <td>${i + 1}</td>
       <td class="left">${esc(t.ultg)}</td>
       <td class="left"><strong>${esc(t.gi)}</strong></td>
@@ -664,14 +680,57 @@
   el('fGi').addEventListener('change', e => { state.gi = e.target.value; renderCurrent(); });
   el('fSearch').addEventListener('input', e => { state.search = e.target.value; renderCurrent(); });
   el('btnReset').addEventListener('click', () => {
-    state.ultg = state.gi = state.search = state.compFilter = state.sf6Pick = state.oltcPick = state.mpPick = '';
+    state.ultg = state.gi = state.search = state.compFilter = state.loadPick = state.tempPick = state.sf6Pick = state.oltcPick = state.mpPick = '';
     el('fUltg').value = el('fGi').value = el('fSearch').value = '';
     updateGi(); renderCurrent();
+  });
+
+  document.querySelectorAll('#view-load .kpi-card[data-load-pick]').forEach(c => {
+    c.addEventListener('click', () => {
+      const f = c.dataset.loadPick;
+      if (f === 'top') {
+        const list = filterList(TRAFOS, t => `${t.ultg} ${t.gi} ${t.trafo} ${t.dateStr}`)
+          .filter(t => t.mwMax !== null && t.mwMax > 0).sort((a, b) => b.mwMax - a.mwMax);
+        if (list[0]) openModal(list[0]);
+        return;
+      }
+      state.loadPick = (f && state.loadPick === f) ? '' : f;
+      renderLoad();
+      const tbl = el('cardLoadTable');
+      if (tbl) tbl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
+
+  document.querySelectorAll('#view-temp .kpi-card[data-temp-pick]').forEach(c => {
+    c.addEventListener('click', () => {
+      const f = c.dataset.tempPick;
+      const list = filterList(TRAFOS, t => `${t.ultg} ${t.gi} ${t.trafo} ${t.tempStatus}`);
+      if (f === 'maxoil') {
+        const top = list.filter(t => t.oilMax !== null).sort((a, b) => b.oilMax - a.oilMax)[0];
+        if (top) openModal(top);
+        return;
+      }
+      if (f === 'maxwind') {
+        const top = list.filter(t => t.windMax !== null).sort((a, b) => b.windMax - a.windMax)[0];
+        if (top) openModal(top);
+        return;
+      }
+      state.tempPick = (f && state.tempPick === f) ? '' : f;
+      renderTemp();
+      const tbl = el('cardTempTable');
+      if (tbl) tbl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
   });
 
   document.querySelectorAll('#view-monthly .kpi-card[data-mp-pick]').forEach(c => {
     c.addEventListener('click', () => {
       const f = c.dataset.mpPick;
+      if (f === 'top') {
+        const top = filterList(MONTHLY, r => `${r.ultg} ${r.gi} ${r.trafo} ${r.source || ''}`)
+          .filter(r => r.yearMax !== null && r.yearMax > 0).sort((a, b) => b.yearMax - a.yearMax)[0];
+        if (top) openMonthlyModal(top);
+        return;
+      }
       state.mpPick = (f && state.mpPick === f) ? '' : f;
       renderMonthly();
     });
