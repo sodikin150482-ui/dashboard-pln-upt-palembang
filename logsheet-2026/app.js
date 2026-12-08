@@ -17,7 +17,7 @@
   el('bTrafo').textContent = TRAFOS.length;
   if (el('bLines')) el('bLines').textContent = LINES.length;
   if (el('bMonthly')) el('bMonthly').textContent = MONTHLY.length;
-  el('bSf6').textContent = SF6.length;
+  el('bSf6').textContent = PMT_CNT.length;
   el('bOltc').textContent = OLTC.length;
 
   function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
@@ -502,89 +502,37 @@
     bindTrafoClicks('tbTemp');
   }
 
-  // ==================== TAB 4: SF6 PMT ====================
+  // ==================== TAB 4: MONITORING COUNTER PMT (FOKUS COUNTER) ====================
   function renderSf6() {
-    const ahiRank = a => a === '5 - Critical' ? 0 : a === '4 - Poor' ? 1 : a === '3 - Fair' ? 2 : a === '2 - Good' ? 3 : a === '1 - Very Good' ? 4 : 5;
-    const base = filterList(SF6, p => `${p.ultg} ${p.gi} ${p.bay} ${p.ahi} ${p.prio} ${p.trig}`);
-    const tested = base.filter(p => p.purity !== null || p.dewPoint !== null || p.so2 !== null);
-    const bad = base.filter(p => p.ahi === '5 - Critical' || p.ahi === '4 - Poor');
-    const good = base.filter(p => p.ahi === '1 - Very Good' || p.ahi === '2 - Good');
+    const base = filterList(PMT_CNT, p => `${p.ultg} ${p.gi} ${p.bay} ${p.ket}`);
+    const oktSum = base.reduce((s, p) => s + (p.okt2026 || 0), 0);
+    const oktAct = base.filter(p => (p.okt2026 || 0) > 0).length;
+    const sum26  = base.reduce((s, p) => s + (p.kerja2026 || 0), 0);
+    const topP   = base[0];
 
-    el('kSf6Total').textContent = base.length;
-    el('kSf6Tested').textContent = tested.length;
-    el('kSf6Bad').textContent = bad.length;
-    el('kSf6Good').textContent = good.length;
+    el('kPmtCntTotal').textContent = fmt(base.length, 0);
+    el('kPmtOktSum').textContent   = fmt(oktSum, 0) + 'x';
+    el('kPmtOktSub').textContent   = `${oktAct} bay aktif di Okt 2026`;
+    el('kPmt26Sum').textContent    = fmt(sum26, 0) + 'x';
+    el('kPmtMaxKum').textContent   = topP ? fmt(topP.kumulatif, 0) + 'x' : '-';
+    el('kPmtMaxSub').textContent   = topP ? `${topP.gi} • ${topP.bay.slice(0, 24)}` : '-';
 
     document.querySelectorAll('#view-sf6 .kpi-card[data-sf6-pick]').forEach(c => {
       c.classList.toggle('active', c.dataset.sf6Pick && c.dataset.sf6Pick === state.sf6Pick);
     });
 
-    const ultgs = [...new Set(base.map(p => p.ultg).filter(Boolean))].sort();
-    mkChart('chSf6Ultg', {
-      type: 'bar',
-      data: {
-        labels: ultgs.map(u => u.replace(/^ULTG\s+/, '')),
-        datasets: [
-          { label: 'Critical / Poor', data: ultgs.map(u => base.filter(p => p.ultg === u && (p.ahi === '5 - Critical' || p.ahi === '4 - Poor')).length), backgroundColor: '#dc2626' },
-          { label: 'Fair', data: ultgs.map(u => base.filter(p => p.ultg === u && p.ahi === '3 - Fair').length), backgroundColor: '#facc15' },
-          { label: 'Good / Very Good', data: ultgs.map(u => base.filter(p => p.ultg === u && (p.ahi === '2 - Good' || p.ahi === '1 - Very Good')).length), backgroundColor: '#16a34a' }
-        ]
-      },
-      options: { responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } } }
-    });
-
-    const purBins = { '≥ 99% (Prima)': 0, '97–98.9% (Baik)': 0, '< 97% (Anomali)': 0, 'Belum Uji Purity': 0 };
-    base.forEach(p => {
-      if (p.purity === null) purBins['Belum Uji Purity']++;
-      else if (p.purity >= 99) purBins['≥ 99% (Prima)']++;
-      else if (p.purity >= 97) purBins['97–98.9% (Baik)']++;
-      else purBins['< 97% (Anomali)']++;
-    });
-    mkChart('chSf6Purity', {
-      type: 'doughnut',
-      data: { labels: Object.keys(purBins), datasets: [{ data: Object.values(purBins), backgroundColor: ['#10b981', '#84cc16', '#dc2626', '#cbd5e1'] }] },
-      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right' } } }
-    });
-
-    let rows = state.sf6Pick === 'tested' ? tested : state.sf6Pick === 'bad' ? bad : state.sf6Pick === 'good' ? good : base;
-    rows = rows.slice().sort((a, b) => (ahiRank(a.ahi) - ahiRank(b.ahi)) || String(a.gi).localeCompare(String(b.gi)));
-    const sf6Slice = rows.slice(0, 300);
-    el('tbSf6').innerHTML = sf6Slice.map((p, i) => `<tr class="clickable" data-sf6-idx="${i}" title="Klik untuk melihat detail hasil uji PMT & gas SF6">
-      <td>${i + 1}</td>
-      <td class="left">${esc(p.ultg)}</td>
-      <td class="left"><strong>${esc(p.gi)}</strong></td>
-      <td class="left">${esc(p.bay)}</td>
-      <td>${esc(p.ph || '-')}</td>
-      <td>${esc(p.teg || '-')}</td>
-      <td>${esc(p.tgl || '-')}</td>
-      <td><strong>${p.purity !== null ? fmt(p.purity, 2) + '%' : '-'}</strong></td>
-      <td>${p.dewPoint !== null ? fmt(p.dewPoint, 1) + ' °C' : '-'}</td>
-      <td>${p.so2 !== null ? fmt(p.so2, 1) : '-'}</td>
-      <td>${pill(p.ahi)}</td>
-      <td>${pill(p.prio)}</td>
-      <td class="left" style="white-space:normal;min-width:200px">${esc(p.trig)}</td>
-    </tr>`).join('');
-    el('tbSf6').querySelectorAll('tr[data-sf6-idx]').forEach(tr => {
-      tr.addEventListener('click', () => {
-        const p = sf6Slice[Number(tr.dataset.sf6Idx)];
-        if (p) openSf6Modal(p);
-      });
-    });
-
-    // Render Counter Kerja PMT (LU21 - Okt 2026)
-    const pCntBase = filterList(PMT_CNT, p => `${p.ultg} ${p.gi} ${p.bay} ${p.ket}`);
-    const top15P = pCntBase.slice(0, 15);
+    const top15P = base.slice(0, 15);
     mkChart('chPmtTopCnt', {
       type: 'bar',
       data: {
         labels: top15P.map(p => `${p.gi.replace(/^GI[ST]?(ET)?\s+/,'')} • ${p.bay.slice(0,22)}`),
-        datasets: [{ label: 'Komulatif Kerja PMT', data: top15P.map(p => p.kumulatif), backgroundColor: top15P.map(p => p.kumulatif >= 2000 ? '#dc2626' : p.kumulatif >= 1000 ? '#ea580c' : '#00a2b9') }]
+        datasets: [{ label: 'Counter Kumulatif', data: top15P.map(p => p.kumulatif), backgroundColor: top15P.map(p => p.kumulatif >= 2000 ? '#dc2626' : p.kumulatif >= 1000 ? '#ea580c' : '#00a2b9') }]
       },
       options: { responsive: true, maintainAspectRatio: false, indexAxis: 'y', scales: { x: { beginAtZero: true } }, plugins: { legend: { display: false } } }
     });
 
     const mLabelsP = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt'];
-    const mSumsP = mLabelsP.map((_, idx) => pCntBase.reduce((s, p) => s + ((p.months && p.months[idx]) || 0), 0));
+    const mSumsP = mLabelsP.map((_, idx) => base.reduce((s, p) => s + ((p.months && p.months[idx]) || 0), 0));
     mkChart('chPmtMonth', {
       type: 'bar',
       data: {
@@ -594,15 +542,20 @@
       options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } }, plugins: { legend: { display: false } } }
     });
 
+    let rows = base;
+    if (state.sf6Pick === 'okt') rows = base.filter(p => (p.okt2026 || 0) > 0);
+    else if (state.sf6Pick === 'active26') rows = base.filter(p => (p.kerja2026 || 0) > 0);
+
     const tbPc = el('tbPmtCounter');
     if (tbPc) {
-      tbPc.innerHTML = pCntBase.map((p, i) => `<tr class="clickable" data-pcid="${p.id}" title="Klik untuk grafik kerja bulanan PMT">
+      tbPc.innerHTML = rows.map((p, i) => `<tr class="clickable" data-pcid="${p.id}" title="Klik untuk grafik kerja bulanan PMT">
         <td>${i + 1}</td>
         <td class="left">${esc(p.ultg)}</td>
         <td class="left"><strong>${esc(p.gi)}</strong></td>
         <td class="left"><strong>${esc(p.bay)}</strong></td>
         <td>${fmt(p.prev2025, 0)}</td>
         ${(p.months || []).map(v => `<td style="${v > 0 ? 'font-weight:700;color:#0f2744' : 'color:#cbd5e1'}">${v || '-'}</td>`).join('')}
+        <td><span class="pill ${p.okt2026 > 0 ? 'p-poor' : 'p-na'}">${fmt(p.okt2026, 0)}x</span></td>
         <td><span class="pill ${p.kerja2026 >= 50 ? 'p-poor' : p.kerja2026 > 0 ? 'p-blue' : 'p-na'}">+${fmt(p.kerja2026, 0)}</span></td>
         <td><strong style="color:${p.kumulatif >= 2000 ? '#b91c1c' : '#0f2744'}">${fmt(p.kumulatif, 0)}</strong></td>
         <td class="left">${esc(p.ket)}</td>
@@ -639,46 +592,81 @@
     el('mTableWrap').innerHTML = `<table class="data-table"><thead><tr><th>Akhir 2025</th>${mNames.map(m => `<th>${m}</th>`).join('')}<th>Total 2026</th><th>Komulatif</th></tr></thead><tbody><tr><td>${fmt(p.prev2025,0)}</td>${(p.months||[]).map(v => `<td>${v}</td>`).join('')}<td><strong>+${fmt(p.kerja2026,0)}</strong></td><td><strong>${fmt(p.kumulatif,0)}</strong></td></tr></tbody></table>`;
   }
 
-  // ==================== TAB 5: OLTC COUNTER ====================
+  // ==================== TAB 5: MONITORING COUNTER OLTC (FOKUS COUNTER) ====================
   function renderOltc() {
-    const oRank = p => /^P0/i.test(p) ? 0 : /^P1/i.test(p) ? 1 : /^P2/i.test(p) ? 2 : /^P3/i.test(p) ? 3 : /^P4/i.test(p) ? 4 : 5;
-    const baseO = filterList(OLTC, o => `${o.ultg} ${o.gi} ${o.bay} ${o.merk} ${o.prio} ${o.rec}`);
+    const baseO = filterList(OLTC, o => `${o.ultg} ${o.gi} ${o.bay} ${o.merk}`);
     const baseT = filterList(TRAFOS, t => `${t.ultg} ${t.gi} ${t.trafo}`);
 
-    const p0Cnt = baseO.filter(o => /^P0/i.test(o.prio)).length;
-    const p1Cnt = baseO.filter(o => /^P1/i.test(o.prio)).length;
-    const topCnt = [...baseO].filter(o => o.counter !== null).sort((a, b) => b.counter - a.counter)[0];
+    // Match each OLTC unit with latest Logsheet tap activity & stand counter
+    const enrichedO = baseO.map(o => {
+      const mT = baseT.find(t =>
+        normGiMatch(t.gi, o.gi) &&
+        String(t.trafo || '').replace(/[^0-9]/g, '').includes(String(o.bay || '').replace(/[^0-9]/g, '').slice(-1))
+      );
+      const kum = Math.max(o.counter || 0, mT?.oltcStandAkhir || 0) || null;
+      return {
+        ...o,
+        standTerakhir: mT?.oltcStandAkhir ?? o.counter ?? null,
+        tapHarian: mT ? mT.tapChanges : null,
+        kumulatif: kum
+      };
+    }).sort((a, b) => (b.kumulatif ?? -1) - (a.kumulatif ?? -1));
+
+    const highCnt = enrichedO.filter(o => (o.kumulatif || 0) >= 20000);
+    const topCnt  = enrichedO.find(o => o.kumulatif !== null);
     const totTapOps = baseT.reduce((s, t) => s + (t.tapChanges || 0), 0);
 
-    el('kOltcP0').textContent = p0Cnt;
-    el('kOltcP1').textContent = p1Cnt;
-    el('kOltcMax').textContent = topCnt ? fmt(topCnt.counter, 0) : '-';
+    el('kOltcTotal').textContent = fmt(enrichedO.length, 0);
+    el('kOltcMax').textContent   = topCnt ? fmt(topCnt.kumulatif, 0) : '-';
     el('kOltcMaxSub').textContent = topCnt ? `${topCnt.gi} • ${topCnt.bay}` : '-';
-    el('kTapOps').textContent = fmt(totTapOps, 0);
+    el('kOltcHigh').textContent  = fmt(highCnt.length, 0);
+    el('kTapOps').textContent    = fmt(totTapOps, 0) + 'x';
 
     document.querySelectorAll('#view-oltc .kpi-card[data-oltc-pick]').forEach(c => {
       c.classList.toggle('active', c.dataset.oltcPick && c.dataset.oltcPick === state.oltcPick);
     });
 
-    const top12 = [...baseO].filter(o => o.counter !== null && o.counter > 0).sort((a, b) => b.counter - a.counter).slice(0, 12);
+    const top15 = enrichedO.filter(o => (o.kumulatif || 0) > 0).slice(0, 15);
     mkChart('chOltcTopCnt', {
       type: 'bar',
       data: {
-        labels: top12.map(o => `${o.gi} ${o.bay}`),
-        datasets: [{ label: 'Counter Kumulatif', data: top12.map(o => o.counter), backgroundColor: top12.map(o => /^P0/i.test(o.prio) ? '#dc2626' : /^P1/i.test(o.prio) ? '#ea580c' : '#7c3aed') }]
+        labels: top15.map(o => `${o.gi.replace(/^GI[ST]?(ET)?\s+/,'')} • ${o.bay}`),
+        datasets: [{ label: 'Counter Kumulatif OLTC', data: top15.map(o => o.kumulatif), backgroundColor: top15.map(o => o.kumulatif >= 30000 ? '#dc2626' : o.kumulatif >= 20000 ? '#ea580c' : '#7c3aed') }]
       },
       options: { responsive: true, maintainAspectRatio: false, indexAxis: 'y', scales: { x: { beginAtZero: true } }, plugins: { legend: { display: false } } }
     });
 
-    const pMap = {};
-    baseO.forEach(o => { const k = o.prio || 'Non-OLTC'; pMap[k] = (pMap[k] || 0) + 1; });
-    mkChart('chOltcPrio', {
-      type: 'doughnut',
+    const tapTop12 = baseT.filter(t => (t.tapChanges || 0) > 0).sort((a, b) => b.tapChanges - a.tapChanges).slice(0, 12);
+    mkChart('chOltcTapTop', {
+      type: 'bar',
       data: {
-        labels: Object.keys(pMap),
-        datasets: [{ data: Object.values(pMap), backgroundColor: Object.keys(pMap).map(k => /^P0/i.test(k)?'#dc2626':/^P1/i.test(k)?'#ea580c':/^P2/i.test(k)?'#facc15':/^P4/i.test(k)?'#16a34a':'#94a3b8') }]
+        labels: tapTop12.map(t => `${t.gi.replace(/^GI[ST]?(ET)?\s+/,'')} • ${t.trafo.replace(/TRANSFORMATOR\s*/i,'TD ').slice(0,18)}`),
+        datasets: [{ label: 'Perpindahan Tap / Hari', data: tapTop12.map(t => t.tapChanges), backgroundColor: '#00a2b9', borderRadius: 5 }]
       },
-      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right' } } }
+      options: { responsive: true, maintainAspectRatio: false, indexAxis: 'y', scales: { x: { beginAtZero: true } }, plugins: { legend: { display: false } } }
+    });
+
+    const oRows = state.oltcPick === 'high' ? highCnt : enrichedO;
+    el('tbOltcMaster').innerHTML = oRows.map((o, i) => {
+      const cat = !o.kumulatif ? 'Belum Tercatat' : o.kumulatif >= 30000 ? 'Sangat Tinggi (≥30rb)' : o.kumulatif >= 20000 ? 'Tinggi (≥20rb)' : 'Normal';
+      return `<tr class="clickable" data-oltc-idx="${i}" title="Klik untuk melihat detail Counter OLTC">
+        <td>${i + 1}</td>
+        <td class="left">${esc(o.ultg)}</td>
+        <td class="left"><strong>${esc(o.gi)}</strong></td>
+        <td class="left"><strong>${esc(o.bay)}</strong></td>
+        <td>${fmt(o.mva, 0)}</td>
+        <td class="left">${esc(o.merk)}</td>
+        <td><strong>${o.standTerakhir !== null ? fmt(o.standTerakhir, 0) : '-'}</strong></td>
+        <td>${o.tapHarian !== null ? `<span class="pill p-blue">${o.tapHarian}x / hari</span>` : '-'}</td>
+        <td><strong style="color:${(o.kumulatif||0) >= 30000 ? '#b91c1c' : '#0f2744'}">${o.kumulatif !== null ? fmt(o.kumulatif, 0) : '-'}</strong></td>
+        <td>${pill(cat)}</td>
+      </tr>`;
+    }).join('');
+    el('tbOltcMaster').querySelectorAll('tr[data-oltc-idx]').forEach(tr => {
+      tr.addEventListener('click', () => {
+        const o = oRows[Number(tr.dataset.oltcIdx)];
+        if (o) openOltcModal(o);
+      });
     });
 
     const tapSorted = baseT.slice().sort((a, b) => (b.tapChanges || 0) - (a.tapChanges || 0));
@@ -692,33 +680,9 @@
       <td>${t.tapMax ?? '-'}</td>
       <td><strong>${t.tapLatest ?? '-'}</strong></td>
       <td><span class="pill ${t.tapChanges >= 6 ? 'p-poor' : t.tapChanges > 0 ? 'p-blue' : 'p-na'}">${t.tapChanges}x / hari</span></td>
-      <td>${t.oltcStandAkhir !== null ? fmt(t.oltcStandAkhir, 0) : '-'}</td>
+      <td><strong>${t.oltcStandAkhir !== null ? fmt(t.oltcStandAkhir, 0) : '-'}</strong></td>
     </tr>`).join('');
     bindTrafoClicks('tbTapDaily');
-
-    let oRows = state.oltcPick ? baseO.filter(o => new RegExp('^' + state.oltcPick, 'i').test(o.prio)) : baseO;
-    oRows = oRows.slice().sort((a, b) => (oRank(a.prio) - oRank(b.prio)) || ((a.bdvLatest ?? 999) - (b.bdvLatest ?? 999)));
-    el('tbOltcMaster').innerHTML = oRows.map((o, i) => `<tr class="clickable" data-oltc-idx="${i}" title="Klik untuk melihat detail Counter & Tren BDV OLTC">
-      <td>${i + 1}</td>
-      <td class="left">${esc(o.ultg)}</td>
-      <td class="left"><strong>${esc(o.gi)}</strong></td>
-      <td class="left">${esc(o.bay)}</td>
-      <td>${fmt(o.mva, 0)}</td>
-      <td class="left">${esc(o.merk)}</td>
-      <td><strong>${fmt(o.counter, 0)}</strong></td>
-      <td>${fmt(o.bdv24, 1)}</td>
-      <td>${fmt(o.bdv25, 1)}</td>
-      <td><strong>${fmt(o.bdv26, 1)}</strong></td>
-      <td>${fmt(o.bdvUlang, 1)}</td>
-      <td>${pill(o.prio)}</td>
-      <td class="left" style="white-space:normal;min-width:200px">${esc(o.rec)}</td>
-    </tr>`).join('');
-    el('tbOltcMaster').querySelectorAll('tr[data-oltc-idx]').forEach(tr => {
-      tr.addEventListener('click', () => {
-        const o = oRows[Number(tr.dataset.oltcIdx)];
-        if (o) openOltcModal(o);
-      });
-    });
   }
 
   // ==================== MODAL 24 JAM ====================
@@ -811,33 +775,22 @@
 
   function openOltcModal(o) {
     el('trafoModal').classList.remove('hidden');
-    document.querySelector('#trafoModal .modal-charts').style.display = 'grid';
-    el('mTitle').textContent = `${o.gi} — ${o.bay} (OLTC)`;
+    document.querySelector('#trafoModal .modal-charts').style.display = 'none';
+    el('mTitle').textContent = `${o.gi} — ${o.bay} (Counter OLTC)`;
     el('mSub').textContent = `${o.ultg} • ${o.mva ? o.mva + ' MVA • ' : ''}Merk/Tipe OLTC: ${o.merk}`;
     el('mBadges').innerHTML = [
-      pill(o.prio),
-      `<span class="pill p-blue">Counter Kumulatif: ${fmt(o.counter, 0)}</span>`,
-      `<span class="pill p-na">BDV Terbaru: ${fmt(o.bdvLatest, 1)} kV</span>`,
-      `<a href="https://sodikin150482-ui.github.io/dashboard-pln-upt-palembang/minyak-trafo/" target="_blank" class="pill p-blue" style="text-decoration:none">Buka di Dashboard Minyak Trafo ↗</a>`
-    ].join(' ');
-    mkChart('mChLoad', {
-      type: 'bar',
-      data: {
-        labels: ['2024', '2025', '2026 (T1)', 'Uji Ulang'],
-        datasets: [{ label: 'BDV Minyak OLTC (kV)', data: [o.bdv24, o.bdv25, o.bdv26, o.bdvUlang], backgroundColor: ['#94a3b8','#3b82f6','#00a2b9','#16a34a'] }]
-      },
-      options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
-    });
-    if (charts['mChTemp']) charts['mChTemp'].destroy();
-    if (charts['mChTap']) charts['mChTap'].destroy();
+      `<span class="pill p-crit">Counter Kumulatif: ${fmt(o.kumulatif ?? o.counter, 0)}</span>`,
+      `<span class="pill p-blue">Stand Terakhir: ${fmt(o.standTerakhir ?? o.counter, 0)}</span>`,
+      o.tapHarian !== null && o.tapHarian !== undefined ? `<span class="pill p-good">Aktivitas Tap: ${o.tapHarian}x / hari</span>` : ''
+    ].filter(Boolean).join(' ');
     el('mTableWrap').innerHTML = `
       <table class="data-table">
-        <thead><tr><th>Parameter OLTC</th><th>Nilai</th><th>Keterangan</th></tr></thead>
+        <thead><tr><th>Parameter Counter OLTC</th><th>Nilai</th></tr></thead>
         <tbody>
-          <tr><td class="left"><strong>Counter Kumulatif OLTC</strong></td><td><strong>${fmt(o.counter, 0)}</strong></td><td class="left">Jumlah operasi tap changer kumulatif</td></tr>
-          <tr><td class="left"><strong>BDV 2024 / 2025 / 2026 / Uji Ulang</strong></td><td>${fmt(o.bdv24,1)} / ${fmt(o.bdv25,1)} / <strong>${fmt(o.bdv26,1)}</strong> / <strong>${fmt(o.bdvUlang,1)} kV</strong></td><td class="left">Batas P0 &lt; 25 kV • P1 25–30 kV</td></tr>
-          <tr><td class="left"><strong>Kadar Air OLTC 2026</strong></td><td><strong>${o.air26 !== null ? fmt(o.air26, 1) + ' ppm' : '-'}</strong></td><td class="left">Batas P1 &gt; 40 ppm</td></tr>
-          <tr><td class="left"><strong>Prioritas &amp; Rekomendasi</strong></td><td>${pill(o.prio)}</td><td class="left" style="white-space:normal"><strong>${esc(o.rec)}</strong></td></tr>
+          <tr><td class="left"><strong>Counter Terakhir (Logsheet / Master)</strong></td><td><strong>${fmt(o.standTerakhir ?? o.counter, 0)}</strong></td></tr>
+          <tr><td class="left"><strong>Counter Kumulatif OLTC</strong></td><td><strong>${fmt(o.kumulatif ?? o.counter, 0)}</strong></td></tr>
+          <tr><td class="left"><strong>Aktivitas Perpindahan Tap Harian</strong></td><td>${o.tapHarian !== null && o.tapHarian !== undefined ? o.tapHarian + 'x / hari' : '-'}</td></tr>
+          <tr><td class="left"><strong>Merk / Tipe OLTC</strong></td><td class="left">${esc(o.merk || '-')}</td></tr>
         </tbody>
       </table>`;
   }
@@ -980,15 +933,34 @@
   document.querySelectorAll('#view-sf6 .kpi-card[data-sf6-pick]').forEach(c => {
     c.addEventListener('click', () => {
       const f = c.dataset.sf6Pick;
+      if (f === 'top') {
+        const base = filterList(PMT_CNT, p => `${p.ultg} ${p.gi} ${p.bay} ${p.ket}`);
+        if (base[0]) openPmtCounterModal(base[0]);
+        return;
+      }
       state.sf6Pick = (f && state.sf6Pick === f) ? '' : f;
       renderSf6();
+      const tbl = el('cardPmtTable');
+      if (tbl) tbl.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
   });
   document.querySelectorAll('#view-oltc .kpi-card[data-oltc-pick]').forEach(c => {
     c.addEventListener('click', () => {
       const f = c.dataset.oltcPick;
+      if (f === 'top') {
+        const base = filterList(OLTC, o => `${o.ultg} ${o.gi} ${o.bay} ${o.merk}`).sort((a, b) => (b.counter ?? -1) - (a.counter ?? -1));
+        if (base[0]) openOltcModal(base[0]);
+        return;
+      }
+      if (f === 'tap') {
+        const tbl = el('cardTapDaily');
+        if (tbl) tbl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
       state.oltcPick = (f && state.oltcPick === f) ? '' : f;
       renderOltc();
+      const tbl = el('cardOltcMaster');
+      if (tbl) tbl.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
   });
 
@@ -1016,12 +988,12 @@
       TRAFOS.forEach(t => lines.push([t.ultg,t.gi,t.trafo,t.mva??'',t.dateStr,t.mwMin??'',t.mwAvg??'',t.mwMax??'',t.peakHour,t.loadPct??'',t.oilMax??'',t.windMax??'',t.tempStatus,t.tapChanges].map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')));
       fn = 'tren_beban_suhu_logsheet_2026.csv';
     } else if (state.view === 'sf6') {
-      lines = ['ULTG,GI,BAY,FASA,TEG_KV,TGL_UJI,PURITY_PCT,DEW_POINT_C,SO2_PPM,AHI,PRIORITAS'];
-      SF6.forEach(p => lines.push([p.ultg,p.gi,p.bay,p.ph,p.teg,p.tgl,p.purity??'',p.dewPoint??'',p.so2??'',p.ahi,p.prio].map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')));
-      fn = 'monitoring_sf6_pmt_upt_palembang.csv';
+      lines = ['ULTG,GI,BAY_PMT,AKHIR_2025,JAN,FEB,MAR,APR,MEI,JUN,JUL,AGU,SEP,OKT,COUNTER_TERAKHIR_OKT,TOTAL_2026,COUNTER_KUMULATIF,KETERANGAN'];
+      PMT_CNT.forEach(p => lines.push([p.ultg,p.gi,p.bay,p.prev2025,...(p.months||[]),p.okt2026,p.kerja2026,p.kumulatif,p.ket].map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')));
+      fn = 'counter_kerja_pmt_2026_upt_palembang.csv';
     } else {
-      lines = ['ULTG,GI,BAY,MVA,MERK_OLTC,COUNTER,BDV24,BDV25,BDV26,BDV_ULANG,PRIORITAS,REKOMENDASI'];
-      OLTC.forEach(o => lines.push([o.ultg,o.gi,o.bay,o.mva??'',o.merk,o.counter??'',o.bdv24??'',o.bdv25??'',o.bdv26??'',o.bdvUlang??'',o.prio,o.rec].map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')));
+      lines = ['ULTG,GI,BAY,MVA,MERK_OLTC,COUNTER_KUMULATIF'];
+      OLTC.forEach(o => lines.push([o.ultg,o.gi,o.bay,o.mva??'',o.merk,o.counter??''].map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')));
       fn = 'counter_oltc_upt_palembang.csv';
     }
     const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });

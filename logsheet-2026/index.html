@@ -16,7 +16,7 @@
       <div class="topbar-title-center">
         <div class="unit-kicker">PT PLN (PERSERO) UIP3B SUMATERA &bull; UPT PALEMBANG</div>
         <h1>Dashboard Monitoring Penyaluran UPT Palembang 2026</h1>
-        <p class="subtitle">Pekerjaan Penyaluran (PO/MO/FO &amp; Audit Deviasi) &bull; Kelengkapan Logsheet 32 GI &bull; Tren Beban &amp; Suhu &bull; SF6 PMT &bull; Counter OLTC &bull; <span id="genTime">-</span></p>
+        <p class="subtitle">Pekerjaan Penyaluran (PO/MO/FO &amp; Audit Deviasi) &bull; Kelengkapan Logsheet 32 GI &bull; Tren Beban &amp; Suhu &bull; Counter PMT &amp; OLTC &bull; <span id="genTime">-</span></p>
       </div>
       <div class="brand-pln">
         <div class="pln-text">
@@ -36,8 +36,8 @@
         <button class="nav-tab" data-view="lines">Beban Penghantar <span class="tab-badge" id="bLines">-</span></button>
         <button class="nav-tab" data-view="monthly">Beban Puncak Bulanan <span class="tab-badge" id="bMonthly">-</span></button>
         <button class="nav-tab" data-view="temp">Tren Suhu (°C)</button>
-        <button class="nav-tab" data-view="sf6">Monitoring PMT (SF6 &amp; Counter) <span class="tab-badge" id="bSf6">-</span></button>
-        <button class="nav-tab" data-view="oltc">Counter &amp; Aktivitas OLTC <span class="tab-badge" id="bOltc">-</span></button>
+        <button class="nav-tab" data-view="sf6">Monitoring Counter PMT <span class="tab-badge" id="bSf6">-</span></button>
+        <button class="nav-tab" data-view="oltc">Monitoring Counter OLTC <span class="tab-badge" id="bOltc">-</span></button>
       </nav>
       <div class="top-actions">
         <details class="folder-menu">
@@ -515,48 +515,34 @@
       </div>
     </section>
 
-    <!-- TAB 4: MONITORING SF6 PMT -->
+    <!-- TAB 4: MONITORING COUNTER PMT -->
     <section id="view-sf6" class="view">
-      <div class="info-banner">
-        <strong>Sumber Terintegrasi Monitoring PMT:</strong> (1) <strong>Counter Kerja PMT (LU21 — 325 Bay lintas 32 GI)</strong> dari <a href="https://docs.google.com/spreadsheets/d/1DPREH8qpNniJY984nlWRZ4vwMBGCtTjm77Z_Ky0iC5k/edit" target="_blank">Laporan Pengusahaan UPT PLM Oktober 2026</a>, dan (2) <strong>Kualitas Gas SF6 (Purity %, Dew Point °C, SO2 ppm)</strong> dari database hasil pengujian PMT UPT Palembang.
-      </div>
       <div class="kpi-grid">
-        <div class="kpi-card kpi-teal" data-sf6-pick="">
+        <div class="kpi-card kpi-teal" data-sf6-pick="" title="Klik untuk tampilkan seluruh bay PMT">
           <div class="kpi-label">Total Bay PMT Terpantau</div>
-          <div class="kpi-val" id="kSf6Total">-</div>
-          <div class="kpi-sub">Seluruh GI UPT Palembang</div>
+          <div class="kpi-val" id="kPmtCntTotal">-</div>
+          <div class="kpi-sub">32 Gardu Induk (LU21 Okt 2026)</div>
         </div>
-        <div class="kpi-card kpi-blue" data-sf6-pick="tested">
-          <div class="kpi-label">Sudah Uji Kualitas SF6</div>
-          <div class="kpi-val" id="kSf6Tested">-</div>
-          <div class="kpi-sub">Data Purity / Dew Point / SO2</div>
+        <div class="kpi-card kpi-blue" data-sf6-pick="okt" title="Klik untuk filter PMT yang bekerja di bulan terakhir (Okt 2026)">
+          <div class="kpi-label">Counter Bulan Terakhir (Okt 2026)</div>
+          <div class="kpi-val" id="kPmtOktSum">-</div>
+          <div class="kpi-sub" id="kPmtOktSub">Total kali kerja bulan laporan</div>
         </div>
-        <div class="kpi-card kpi-red" data-sf6-pick="bad">
-          <div class="kpi-label">PMT Critical / Poor</div>
-          <div class="kpi-val" id="kSf6Bad">-</div>
-          <div class="kpi-sub">Prioritas P0 / P1</div>
+        <div class="kpi-card kpi-orange" data-sf6-pick="active26" title="Klik untuk filter PMT yang bekerja sepanjang 2026">
+          <div class="kpi-label">Total Kerja PMT 2026 (Jan–Okt)</div>
+          <div class="kpi-val" id="kPmt26Sum">-</div>
+          <div class="kpi-sub">Akumulasi kerja tahun berjalan</div>
         </div>
-        <div class="kpi-card kpi-green" data-sf6-pick="good">
-          <div class="kpi-label">PMT Good / Very Good</div>
-          <div class="kpi-val" id="kSf6Good">-</div>
-          <div class="kpi-sub">Kondisi operasi normal</div>
-        </div>
-      </div>
-
-      <div class="chart-grid-2">
-        <div class="card">
-          <div class="card-hdr"><h3>Distribusi Kondisi PMT per ULTG</h3></div>
-          <div class="chart-box"><canvas id="chSf6Ultg"></canvas></div>
-        </div>
-        <div class="card">
-          <div class="card-hdr"><h3>Distribusi Kemurnian Gas SF6 (Purity %)</h3></div>
-          <div class="chart-box"><canvas id="chSf6Purity"></canvas></div>
+        <div class="kpi-card kpi-red" data-sf6-pick="top" title="Klik untuk buka grafik PMT counter tertinggi">
+          <div class="kpi-label">Counter Kumulatif Tertinggi</div>
+          <div class="kpi-val" id="kPmtMaxKum">-</div>
+          <div class="kpi-sub" id="kPmtMaxSub">-</div>
         </div>
       </div>
 
       <div class="chart-grid-2">
         <div class="card">
-          <div class="card-hdr"><h3>Top 15 PMT Counter Kumulatif Tertinggi (LU21 — Okt 2026)</h3></div>
+          <div class="card-hdr"><h3>Top 15 PMT Counter Kumulatif Tertinggi (s/d Okt 2026)</h3></div>
           <div class="chart-box"><canvas id="chPmtTopCnt"></canvas></div>
         </div>
         <div class="card">
@@ -565,64 +551,46 @@
         </div>
       </div>
 
-      <div class="card">
+      <div class="card" id="cardPmtTable">
         <div class="card-hdr">
-          <h3>1. Statistik Counter Kerja PMT s/d Oktober 2026 (LU21 — 32 GI)</h3>
+          <h3>Rekap Counter Kerja PMT — Counter Terakhir (Okt 2026) &amp; Kumulatif (LU21)</h3>
           <span class="hint">Diurutkan dari Counter Kumulatif tertinggi • Klik baris untuk grafik kerja bulanan Jan–Okt 2026</span>
         </div>
         <div class="table-wrap">
           <table class="data-table">
             <thead>
               <tr>
-                <th>No</th><th>ULTG</th><th>GI</th><th>Bay PMT</th><th>Thn 2025</th>
+                <th>No</th><th>ULTG</th><th>GI</th><th>Bay PMT</th><th>Akhir 2025</th>
                 <th>Jan</th><th>Feb</th><th>Mar</th><th>Apr</th><th>Mei</th><th>Jun</th><th>Jul</th><th>Agu</th><th>Sep</th><th>Okt</th>
-                <th>Kerja 2026</th><th>Komulatif</th><th>Keterangan</th>
+                <th>Counter Terakhir (Okt)</th><th>Total 2026</th><th>Counter Kumulatif</th><th>Keterangan</th>
               </tr>
             </thead>
             <tbody id="tbPmtCounter"></tbody>
           </table>
         </div>
       </div>
-
-      <div class="card">
-        <div class="card-hdr">
-          <h3>2. Daftar Monitoring Gas SF6 &amp; Kondisi AHI PMT UPT Palembang</h3>
-          <span class="hint">Diurutkan dari AHI paling kritis (5 - Critical → 1 - Very Good) • Klik baris untuk detail hasil uji</span>
-        </div>
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>No</th><th>ULTG</th><th>GI</th><th>Bay PMT</th><th>Fasa</th><th>Teg (kV)</th><th>Tgl Uji</th>
-                <th>Purity SF6 (%)</th><th>Dew Point (°C)</th><th>SO2 (ppm)</th><th>AHI PMT</th><th>Prioritas</th><th>Pemicu / Catatan</th>
-              </tr>
-            </thead>
-            <tbody id="tbSf6"></tbody>
-          </table>
-        </div>
-      </div>
     </section>
 
-    <!-- TAB 5: COUNTER & AKTIVITAS OLTC -->
+    <!-- TAB 5: MONITORING COUNTER OLTC -->
     <section id="view-oltc" class="view">
       <div class="kpi-grid">
-        <div class="kpi-card kpi-red" data-oltc-pick="P0">
-          <div class="kpi-label">OLTC Prioritas P0 (Emergency)</div>
-          <div class="kpi-val" id="kOltcP0">-</div>
-          <div class="kpi-sub">BDV &lt; 25 kV • Ganti &lt; 1 bln</div>
+        <div class="kpi-card kpi-teal" data-oltc-pick="" title="Klik untuk tampilkan seluruh unit OLTC">
+          <div class="kpi-label">Total Unit OLTC Terpantau</div>
+          <div class="kpi-val" id="kOltcTotal">-</div>
+          <div class="kpi-sub">Master Counter &amp; Logsheet 2026</div>
         </div>
-        <div class="kpi-card kpi-orange" data-oltc-pick="P1">
-          <div class="kpi-label">OLTC Prioritas P1 (Urgent)</div>
-          <div class="kpi-val" id="kOltcP1">-</div>
-          <div class="kpi-sub">BDV 25–30 kV atau Air &gt; 40 ppm</div>
-        </div>
-        <div class="kpi-card kpi-purple" data-oltc-pick="">
-          <div class="kpi-label">Counter OLTC Tertinggi</div>
+        <div class="kpi-card kpi-red" data-oltc-pick="top" title="Klik untuk melihat detail OLTC counter tertinggi">
+          <div class="kpi-label">Counter Kumulatif Tertinggi</div>
           <div class="kpi-val" id="kOltcMax">-</div>
           <div class="kpi-sub" id="kOltcMaxSub">-</div>
         </div>
-        <div class="kpi-card kpi-teal" data-oltc-pick="">
-          <div class="kpi-label">Total Perpindahan Tap / Hari</div>
+        <div class="kpi-card kpi-orange" data-oltc-pick="high" title="Klik untuk filter OLTC dengan counter kumulatif ≥ 20.000">
+          <div class="kpi-label">OLTC Counter Tinggi (≥ 20.000)</div>
+          <div class="kpi-val" id="kOltcHigh">-</div>
+          <div class="kpi-sub">Perlu monitoring jadwal overhaul OLTC</div>
+        </div>
+        <div class="kpi-card kpi-blue" data-oltc-pick="tap" title="Klik untuk menuju tabel pergerakan tap harian">
+          <div class="kpi-label">Total Perpindahan Tap Terakhir / Hari</div>
           <div class="kpi-val" id="kTapOps">-</div>
           <div class="kpi-sub">Tercatat dari Logsheet 2026</div>
         </div>
@@ -630,47 +598,47 @@
 
       <div class="chart-grid-2">
         <div class="card">
-          <div class="card-hdr"><h3>Top 12 Trafo dengan Counter Kumulatif OLTC Tertinggi</h3></div>
+          <div class="card-hdr"><h3>Top 15 Trafo dengan Counter Kumulatif OLTC Tertinggi</h3></div>
           <div class="chart-box"><canvas id="chOltcTopCnt"></canvas></div>
         </div>
         <div class="card">
-          <div class="card-hdr"><h3>Sebaran Prioritas Penggantian Minyak OLTC (P0–P4)</h3></div>
-          <div class="chart-box"><canvas id="chOltcPrio"></canvas></div>
+          <div class="card-hdr"><h3>Top 12 Trafo Aktivitas Perpindahan Tap Harian Tertinggi (Logsheet 2026)</h3></div>
+          <div class="chart-box"><canvas id="chOltcTapTop"></canvas></div>
         </div>
       </div>
 
-      <div class="card">
+      <div class="card" id="cardOltcMaster">
         <div class="card-hdr">
-          <h3>1. Aktivitas Tap Changer Harian &amp; Stand Counter (Logsheet 2026)</h3>
-          <span class="hint">Klik baris trafo untuk melihat pergerakan posisi tap per jam</span>
+          <h3>1. Rekap Counter OLTC — Counter Terakhir &amp; Counter Kumulatif</h3>
+          <span class="hint">Diurutkan dari Counter Kumulatif tertinggi → terendah • Klik baris untuk detail counter OLTC</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>No</th><th>ULTG</th><th>GI</th><th>Bay / Trafo</th><th>MVA</th><th>Merk / Tipe OLTC</th>
+                <th>Stand Terakhir (Logsheet)</th><th>Perpindahan Tap / Hari</th><th>Counter Kumulatif</th><th>Kategori Counter</th>
+              </tr>
+            </thead>
+            <tbody id="tbOltcMaster"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card" id="cardTapDaily">
+        <div class="card-hdr">
+          <h3>2. Aktivitas &amp; Posisi Tap Changer Terakhir (Logsheet Harian 2026)</h3>
+          <span class="hint">Klik baris trafo untuk melihat grafik pergerakan posisi tap 24 jam</span>
         </div>
         <div class="table-wrap">
           <table class="data-table">
             <thead>
               <tr>
                 <th>No</th><th>ULTG</th><th>GI</th><th>Trafo</th><th>Tgl Logsheet</th>
-                <th>Tap Min</th><th>Tap Max</th><th>Tap Terakhir</th><th>Perpindahan Tap/Hari</th><th>Stand Counter Logsheet</th>
+                <th>Tap Min</th><th>Tap Max</th><th>Tap Terakhir</th><th>Perpindahan Tap / Hari</th><th>Stand Counter Terakhir</th>
               </tr>
             </thead>
             <tbody id="tbTapDaily"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-hdr">
-          <h3>2. Master Counter Kumulatif &amp; Kondisi Minyak OLTC (75 Unit — Urut P0 → P4)</h3>
-          <span class="hint">Terintegrasi dengan hasil uji BDV &amp; Kadar Air OLTC UPT Palembang</span>
-        </div>
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>No</th><th>ULTG</th><th>GI</th><th>Bay</th><th>MVA</th><th>Merk / Tipe OLTC</th>
-                <th>Counter Kumulatif</th><th>BDV 2024</th><th>BDV 2025</th><th>BDV 2026</th><th>Uji Ulang</th><th>Prioritas</th><th>Rekomendasi</th>
-              </tr>
-            </thead>
-            <tbody id="tbOltcMaster"></tbody>
           </table>
         </div>
       </div>
@@ -700,7 +668,7 @@
 
   <script src="data.js?v=20261208_5"></script>
   <script src="penyaluran_data.js?v=20261208_1"></script>
-  <script src="app.js?v=20261208_7"></script>
+  <script src="app.js?v=20261208_8"></script>
   <script src="penyaluran_view.js?v=20261208_2"></script>
 </body>
 </html>
