@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Dashboard Tren Uji Minyak Trafo — PLN UPT Palembang (2024–2026)</title>
-  <link rel="stylesheet" href="styles.css?v=20261207_10" />
+  <link rel="stylesheet" href="styles.css?v=20261208_2" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 </head>
 <body>
@@ -230,12 +230,12 @@
     <!-- VIEW 1R: UJI ULANG 2026 (BEFORE vs AFTER) -->
     <section id="view-retest" class="view">
       <div class="kpi-grid">
-        <div class="kpi-card kpi-blue"><div class="kpi-label">Uji Ulang DGA 2026</div><div class="kpi-val" id="rtDgaCnt">-</div><div class="kpi-sub">Jul–Okt 2026 (Tahap 2)</div></div>
-        <div class="kpi-card kpi-green"><div class="kpi-label">Uji Ulang Karakteristik</div><div class="kpi-val" id="rtOilCnt">-</div><div class="kpi-sub">Jun–Sep 2026 (Tahap 2)</div></div>
-        <div class="kpi-card kpi-purple"><div class="kpi-label">Uji Ulang OLTC 2026</div><div class="kpi-val" id="rtOltcCnt">-</div><div class="kpi-sub">BDV &amp; Kadar Air OLTC</div></div>
+        <div class="kpi-card kpi-blue" data-rt-target="cardRtDga" title="Klik untuk menuju tabel Uji Ulang DGA"><div class="kpi-label">Uji Ulang DGA 2026</div><div class="kpi-val" id="rtDgaCnt">-</div><div class="kpi-sub">Jul–Okt 2026 (Tahap 2) • Klik</div></div>
+        <div class="kpi-card kpi-green" data-rt-target="cardRtOil" title="Klik untuk menuju tabel Uji Ulang Karakteristik"><div class="kpi-label">Uji Ulang Karakteristik</div><div class="kpi-val" id="rtOilCnt">-</div><div class="kpi-sub">Jun–Sep 2026 (Tahap 2) • Klik</div></div>
+        <div class="kpi-card kpi-purple" data-rt-target="cardRtOltc" title="Klik untuk menuju tabel Uji Ulang OLTC"><div class="kpi-label">Uji Ulang OLTC 2026</div><div class="kpi-val" id="rtOltcCnt">-</div><div class="kpi-sub">BDV &amp; Kadar Air OLTC • Klik</div></div>
       </div>
 
-      <div class="card">
+      <div class="card" id="cardRtDga">
         <div class="card-hdr"><h3>1. Hasil Uji Ulang DGA 2026 (Perbandingan Tahap 1 → Uji Ulang)</h3><span class="hint">Klik baris untuk grafik tren 4 periode (2024 → 2026 Uji Ulang)</span></div>
         <div class="table-wrap">
           <table class="data-table">
@@ -247,7 +247,7 @@
         </div>
       </div>
 
-      <div class="card">
+      <div class="card" id="cardRtOil">
         <div class="card-hdr"><h3>2. Hasil Uji Ulang Karakteristik Minyak 2026 (Tahap 1 → Uji Ulang)</h3></div>
         <div class="table-wrap">
           <table class="data-table">
@@ -259,7 +259,7 @@
         </div>
       </div>
 
-      <div class="card">
+      <div class="card" id="cardRtOltc">
         <div class="card-hdr"><h3>3. Hasil Uji Ulang Minyak OLTC 2026 (Tahap 1 → Uji Ulang)</h3></div>
         <div class="table-wrap">
           <table class="data-table">
@@ -391,22 +391,22 @@
     <!-- VIEW 4: OLTC -->
     <section id="view-oltc" class="view">
       <div class="kpi-grid">
-        <div class="kpi-card kpi-red">
+        <div class="kpi-card kpi-red" data-oltc-pick="oltc_p0" title="Klik untuk menampilkan daftar trafo Ganti OLTC P0 (Emergency)">
           <div class="kpi-label">Ganti OLTC P0 (Emergency)</div>
           <div class="kpi-val" id="evOltcP0">-</div>
           <div class="kpi-sub">BDV &lt; 25 kV • Ganti &lt; 1 bln</div>
         </div>
-        <div class="kpi-card kpi-orange">
+        <div class="kpi-card kpi-orange" data-oltc-pick="oltc_p1" title="Klik untuk menampilkan daftar trafo Ganti / Uji OLTC P1 (Urgent)">
           <div class="kpi-label">Ganti / Uji OLTC P1 (Urgent)</div>
           <div class="kpi-val" id="evOltcP1">-</div>
           <div class="kpi-sub">BDV 25–30 kV atau Air &gt; 40 ppm</div>
         </div>
-        <div class="kpi-card kpi-purple">
+        <div class="kpi-card kpi-purple" data-oltc-pick="mt_crit" title="Klik untuk menampilkan daftar trafo Purifikasi Main Tank Segera">
           <div class="kpi-label">Purifikasi Main Tank Segera</div>
           <div class="kpi-val" id="evMtCrit">-</div>
           <div class="kpi-sub">BDV Main Tank &lt; 30 kV (&lt; 1 bln)</div>
         </div>
-        <div class="kpi-card kpi-yellow">
+        <div class="kpi-card kpi-yellow" data-oltc-pick="mt_other" title="Klik untuk menampilkan daftar trafo Treatment / Reklamasi Main Tank">
           <div class="kpi-label">Treatment / Reklamasi Main Tank</div>
           <div class="kpi-val" id="evMtOther">-</div>
           <div class="kpi-sub">Oksidasi / Warna / Air / Poor</div>
@@ -424,10 +424,10 @@
         </div>
       </div>
 
-      <div class="card">
+      <div class="card" id="cardMtEval">
         <div class="card-hdr">
-          <h3>Evaluasi Prioritas Purifikasi / Reklamasi Minyak Main Tank (Critical &amp; Poor)</h3>
-          <span class="hint">Disandingkan dengan status OLTC untuk perencanaan outage terpadu</span>
+          <h3>Evaluasi Prioritas Purifikasi / Reklamasi Minyak Main Tank (Critical &amp; Poor) <span id="mtEvalFilterBadge"></span></h3>
+          <span class="hint">Disandingkan dengan status OLTC untuk perencanaan outage terpadu • Klik baris untuk detail hasil uji</span>
         </div>
         <div class="table-wrap">
           <table class="data-table">
@@ -443,8 +443,8 @@
         </div>
       </div>
 
-      <div class="card">
-        <div class="card-hdr"><h3>Detail Kondisi Minyak OLTC &amp; Prioritas Penggantian</h3><span class="hint">Klik baris untuk detail trafo</span></div>
+      <div class="card" id="cardOltcTable">
+        <div class="card-hdr"><h3>Detail Kondisi Minyak OLTC &amp; Prioritas Penggantian <span id="oltcFilterBadge"></span></h3><span class="hint">Klik baris untuk detail hasil uji trafo</span></div>
         <div class="table-wrap">
           <table class="data-table">
             <thead>
@@ -483,8 +483,8 @@
     </div>
   </div>
 
-  <script src="data.js?v=20261208_1"></script>
-  <script src="app.js?v=20261208_1"></script>
+  <script src="data.js?v=20261208_2"></script>
+  <script src="app.js?v=20261208_2"></script>
   <script>window.SYNC_CFG = { localBase: 'http://localhost:8089', title: 'Dashboard Tren Uji Minyak Trafo, DGA & OLTC' };</script>
   <script src="sync_widget.js?v=20261207_6"></script>
 </body>

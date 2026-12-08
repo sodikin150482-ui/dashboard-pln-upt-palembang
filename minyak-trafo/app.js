@@ -7,7 +7,7 @@
     'Very Good': '#10b981', 'Good': '#84cc16', 'Fair': '#facc15', 'Poor': '#f97316', 'Critical': '#ef4444', 'Belum Dinilai': '#cbd5e1'
   };
 
-  const state = { view: 'overview', ultg: '', gi: '', prio: '', dga: '', oil: '', search: '', onlyMulti: false, spFilter: '', hiBasis: 'comb', hiPick: '' };
+  const state = { view: 'overview', ultg: '', gi: '', prio: '', dga: '', oil: '', search: '', onlyMulti: false, spFilter: '', hiBasis: 'comb', hiPick: '', oltcPick: '' };
   let filtered = [];
   const charts = {};
 
@@ -566,13 +566,55 @@
   function renderOltc() {
     const withOltc = filtered.filter(t => t.oltc);
     const mtBad = filtered.filter(t => t.oilAhi === 'Critical' || t.oilAhi === 'Poor');
-    const mtBdvLow = mtBad.filter(t => { const o = latestOf(t.oil); return o && o.bdv !== null && o.bdv < 30; });
-    el('evOltcP0').textContent = withOltc.filter(t => /^P0/i.test(t.oltc.prio)).length;
-    el('evOltcP1').textContent = withOltc.filter(t => /^P1/i.test(t.oltc.prio)).length;
-    el('evMtCrit').textContent = mtBdvLow.length;
-    el('evMtOther').textContent = mtBad.length - mtBdvLow.length;
+    const isMtBdvLow = t => { const o = latestOf(t.oil); return o && o.bdv !== null && o.bdv < 30; };
+    const mtBdvLow = mtBad.filter(isMtBdvLow);
+    const mtOther  = mtBad.filter(t => !isMtBdvLow(t));
+    const oltcP0List = withOltc.filter(t => /^P0/i.test(t.oltcPrio || t.oltc.prio));
+    const oltcP1List = withOltc.filter(t => /^P1/i.test(t.oltcPrio || t.oltc.prio));
 
-    el('tbMtEval').innerHTML = mtBad.map((t, i) => {
+    el('evOltcP0').textContent = oltcP0List.length;
+    el('evOltcP1').textContent = oltcP1List.length;
+    el('evMtCrit').textContent = mtBdvLow.length;
+    el('evMtOther').textContent = mtOther.length;
+
+    // Highlight active KPI card
+    document.querySelectorAll('#view-oltc .kpi-card[data-oltc-pick]').forEach(c => {
+      c.classList.toggle('active', c.dataset.oltcPick === state.oltcPick);
+    });
+
+    // Apply KPI card filter to Main Tank Eval & OLTC table
+    const mtRows = state.oltcPick === 'mt_crit' ? mtBdvLow
+      : state.oltcPick === 'mt_other' ? mtOther
+      : mtBad;
+    const oltcRows = state.oltcPick === 'oltc_p0' ? oltcP0List
+      : state.oltcPick === 'oltc_p1' ? oltcP1List
+      : withOltc;
+
+    const mtBadge = el('mtEvalFilterBadge');
+    if (mtBadge) {
+      if (state.oltcPick === 'mt_crit') {
+        mtBadge.innerHTML = `<button type="button" class="filter-chip-reset" data-clear-oltc="1">Filter: Purifikasi Segera (${mtRows.length}) &times;</button>`;
+      } else if (state.oltcPick === 'mt_other') {
+        mtBadge.innerHTML = `<button type="button" class="filter-chip-reset" data-clear-oltc="1">Filter: Treatment / Reklamasi (${mtRows.length}) &times;</button>`;
+      } else {
+        mtBadge.innerHTML = '';
+      }
+    }
+    const oltcBadge = el('oltcFilterBadge');
+    if (oltcBadge) {
+      if (state.oltcPick === 'oltc_p0') {
+        oltcBadge.innerHTML = `<button type="button" class="filter-chip-reset" data-clear-oltc="1">Filter: Ganti OLTC P0 (${oltcRows.length}) &times;</button>`;
+      } else if (state.oltcPick === 'oltc_p1') {
+        oltcBadge.innerHTML = `<button type="button" class="filter-chip-reset" data-clear-oltc="1">Filter: Ganti / Uji OLTC P1 (${oltcRows.length}) &times;</button>`;
+      } else {
+        oltcBadge.innerHTML = '';
+      }
+    }
+    document.querySelectorAll('[data-clear-oltc]').forEach(btn => {
+      btn.addEventListener('click', () => { state.oltcPick = ''; renderOltc(); });
+    });
+
+    el('tbMtEval').innerHTML = mtRows.length ? mtRows.map((t, i) => {
       const o = latestOf(t.oil) || {};
       const recMt = (o.bdv !== null && o.bdv < 30)
         ? 'SEGERA (<1 bln): Purifikasi vakum / degassing Main Tank' + (/^P0|^P1/i.test(t.oltcPrio) ? ' (gabung outage OLTC)' : '')
@@ -593,11 +635,11 @@
         <td>${pill(t.oltcPrio)}</td>
         <td class="left" style="white-space:normal;min-width:220px">${esc(recMt)}</td>
       </tr>`;
-    }).join('');
+    }).join('') : `<tr><td colspan="12" style="padding:18px;color:#64748b">Tidak ada trafo pada kategori ini untuk filter aktif.</td></tr>`;
     bindRowClicks('tbMtEval');
 
     const pMap = {};
-    withOltc.forEach(t => { const p = t.oltc.prio || 'Non-OLTC'; pMap[p] = (pMap[p] || 0) + 1; });
+    withOltc.forEach(t => { const p = t.oltcPrio || t.oltc.prio || 'Non-OLTC'; pMap[p] = (pMap[p] || 0) + 1; });
     mkChart('chOltcPrio', {
       type: 'doughnut',
       data: {
@@ -619,7 +661,7 @@
       options: { responsive: true, maintainAspectRatio: false, indexAxis: 'y', scales: { x: { beginAtZero: true } } }
     });
 
-    el('tbOltc').innerHTML = withOltc.map((t, i) => {
+    el('tbOltc').innerHTML = oltcRows.length ? oltcRows.map((t, i) => {
       const o = t.oltc;
       return `<tr data-id="${t.id}">
         <td>${i + 1}</td>
@@ -634,10 +676,10 @@
         <td><strong>${fmt(o.bdv26, 1)}</strong></td>
         <td>${fmt(o.bdvUlang, 1)}</td>
         <td>${fmt(o.air26, 1)}</td>
-        <td>${pill(o.prio || '-')}</td>
+        <td>${pill(t.oltcPrio || o.prio || '-')}</td>
         <td class="left">${esc(o.rec || '-')}</td>
       </tr>`;
-    }).join('');
+    }).join('') : `<tr><td colspan="14" style="padding:18px;color:#64748b">Tidak ada trafo OLTC pada kategori ini untuk filter aktif.</td></tr>`;
     bindRowClicks('tbOltc');
   }
 
@@ -820,9 +862,29 @@
   el('fOil').addEventListener('change', e => { state.oil = e.target.value; applyFilters(); });
   el('fSearch').addEventListener('input', e => { state.search = e.target.value; applyFilters(); });
   el('btnReset').addEventListener('click', () => {
-    state.ultg = state.gi = state.prio = state.dga = state.oil = state.search = ''; state.onlyMulti = false;
+    state.ultg = state.gi = state.prio = state.dga = state.oil = state.search = state.oltcPick = ''; state.onlyMulti = false;
     el('fUltg').value = el('fPrio').value = el('fDga').value = el('fOil').value = el('fSearch').value = '';
     updateGi(); applyFilters();
+  });
+
+  document.querySelectorAll('.kpi-card[data-oltc-pick]').forEach(c => {
+    c.addEventListener('click', () => {
+      const pick = c.dataset.oltcPick;
+      state.oltcPick = (state.oltcPick === pick) ? '' : pick;
+      renderOltc();
+      if (state.oltcPick) {
+        const targetId = state.oltcPick.startsWith('mt_') ? 'cardMtEval' : 'cardOltcTable';
+        const targetEl = el(targetId);
+        if (targetEl) targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+  });
+
+  document.querySelectorAll('.kpi-card[data-rt-target]').forEach(c => {
+    c.addEventListener('click', () => {
+      const targetEl = el(c.dataset.rtTarget);
+      if (targetEl) targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
   });
 
   document.querySelectorAll('.hi-mode-btn').forEach(b => {
