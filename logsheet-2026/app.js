@@ -177,7 +177,7 @@
 
   // ==================== TAB 2: TREN BEBAN ====================
   function renderLoad() {
-    const list = filterList(TRAFOS, t => `${t.ultg} ${t.gi} ${t.trafo} ${t.dateStr}`)
+    const list = filterList(TRAFOS, t => `${t.ultg} ${t.gi} ${t.trafo} ${t.prtMerk || ''} ${t.prtRatio || ''} ${t.dateStr}`)
       .slice().sort((a, b) => (b.mwMax ?? -1) - (a.mwMax ?? -1));
     const withMw = list.filter(t => t.mwMax !== null && t.mwMax > 0);
     const top = withMw[0];
@@ -236,18 +236,29 @@
 
     el('tbLoad').innerHTML = loadRows.map((t, i) => {
       const st = t.loadPct === null ? 'Belum Dinilai' : t.loadPct >= 80 ? 'Tinggi (≥80%)' : t.loadPct >= 65 ? 'Waspada' : 'Normal';
+      const pct = t.loadPct;
+      const barCol = pct === null ? '#cbd5e1' : pct >= 80 ? '#dc2626' : pct >= 65 ? '#f97316' : '#16a34a';
+      const pctHtml = pct !== null
+        ? `<div style="display:flex;align-items:center;gap:6px;justify-content:center">
+             <div style="width:54px;height:7px;background:#e2e8f0;border-radius:4px;overflow:hidden"><div style="width:${Math.min(100, pct)}%;height:100%;background:${barCol}"></div></div>
+             <strong style="color:${barCol}">${fmt(pct, 1)}%</strong>
+           </div>`
+        : '-';
+      const umurCls = t.prtUmur >= 30 ? 'p-crit' : t.prtUmur >= 20 ? 'p-poor' : 'p-na';
+      const umurHtml = t.prtTahunOp ? `${t.prtTahunOp} <span class="pill ${umurCls}" style="font-size:10px;padding:1px 5px">${t.prtUmur} thn</span>` : (t.prtUmur !== null && t.prtUmur !== undefined ? `${t.prtUmur} thn` : '-');
       return `<tr class="clickable" data-tid="${t.id}">
         <td>${i + 1}</td>
         <td class="left">${esc(t.ultg)}</td>
         <td class="left"><strong>${esc(t.gi)}</strong></td>
         <td class="left">${esc(t.trafo)}</td>
+        <td class="left">${esc(t.prtMerk || '-')}</td>
+        <td>${umurHtml}</td>
         <td>${t.mva ? t.mva + ' MVA' : '-'}</td>
         <td>${esc(t.dateStr)}</td>
-        <td>${fmt(t.mwMin, 1)}</td>
         <td>${fmt(t.mwAvg, 1)}</td>
         <td><strong>${fmt(t.mwMax, 1)}</strong></td>
         <td>${esc(t.peakHour)}</td>
-        <td><strong>${t.loadPct !== null ? fmt(t.loadPct, 1) + '%' : '-'}</strong></td>
+        <td>${pctHtml}</td>
         <td>${fmt(t.ampMax, 0)}</td>
         <td>${pill(st)}</td>
       </tr>`;
@@ -257,26 +268,27 @@
 
   // ==================== TAB 2L: BEBAN PENGHANTAR / SUTT ====================
   function renderLines() {
-    const base = filterList(LINES, l => `${l.ultg} ${l.gi} ${l.line} ${l.tegKv} ${l.dateStr}`)
+    const base = filterList(LINES, l => `${l.ultg} ${l.gi} ${l.line} ${l.konduktor || ''} ${l.tegKv} ${l.dateStr}`)
       .slice().sort((a, b) => (b.mwMax ?? -1) - (a.mwMax ?? -1));
     const topMw = base.find(l => l.mwMax !== null);
     const topAmp = [...base].filter(l => l.ampMax !== null).sort((a, b) => b.ampMax - a.ampMax)[0];
-    const cnt150 = base.filter(l => l.tegKv === 150).length;
-    const cnt275 = base.filter(l => l.tegKv >= 275).length;
+    const topPct = [...base].filter(l => l.loadPct !== null && l.loadPct !== undefined).sort((a, b) => b.loadPct - a.loadPct)[0];
 
     el('kLineCnt').textContent = base.length;
     el('kLineMaxMw').textContent = topMw ? `${fmt(topMw.mwMax, 1)} MW` : '-';
     el('kLineMaxMwSub').textContent = topMw ? `${topMw.gi} • ${topMw.line.slice(0, 26)} (${topMw.peakHour})` : '-';
     el('kLineMaxAmp').textContent = topAmp ? `${fmt(topAmp.ampMax, 0)} A` : '-';
     el('kLineMaxAmpSub').textContent = topAmp ? `${topAmp.gi} • ${topAmp.line.slice(0, 26)}` : '-';
-    el('kLineHv').textContent = `${cnt150} / ${cnt275}`;
-    el('kLineHvSub').textContent = `150 kV: ${cnt150} • 275 kV: ${cnt275} • 70 kV: ${base.length - cnt150 - cnt275}`;
+    el('kLineHv').textContent = topPct ? `${fmt(topPct.loadPct, 1)}%` : '-';
+    el('kLineHvSub').textContent = topPct ? `${topPct.gi.replace(/^GI\s+/,'')} • ${topPct.line.replace(/JURUSAN\s*/i,'').slice(0,20)} (${fmt(topPct.ampMax,0)}/${topPct.khaAmp}A)` : 'Klik untuk urutkan berdasarkan % Beban';
 
     document.querySelectorAll('#view-lines .kpi-card[data-line-pick]').forEach(c => {
       c.classList.toggle('active', c.dataset.linePick && c.dataset.linePick === state.linePick);
     });
 
-    const rows = state.linePick === '150' ? base.filter(l => l.tegKv === 150) : base;
+    const rows = state.linePick === 'pct'
+      ? base.slice().sort((a, b) => (b.loadPct ?? -1) - (a.loadPct ?? -1))
+      : base;
 
     const top15Mw = rows.filter(l => l.mwMax !== null).slice(0, 15);
     mkChart('chLineTopMw', {
@@ -308,19 +320,30 @@
       options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, title: { display: true, text: 'MW' } } } }
     });
 
-    el('tbLines').innerHTML = rows.map((l, i) => `<tr class="clickable" data-lid="${l.id}">
-      <td>${i + 1}</td>
-      <td class="left">${esc(l.ultg)}</td>
-      <td class="left"><strong>${esc(l.gi)}</strong></td>
-      <td class="left"><strong>${esc(l.line)}</strong></td>
-      <td><span class="pill ${l.tegKv >= 275 ? 'p-crit' : l.tegKv === 150 ? 'p-blue' : 'p-fair'}">${l.tegKv} kV</span></td>
-      <td>${esc(l.dateStr)}</td>
-      <td>${fmt(l.mwAvg, 1)}</td>
-      <td><strong style="color:#b91c1c">${fmt(l.mwMax, 1)} MW</strong></td>
-      <td><strong>${fmt(l.ampMax, 0)} A</strong></td>
-      <td>${fmt(l.kvAvg, 1)} kV</td>
-      <td>${esc(l.peakHour)}</td>
-    </tr>`).join('');
+    el('tbLines').innerHTML = rows.map((l, i) => {
+      const pct = (l.loadPct !== null && l.loadPct !== undefined) ? l.loadPct : null;
+      const barCol = pct === null ? '#cbd5e1' : pct >= 80 ? '#dc2626' : pct >= 60 ? '#f97316' : pct >= 40 ? '#0284c7' : '#16a34a';
+      const pctHtml = pct !== null
+        ? `<div style="display:flex;align-items:center;gap:6px;justify-content:center">
+             <div style="width:52px;height:7px;background:#e2e8f0;border-radius:4px;overflow:hidden"><div style="width:${Math.min(100, pct)}%;height:100%;background:${barCol}"></div></div>
+             <strong style="color:${barCol}">${fmt(pct, 1)}%</strong>
+           </div>`
+        : '<span style="color:#94a3b8">-</span>';
+      return `<tr class="clickable" data-lid="${l.id}">
+        <td>${i + 1}</td>
+        <td class="left">${esc(l.ultg)}</td>
+        <td class="left"><strong>${esc(l.gi)}</strong></td>
+        <td class="left"><strong>${esc(l.line)}</strong></td>
+        <td><span class="pill ${l.tegKv >= 275 ? 'p-crit' : l.tegKv === 150 ? 'p-blue' : 'p-fair'}">${l.tegKv} kV</span></td>
+        <td class="left" style="font-size:11.5px">${esc(l.konduktor || '-')}</td>
+        <td>${l.panjangKms ? fmt(l.panjangKms, 2) + ' kms' : '-'}</td>
+        <td><strong>${l.khaAmp ? fmt(l.khaAmp, 0) + ' A' : '-'}</strong></td>
+        <td><strong>${fmt(l.ampMax, 0)} A</strong></td>
+        <td><strong style="color:#b91c1c">${fmt(l.mwMax, 1)} MW</strong></td>
+        <td>${pctHtml}</td>
+        <td>${esc(l.peakHour)}</td>
+      </tr>`;
+    }).join('');
     el('tbLines').querySelectorAll('tr[data-lid]').forEach(tr => {
       tr.addEventListener('click', () => {
         const ln = LINES.find(x => x.id === Number(tr.dataset.lid));
@@ -336,10 +359,12 @@
     el('mSub').textContent = `${l.ultg} • Logsheet: ${l.dateStr}`;
     el('mBadges').innerHTML = [
       `<span class="pill p-crit">MW Tertinggi: ${fmt(l.mwMax, 2)} MW (${l.peakHour})</span>`,
-      `<span class="pill p-poor">Arus Max: ${fmt(l.ampMax, 1)} A</span>`,
-      `<span class="pill p-blue">Tegangan Rata²: ${fmt(l.kvAvg, 1)} kV</span>`,
+      `<span class="pill p-poor">Arus Max: ${fmt(l.ampMax, 1)} A${l.khaAmp ? ' / KHA ' + fmt(l.khaAmp, 0) + ' A' : ''}</span>`,
+      l.loadPct !== null && l.loadPct !== undefined ? `<span class="pill ${l.loadPct >= 80 ? 'p-crit' : l.loadPct >= 60 ? 'p-poor' : 'p-good'}">% Pembebanan: ${fmt(l.loadPct, 1)}%</span>` : '',
+      l.konduktor && l.konduktor !== '-' ? `<span class="pill p-blue">Konduktor: ${esc(l.konduktor)}</span>` : '',
+      l.panjangKms ? `<span class="pill p-na">Panjang: ${fmt(l.panjangKms, 2)} kms${l.tahunOp ? ' • Op ' + l.tahunOp + ' (' + l.umur + ' thn)' : ''}</span>` : '',
       `<a href="${esc(l.fileUrl)}" target="_blank" class="pill p-blue" style="text-decoration:none">Buka File Logsheet ↗</a>`
-    ].join(' ');
+    ].filter(Boolean).join(' ');
     const hrs = (l.hourly || []).map(x => x.h);
     mkChart('mChLoad', {
       type: 'line',
@@ -975,8 +1000,8 @@
       COMP.forEach(g => lines.push([g.ultg,g.gi,g.filled,g.template,g.missing,g.pct,g.latestDate].map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')));
       fn = 'rekap_kelengkapan_logsheet_2026.csv';
     } else if (state.view === 'lines') {
-      lines = ['ULTG,GI,PENGHANTAR,TEG_KV,TGL,MW_AVG,MW_MAX,ARUS_MAX_A,KV_AVG,JAM_PUNCAK'];
-      LINES.forEach(l => lines.push([l.ultg,l.gi,l.line,l.tegKv,l.dateStr,l.mwAvg??'',l.mwMax??'',l.ampMax??'',l.kvAvg??'',l.peakHour].map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')));
+      lines = ['ULTG,GI,PENGHANTAR,TEG_KV,KONDUKTOR,PANJANG_KMS,KHA_AMP,ARUS_MAX_A,MW_MAX,PEMBEBANAN_PCT,JAM_PUNCAK,TGL'];
+      LINES.forEach(l => lines.push([l.ultg,l.gi,l.line,l.tegKv,l.konduktor??'',l.panjangKms??'',l.khaAmp??'',l.ampMax??'',l.mwMax??'',l.loadPct??'',l.peakHour,l.dateStr].map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')));
       fn = 'beban_tertinggi_penghantar_2026_upt_palembang.csv';
     } else if (state.view === 'monthly') {
       lines = ['ULTG,GI,TRAFO,MVA,JAN,FEB,MAR,APR,MEI,JUN,JUL,AGU,SEP,OKT,NOV,DES,MAX_2026_MW,BLN_PUNCAK,LOAD_PCT_MAX'];

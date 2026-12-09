@@ -340,8 +340,8 @@
           <table class="data-table">
             <thead>
               <tr>
-                <th>No</th><th>ULTG</th><th>GI</th><th>Trafo / Bay</th><th>Kapasitas</th><th>Tgl Logsheet</th>
-                <th>MW Min</th><th>MW Rata²</th><th>MW Puncak</th><th>Jam Puncak</th><th>% Beban</th><th>Arus Max (A)</th><th>Status Beban</th>
+                <th>No</th><th>ULTG</th><th>GI</th><th>Trafo / Bay</th><th>Merk</th><th>Thn Op / Umur</th><th>Kapasitas</th><th>Tgl Logsheet</th>
+                <th>MW Rata²</th><th>MW Puncak</th><th>Jam Puncak</th><th>% Pembebanan</th><th>Arus Max (A)</th><th>Status Beban</th>
               </tr>
             </thead>
             <tbody id="tbLoad"></tbody>
@@ -399,10 +399,10 @@
           <div class="kpi-val" id="kLineMaxAmp">-</div>
           <div class="kpi-sub" id="kLineMaxAmpSub">-</div>
         </div>
-        <div class="kpi-card kpi-blue" data-line-pick="150" title="Klik untuk filter penghantar 150 kV (klik lagi untuk semua)">
-          <div class="kpi-label">Penghantar 150 kV / 275 kV</div>
+        <div class="kpi-card kpi-blue" data-line-pick="pct" title="Klik untuk mengurutkan penghantar berdasarkan % pembebanan (I/KHA) tertinggi">
+          <div class="kpi-label">Pembebanan Penghantar Tertinggi</div>
           <div class="kpi-val" id="kLineHv">-</div>
-          <div class="kpi-sub" id="kLineHvSub">Klik untuk filter 150 kV</div>
+          <div class="kpi-sub" id="kLineHvSub">Klik untuk urutkan berdasarkan % Beban</div>
         </div>
       </div>
 
@@ -420,8 +420,8 @@
           <table class="data-table">
             <thead>
               <tr>
-                <th>No</th><th>ULTG</th><th>GI</th><th>Penghantar / Bay Line</th><th>Teg (kV)</th><th>Tgl Logsheet</th>
-                <th>MW Rata²</th><th>MW Puncak</th><th>Arus Max (A)</th><th>Teg Rata² (kV)</th><th>Jam Puncak</th>
+                <th>No</th><th>ULTG</th><th>GI</th><th>Penghantar / Bay Line</th><th>Teg (kV)</th><th>Jenis Konduktor</th><th>Panjang (kms)</th>
+                <th>KHA / Rating (A)</th><th>Arus Max (A)</th><th>MW Puncak</th><th>% Pembebanan</th><th>Jam Puncak</th>
               </tr>
             </thead>
             <tbody id="tbLines"></tbody>
@@ -638,9 +638,9 @@
     </div>
   </div>
 
-  <script src="data.js?v=20261209_2"></script>
+  <script src="data.js?v=20261209_3"></script>
   <script src="penyaluran_data.js?v=20261208_1"></script>
-  <script src="app.js?v=20261209_1"></script>
+  <script src="app.js?v=20261209_3"></script>
   <script src="penyaluran_view.js?v=20261208_2"></script>
 </body>
 </html>
