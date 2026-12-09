@@ -94,9 +94,8 @@
     if (state.view === 'penyaluran') { if (window.renderPenyaluranView) window.renderPenyaluranView(); }
     else if (state.view === 'deviasi') { if (window.renderDeviasiView) window.renderDeviasiView(); }
     else if (state.view === 'completeness') renderCompleteness();
-    else if (state.view === 'load') renderLoad();
+    else if (state.view === 'load') { renderLoad(); renderMonthly(); }
     else if (state.view === 'lines') renderLines();
-    else if (state.view === 'monthly') renderMonthly();
     else if (state.view === 'temp') renderTemp();
     else if (state.view === 'sf6') renderSf6();
     else if (state.view === 'oltc') renderOltc();
@@ -371,11 +370,11 @@
     const high = base.filter(r => r.loadPctMax !== null && r.loadPctMax >= 75);
     const full12 = base.filter(r => r.coverage >= 11);
 
-    el('kMpCnt').textContent = withVal.length;
-    el('kMpMax').textContent = top ? `${fmt(top.yearMax, 1)} MW` : '-';
-    el('kMpMaxSub').textContent = top ? `${top.gi} • ${top.trafo.slice(0, 24)} (${mNames[top.yearMaxMonth] || '-'})` : '-';
-    el('kMpHigh').textContent = high.length;
-    el('kMpFull').textContent = full12.length;
+    if (el('kMpCnt')) el('kMpCnt').textContent = withVal.length;
+    if (el('kMpMax')) el('kMpMax').textContent = top ? `${fmt(top.yearMax, 1)} MW` : '-';
+    if (el('kMpMaxSub')) el('kMpMaxSub').textContent = top ? `${top.gi} • ${top.trafo.slice(0, 24)} (${mNames[top.yearMaxMonth] || '-'})` : '-';
+    if (el('kMpHigh')) el('kMpHigh').textContent = high.length;
+    if (el('kMpFull')) el('kMpFull').textContent = full12.length;
 
     document.querySelectorAll('#view-monthly .kpi-card[data-mp-pick]').forEach(c => {
       c.classList.toggle('active', c.dataset.mpPick && c.dataset.mpPick === state.mpPick);

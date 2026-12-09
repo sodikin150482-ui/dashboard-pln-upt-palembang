@@ -32,9 +32,8 @@
         <button class="nav-tab active" data-view="penyaluran">Pekerjaan Penyaluran <span class="tab-badge" id="bPenyaluran">-</span></button>
         <button class="nav-tab" data-view="deviasi">Audit Deviasi &amp; Tertunda <span class="tab-badge" id="bDeviasi">-</span></button>
         <button class="nav-tab" data-view="completeness">Kelengkapan Logsheet <span class="tab-badge" id="bGi">-</span></button>
-        <button class="nav-tab" data-view="load">Tren Beban Trafo <span class="tab-badge" id="bTrafo">-</span></button>
+        <button class="nav-tab" data-view="load">Beban Trafo <span class="tab-badge" id="bTrafo">-</span></button>
         <button class="nav-tab" data-view="lines">Beban Penghantar <span class="tab-badge" id="bLines">-</span></button>
-        <button class="nav-tab" data-view="monthly">Beban Puncak Bulanan <span class="tab-badge" id="bMonthly">-</span></button>
         <button class="nav-tab" data-view="temp">Tren Suhu (°C)</button>
         <button class="nav-tab" data-view="sf6">Monitoring Counter PMT <span class="tab-badge" id="bSf6">-</span></button>
         <button class="nav-tab" data-view="oltc">Monitoring Counter OLTC <span class="tab-badge" id="bOltc">-</span></button>
@@ -336,7 +335,7 @@
 
       <div class="card" id="cardLoadTable">
         <div class="card-hdr">
-          <h3>Rekap Beban Harian Trafo Tenaga (Ekstraksi Logsheet 2026)</h3>
+          <h3>1. Rekap Beban Puncak Harian Trafo Tenaga (Logsheet 2026)</h3>
           <span class="hint">Klik baris mana saja untuk membuka grafik kurva 24 jam (Beban MW, Suhu &amp; Tap)</span>
         </div>
         <div class="table-wrap">
@@ -351,85 +350,10 @@
           </table>
         </div>
       </div>
-    </section>
-
-    <!-- TAB 2L: PEMBEBANAN TERTINGGI PENGHANTAR / SUTT -->
-    <section id="view-lines" class="view">
-      <div class="kpi-grid">
-        <div class="kpi-card kpi-teal" data-line-pick="" title="Klik untuk tampilkan seluruh penghantar">
-          <div class="kpi-label">Total Penghantar Terpantau</div>
-          <div class="kpi-val" id="kLineCnt">-</div>
-          <div class="kpi-sub">SUTET 275 kV • SUTT 150 kV &amp; 70 kV</div>
-        </div>
-        <div class="kpi-card kpi-red" data-line-pick="topmw" title="Klik untuk membuka kurva 24 jam penghantar MW tertinggi">
-          <div class="kpi-label">Beban Penghantar Tertinggi</div>
-          <div class="kpi-val" id="kLineMaxMw">-</div>
-          <div class="kpi-sub" id="kLineMaxMwSub">-</div>
-        </div>
-        <div class="kpi-card kpi-orange" data-line-pick="topamp" title="Klik untuk membuka kurva 24 jam penghantar arus tertinggi">
-          <div class="kpi-label">Arus Penghantar Tertinggi</div>
-          <div class="kpi-val" id="kLineMaxAmp">-</div>
-          <div class="kpi-sub" id="kLineMaxAmpSub">-</div>
-        </div>
-        <div class="kpi-card kpi-blue" data-line-pick="150" title="Klik untuk filter penghantar 150 kV (klik lagi untuk semua)">
-          <div class="kpi-label">Penghantar 150 kV / 275 kV</div>
-          <div class="kpi-val" id="kLineHv">-</div>
-          <div class="kpi-sub" id="kLineHvSub">Klik untuk filter 150 kV</div>
-        </div>
-      </div>
-
-      <div class="chart-grid-2">
-        <div class="card"><div class="card-hdr"><h3>Top 15 Penghantar / PHT Beban Tertinggi (MW)</h3></div><div class="chart-box"><canvas id="chLineTopMw"></canvas></div></div>
-        <div class="card"><div class="card-hdr"><h3>Kurva Beban Harian 24 Jam (Top 5 Penghantar / PHT MW Tertinggi)</h3></div><div class="chart-box"><canvas id="chLineCurve24"></canvas></div></div>
-      </div>
-
-      <div class="card" id="cardLineTable">
-        <div class="card-hdr">
-          <h3>Ranking Pembebanan Tertinggi Penghantar / SUTT (Logsheet 2026)</h3>
-          <span class="hint">Diurutkan dari MW tertinggi → terendah • Klik baris untuk kurva 24 jam (MW &amp; Arus A)</span>
-        </div>
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>No</th><th>ULTG</th><th>GI</th><th>Penghantar / Bay Line</th><th>Teg (kV)</th><th>Tgl Logsheet</th>
-                <th>MW Rata²</th><th>MW Tertinggi</th><th>Arus Max (A)</th><th>Teg Rata² (kV)</th><th>Jam Puncak</th>
-              </tr>
-            </thead>
-            <tbody id="tbLines"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 2B: BEBAN PUNCAK BULANAN 2026 -->
-    <section id="view-monthly" class="view">
-      <div class="kpi-grid">
-        <div class="kpi-card kpi-teal" data-mp-pick="">
-          <div class="kpi-label">Trafo Terdata Bulanan</div>
-          <div class="kpi-val" id="kMpCnt">-</div>
-          <div class="kpi-sub">Rekap beban puncak bulanan 2026</div>
-        </div>
-        <div class="kpi-card kpi-red" data-mp-pick="top" title="Klik untuk membuka grafik bulanan trafo puncak tertinggi">
-          <div class="kpi-label">Beban Puncak Tertinggi 2026</div>
-          <div class="kpi-val" id="kMpMax">-</div>
-          <div class="kpi-sub" id="kMpMaxSub">-</div>
-        </div>
-        <div class="kpi-card kpi-orange" data-mp-pick="high">
-          <div class="kpi-label">Pembebanan Puncak ≥ 75%</div>
-          <div class="kpi-val" id="kMpHigh">-</div>
-          <div class="kpi-sub">Klik untuk filter trafo beban tinggi</div>
-        </div>
-        <div class="kpi-card kpi-blue" data-mp-pick="full12">
-          <div class="kpi-label">Data 12 Bulan Penuh (Jan–Des)</div>
-          <div class="kpi-val" id="kMpFull">-</div>
-          <div class="kpi-sub">ULTG Bangka &amp; Belitung (30-menit penuh)</div>
-        </div>
-      </div>
 
       <div class="chart-grid-2">
         <div class="card">
-          <div class="card-hdr"><h3>Tren Beban Puncak Bulanan Jan–Des 2026 (Top 6 Trafo 12 Bulan)</h3></div>
+          <div class="card-hdr"><h3>Tren Beban Puncak Bulanan Jan–Des 2026 (Top 6 Trafo)</h3></div>
           <div class="chart-box"><canvas id="chMpTrend"></canvas></div>
         </div>
         <div class="card">
@@ -440,8 +364,8 @@
 
       <div class="card">
         <div class="card-hdr">
-          <h3>Matrix Beban Puncak Bulanan Trafo Tenaga 2026 (MW)</h3>
-          <span class="hint">Nilai puncak tiap bulan (MW) &bull; Sel tercetak tebal = bulan puncak tertinggi 2026</span>
+          <h3>2. Matrix Beban Puncak Bulanan Trafo Tenaga 2026 (MW)</h3>
+          <span class="hint">Nilai puncak tiap bulan (MW) &bull; Sel merah tebal = bulan puncak tertinggi 2026 &bull; Klik baris untuk grafik bulanan</span>
         </div>
         <div class="table-wrap">
           <table class="data-table">
@@ -454,6 +378,55 @@
               </tr>
             </thead>
             <tbody id="tbMonthly"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2L: BEBAN PUNCAK PENGHANTAR / PHT -->
+    <section id="view-lines" class="view">
+      <div class="kpi-grid">
+        <div class="kpi-card kpi-teal" data-line-pick="" title="Klik untuk tampilkan seluruh penghantar">
+          <div class="kpi-label">Total Penghantar / PHT Terpantau</div>
+          <div class="kpi-val" id="kLineCnt">-</div>
+          <div class="kpi-sub">SUTET 275 kV • SUTT 150 kV &amp; 70 kV</div>
+        </div>
+        <div class="kpi-card kpi-red" data-line-pick="topmw" title="Klik untuk membuka kurva 24 jam penghantar MW tertinggi">
+          <div class="kpi-label">Beban Puncak Penghantar Tertinggi</div>
+          <div class="kpi-val" id="kLineMaxMw">-</div>
+          <div class="kpi-sub" id="kLineMaxMwSub">-</div>
+        </div>
+        <div class="kpi-card kpi-orange" data-line-pick="topamp" title="Klik untuk membuka kurva 24 jam penghantar arus tertinggi">
+          <div class="kpi-label">Arus Puncak Penghantar Tertinggi</div>
+          <div class="kpi-val" id="kLineMaxAmp">-</div>
+          <div class="kpi-sub" id="kLineMaxAmpSub">-</div>
+        </div>
+        <div class="kpi-card kpi-blue" data-line-pick="150" title="Klik untuk filter penghantar 150 kV (klik lagi untuk semua)">
+          <div class="kpi-label">Penghantar 150 kV / 275 kV</div>
+          <div class="kpi-val" id="kLineHv">-</div>
+          <div class="kpi-sub" id="kLineHvSub">Klik untuk filter 150 kV</div>
+        </div>
+      </div>
+
+      <div class="chart-grid-2">
+        <div class="card"><div class="card-hdr"><h3>Top 15 Penghantar / PHT Beban Puncak Tertinggi (MW)</h3></div><div class="chart-box"><canvas id="chLineTopMw"></canvas></div></div>
+        <div class="card"><div class="card-hdr"><h3>Kurva Beban Puncak Harian 24 Jam (Top 5 Penghantar / PHT)</h3></div><div class="chart-box"><canvas id="chLineCurve24"></canvas></div></div>
+      </div>
+
+      <div class="card" id="cardLineTable">
+        <div class="card-hdr">
+          <h3>Ranking Beban Puncak Penghantar / PHT 2026 (Logsheet 2026)</h3>
+          <span class="hint">Diurutkan dari MW puncak tertinggi → terendah • Klik baris untuk kurva 24 jam (MW, Arus A &amp; kV)</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>No</th><th>ULTG</th><th>GI</th><th>Penghantar / Bay Line</th><th>Teg (kV)</th><th>Tgl Logsheet</th>
+                <th>MW Rata²</th><th>MW Puncak</th><th>Arus Max (A)</th><th>Teg Rata² (kV)</th><th>Jam Puncak</th>
+              </tr>
+            </thead>
+            <tbody id="tbLines"></tbody>
           </table>
         </div>
       </div>
@@ -668,7 +641,7 @@
 
   <script src="data.js?v=20261208_5"></script>
   <script src="penyaluran_data.js?v=20261208_1"></script>
-  <script src="app.js?v=20261208_8"></script>
+  <script src="app.js?v=20261208_9"></script>
   <script src="penyaluran_view.js?v=20261208_2"></script>
 </body>
 </html>
