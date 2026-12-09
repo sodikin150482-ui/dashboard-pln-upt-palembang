@@ -556,14 +556,14 @@
           <div class="kpi-sub" id="kOltcMaxSub">-</div>
         </div>
         <div class="kpi-card kpi-orange" data-oltc-pick="high" title="Klik untuk filter OLTC dengan counter kumulatif ≥ 20.000">
-          <div class="kpi-label">OLTC Counter Tinggi (≥ 20.000)</div>
-          <div class="kpi-val" id="kOltcHigh">-</div>
-          <div class="kpi-sub">Perlu monitoring jadwal overhaul OLTC</div>
+          <div class="kpi-label">Rata-rata Kinerja OLTC (All Unit)</div>
+          <div class="kpi-val" id="kOltcAvgDay">-</div>
+          <div class="kpi-sub" id="kOltcAvgSub">- kali/bulan • - unit ≥20rb</div>
         </div>
-        <div class="kpi-card kpi-blue" data-oltc-pick="tap" title="Klik untuk menuju tabel pergerakan tap harian">
-          <div class="kpi-label">Total Perpindahan Tap Terakhir / Hari</div>
-          <div class="kpi-val" id="kTapOps">-</div>
-          <div class="kpi-sub">Tercatat dari Logsheet 2026</div>
+        <div class="kpi-card kpi-blue" data-oltc-pick="toprate" title="Klik untuk melihat detail OLTC dengan kinerja tertinggi/hari">
+          <div class="kpi-label">Kinerja Counter Tertinggi / Hari</div>
+          <div class="kpi-val" id="kOltcTopRate">-</div>
+          <div class="kpi-sub" id="kOltcTopRateSub">-</div>
         </div>
       </div>
 
@@ -573,22 +573,23 @@
           <div class="chart-box"><canvas id="chOltcTopCnt"></canvas></div>
         </div>
         <div class="card">
-          <div class="card-hdr"><h3>Top 12 Trafo Aktivitas Perpindahan Tap Harian Tertinggi (Logsheet 2026)</h3></div>
+          <div class="card-hdr"><h3>Top 15 Rata-rata Kinerja Counter OLTC Tertinggi (Kali / Hari)</h3></div>
           <div class="chart-box"><canvas id="chOltcTapTop"></canvas></div>
         </div>
       </div>
 
       <div class="card" id="cardOltcMaster">
         <div class="card-hdr">
-          <h3>1. Rekap Counter OLTC — Counter Terakhir &amp; Counter Kumulatif</h3>
-          <span class="hint">Diurutkan dari Counter Kumulatif tertinggi → terendah • Klik baris untuk detail counter OLTC</span>
+          <h3>1. Perhitungan Rata-rata Kinerja Counter OLTC (Stand Awal → Stand Akhir)</h3>
+          <span class="hint">Selisih = Stand Akhir − Stand Awal • Klik baris untuk rincian rumus &amp; kinerja per unit</span>
         </div>
         <div class="table-wrap">
           <table class="data-table">
             <thead>
               <tr>
                 <th>No</th><th>ULTG</th><th>GI</th><th>Bay / Trafo</th><th>MVA</th><th>Merk / Tipe OLTC</th>
-                <th>Stand Terakhir (Logsheet)</th><th>Perpindahan Tap / Hari</th><th>Counter Kumulatif</th><th>Kategori Counter</th>
+                <th>Stand Awal</th><th>Stand Akhir</th><th>Selisih Kerja</th><th>Periode &amp; Basis</th>
+                <th>Rata² / Hari</th><th>Rata² / Bulan</th><th>Rata² / Tahun</th><th>% Interval Har</th>
               </tr>
             </thead>
             <tbody id="tbOltcMaster"></tbody>
@@ -637,9 +638,9 @@
     </div>
   </div>
 
-  <script src="data.js?v=20261208_5"></script>
+  <script src="data.js?v=20261209_1"></script>
   <script src="penyaluran_data.js?v=20261208_1"></script>
-  <script src="app.js?v=20261208_9"></script>
+  <script src="app.js?v=20261209_1"></script>
   <script src="penyaluran_view.js?v=20261208_2"></script>
 </body>
 </html>
