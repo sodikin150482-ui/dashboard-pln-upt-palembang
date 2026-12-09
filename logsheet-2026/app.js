@@ -178,9 +178,9 @@
   // ==================== TAB 2: TREN BEBAN ====================
   function renderLoad() {
     const list = filterList(TRAFOS, t => `${t.ultg} ${t.gi} ${t.trafo} ${t.prtMerk || ''} ${t.prtRatio || ''} ${t.dateStr}`)
-      .slice().sort((a, b) => (b.mwMax ?? -1) - (a.mwMax ?? -1));
+      .slice().sort((a, b) => (b.loadPct ?? -1) - (a.loadPct ?? -1) || (b.mwMax ?? -1) - (a.mwMax ?? -1));
     const withMw = list.filter(t => t.mwMax !== null && t.mwMax > 0);
-    const top = withMw[0];
+    const top = [...withMw].sort((a, b) => (b.mwMax ?? -1) - (a.mwMax ?? -1))[0];
     const highLoad = list.filter(t => t.loadPct !== null && t.loadPct >= 70);
     const withPct = list.filter(t => t.loadPct !== null);
     const avgPct = withPct.length ? (withPct.reduce((s, t) => s + t.loadPct, 0) / withPct.length).toFixed(1) : '-';
@@ -269,8 +269,8 @@
   // ==================== TAB 2L: BEBAN PENGHANTAR / SUTT ====================
   function renderLines() {
     const base = filterList(LINES, l => `${l.ultg} ${l.gi} ${l.line} ${l.konduktor || ''} ${l.tegKv} ${l.dateStr}`)
-      .slice().sort((a, b) => (b.mwMax ?? -1) - (a.mwMax ?? -1));
-    const topMw = base.find(l => l.mwMax !== null);
+      .slice().sort((a, b) => (b.loadPct ?? -1) - (a.loadPct ?? -1) || (b.mwMax ?? -1) - (a.mwMax ?? -1));
+    const topMw = [...base].filter(l => l.mwMax !== null).sort((a, b) => b.mwMax - a.mwMax)[0];
     const topAmp = [...base].filter(l => l.ampMax !== null).sort((a, b) => b.ampMax - a.ampMax)[0];
     const topPct = [...base].filter(l => l.loadPct !== null && l.loadPct !== undefined).sort((a, b) => b.loadPct - a.loadPct)[0];
 
@@ -389,7 +389,7 @@
   function renderMonthly() {
     const mNames = ['','Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
     const base = filterList(MONTHLY, r => `${r.ultg} ${r.gi} ${r.trafo} ${r.source || ''}`)
-      .slice().sort((a, b) => (b.yearMax ?? -1) - (a.yearMax ?? -1));
+      .slice().sort((a, b) => (b.loadPctMax ?? -1) - (a.loadPctMax ?? -1) || (b.yearMax ?? -1) - (a.yearMax ?? -1));
     const withVal = base.filter(r => r.yearMax !== null && r.yearMax > 0);
     const top = withVal[0];
     const high = base.filter(r => r.loadPctMax !== null && r.loadPctMax >= 75);
