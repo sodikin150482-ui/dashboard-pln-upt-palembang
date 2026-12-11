@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <link rel="stylesheet" href="styles.css?v=20261207_10" />
+  <link rel="stylesheet" href="styles.css?v=20261211_1" />
 </head>
 <body>
   <header class="topbar topbar-2row">
@@ -28,10 +28,10 @@
     </div>
     <div class="topbar-nav-row">
       <nav class="main-nav" id="mainNav">
-        <button class="nav-btn active" data-view="overview">Overview &amp; Detail Aset</button>
-        <button class="nav-btn" data-view="per-mtu">Perbandingan 3 Periode &amp; AHI per MTU</button>
-        <button class="nav-btn" data-view="roadmap">Roadmap Obsolete (P0–P4)</button>
-        <button class="nav-btn" data-view="riwayat">Riwayat Penggantian MTU</button>
+        <button class="nav-btn active" data-view="overview">Overview</button>
+        <button class="nav-btn" data-view="per-mtu">3 Periode &amp; AHI</button>
+        <button class="nav-btn" data-view="roadmap">Roadmap P0–P4</button>
+        <button class="nav-btn" data-view="riwayat">Riwayat Ganti</button>
       </nav>
       <div class="topbar-actions">
         <details class="sheet-menu">
@@ -45,7 +45,7 @@
             <a href="https://docs.google.com/spreadsheets/d/1OI63e0vaAf0fE1Q2mnx0zlXSpkvnhCFPJ5oFOZheVS8/edit#gid=785983593" target="_blank" rel="noopener">SHEET REALISASI PENGGANTIAN MTU &#8599;</a>
             <a href="https://docs.google.com/spreadsheets/d/1CD1tOqPBVJGrQRZMQNQUsMVtnN5QFGTe/edit" target="_blank" rel="noopener">TREND UJI MINYAK TRAFO, DGA &amp; OLTC &#8599;</a>
             <div class="sd-group">Dashboard Online Terkait</div>
-            <a href="./minyak-trafo/" target="_blank" rel="noopener">Buka Dashboard Minyak Trafo, DGA &amp; OLTC &#8599;</a>
+            <a href="https://sodikin150482-ui.github.io/dashboard-pln-upt-palembang/minyak-trafo/" target="_blank" rel="noopener">Buka Dashboard Minyak Trafo, DGA &amp; OLTC &#8599;</a>
           </div>
         </details>
         <button id="btnOpenSync" class="btn btn-outline">Sinkronisasi &#8635;</button>
@@ -62,7 +62,7 @@
 
     <!-- Filter Bar -->
     <section class="filter-card">
-      <div class="filter-grid">
+      <div class="filter-grid filter-grid-simple">
         <div class="field">
           <label for="fUltg">ULTG</label>
           <select id="fUltg"><option value="">Semua ULTG</option></select>
@@ -72,13 +72,9 @@
           <select id="fGi"><option value="">Semua GI</option></select>
         </div>
         <div class="field">
-          <label for="fBay">Bay</label>
-          <select id="fBay"><option value="">Semua Bay</option></select>
-        </div>
-        <div class="field">
           <label for="fAhi">Klasifikasi AHI</label>
           <select id="fAhi">
-            <option value="">Semua Klasifikasi AHI</option>
+            <option value="">Semua AHI</option>
             <option value="5 - Critical">5 - Critical (Kritis)</option>
             <option value="4 - Poor">4 - Poor (Waspada)</option>
             <option value="3 - Fair">3 - Fair (Perhatian)</option>
@@ -86,6 +82,24 @@
             <option value="1 - Very Good">1 - Very Good (Sangat Baik)</option>
             <option value="Belum Dinilai">Belum Dinilai</option>
           </select>
+        </div>
+        <div class="field field-search">
+          <label for="fSearch">Pencarian Cepat</label>
+          <input id="fSearch" type="text" placeholder="Cari GI, Bay, Penempatan, Pemicu..." />
+        </div>
+        <div class="field field-btn">
+          <label>&nbsp;</label>
+          <button type="button" class="btn btn-ghost" onclick="document.getElementById('mtuAdvFilters').classList.toggle('open');this.classList.toggle('active')">Lanjutan &#9662;</button>
+        </div>
+        <div class="field field-btn">
+          <label>&nbsp;</label>
+          <button id="btnReset" class="btn btn-ghost">Reset</button>
+        </div>
+      </div>
+      <div id="mtuAdvFilters" class="filter-advanced">
+        <div class="field">
+          <label for="fBay">Bay</label>
+          <select id="fBay"><option value="">Semua Bay</option></select>
         </div>
         <div class="field">
           <label for="fPrio">Prioritas (P0–P4)</label>
@@ -108,14 +122,6 @@
             <option value="MEMBAIK">MEMBAIK</option>
             <option value="-">Belum Ada Tren</option>
           </select>
-        </div>
-        <div class="field field-search">
-          <label for="fSearch">Pencarian Cepat</label>
-          <input id="fSearch" type="text" placeholder="Cari GI, Bay, Penempatan, Parameter Pemicu..." />
-        </div>
-        <div class="field field-btn">
-          <label>&nbsp;</label>
-          <button id="btnReset" class="btn btn-ghost">Reset</button>
         </div>
       </div>
     </section>
@@ -155,7 +161,11 @@
     </section>
 
     <!-- Charts Grid -->
-    <section class="charts-grid">
+    <div class="section-toolbar">
+      <span class="section-lbl">Grafik Ringkasan AHI MTU</span>
+      <button type="button" class="btn-mini" onclick="var g=document.getElementById('mtuChartsGrid');g.classList.toggle('is-collapsed');this.textContent=g.classList.contains('is-collapsed')?'Tampilkan Grafik':'Sembunyikan Grafik'">Sembunyikan Grafik</button>
+    </div>
+    <section class="charts-grid" id="mtuChartsGrid">
       <div class="chart-card">
         <div class="card-head">
           <h3>Distribusi Klasifikasi AHI</h3>

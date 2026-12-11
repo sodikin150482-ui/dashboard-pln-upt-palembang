@@ -280,3 +280,69 @@ body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background
 .topbar-nav-row.topbar-nav-end {
   justify-content: flex-end;
 }
+
+
+/* === SIMPLIFIED CLEAN UI OVERRIDES (2026-12-11) === */
+.topbar.topbar-2row { padding: 10px 20px 8px; gap: 6px; }
+.topbar h1 { font-size: 16.5px; }
+.topbar .subtitle { font-size: 11.5px; opacity: .9; }
+.brand-danantara { padding: 5px 10px; }
+.brand-danantara .logo-danantara { height: 28px; }
+.brand-pln-right { padding: 5px 10px 4px; min-width: 104px; }
+.brand-pln-right .logo-pln-stack { height: 26px; }
+
+.nav-tabs { padding: 0 20px; gap: 4px; }
+.nav-tab { padding: 9px 13px; font-size: 12.5px; }
+
+.filter-bar { padding: 9px 20px; gap: 8px; }
+.filter-group { min-width: 135px; }
+.filter-group select, .filter-group input { height: 32px; font-size: 12px; }
+.btn-ghost { height: 32px; padding: 0 12px; font-size: 12px; }
+.btn-ghost.active { background: #0d9488; color: #fff; }
+
+.filter-advanced {
+  display: none; width: 100%; padding-top: 8px; margin-top: 4px;
+  border-top: 1px dashed var(--border); gap: 8px; flex-wrap: wrap; align-items: flex-end;
+}
+.filter-advanced.open { display: flex; }
+
+.container { margin: 14px auto; padding: 0 18px 28px; }
+.kpi-grid { gap: 10px; margin-bottom: 14px; }
+.kpi-card { padding: 11px 14px; border-radius: 10px; border-top-width: 3px; }
+.kpi-val { font-size: 24px; margin: 2px 0; }
+.kpi-sub { font-size: 11px; }
+
+.section-toolbar {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 8px;
+}
+.section-lbl { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; }
+.hdr-actions { display: flex; align-items: center; gap: 10px; }
+.btn-mini {
+  background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1;
+  padding: 4px 10px; border-radius: 6px; font-size: 11.5px; font-weight: 600; cursor: pointer;
+}
+.btn-mini:hover { background: #e2e8f0; color: #0f172a; }
+
+.chart-grid-2 { gap: 12px; margin-bottom: 14px; }
+.chart-grid-2.is-collapsed { display: none; }
+.chart-box { height: 225px; }
+.card { padding: 14px; border-radius: 10px; margin-bottom: 14px; }
+
+/* Mode Ringkas Overview Table: sembunyikan kolom sekunder (ULTG=2, Teg=5, Pabrikan=6, Air=11, BDV OLTC=13, Prio OLTC=14, Skor Max=15) */
+.data-table.compact-ov th:nth-child(2),
+.data-table.compact-ov td:nth-child(2),
+.data-table.compact-ov th:nth-child(5),
+.data-table.compact-ov td:nth-child(5),
+.data-table.compact-ov th:nth-child(6),
+.data-table.compact-ov td:nth-child(6),
+.data-table.compact-ov th:nth-child(11),
+.data-table.compact-ov td:nth-child(11),
+.data-table.compact-ov th:nth-child(13),
+.data-table.compact-ov td:nth-child(13),
+.data-table.compact-ov th:nth-child(14),
+.data-table.compact-ov td:nth-child(14),
+.data-table.compact-ov th:nth-child(15),
+.data-table.compact-ov td:nth-child(15) {
+  display: none;
+}
