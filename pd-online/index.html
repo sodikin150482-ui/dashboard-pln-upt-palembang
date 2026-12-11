@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard PD Online Kubikel 20 kV — PLN UPT Palembang</title>
+  <link rel="stylesheet" href="styles.css?v=20261211_1" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <header class="topbar topbar-2row">
+    <div class="topbar-brand-row">
+      <div class="brand-danantara">
+        <img src="logo-danantara.svg" alt="Danantara Indonesia" class="logo-danantara" />
+      </div>
+      <div class="topbar-title-center">
+        <div class="unit-kicker">PT PLN (PERSERO) UIP3B SUMATERA &bull; UPT PALEMBANG</div>
+        <h1>Dashboard PD Online Kubikel 20 kV — Prioritas &amp; Analisa</h1>
+        <p class="subtitle">Monitoring TEV, Ultrasonic &amp; RFCT/HFCT (Jun–Nov 2026) &bull; <span id="genTime">-</span> &bull; <strong id="metaTotal">-</strong> Kubikel</p>
+      </div>
+      <div class="brand-pln-right">
+        <img src="logo-pln.svg" alt="PT PLN (Persero)" class="logo-pln-stack" />
+        <div class="brand-pln-label">PLN UPT PALEMBANG</div>
+      </div>
+    </div>
+    <div class="topbar-nav-row">
+      <nav class="main-nav" id="mainNav">
+        <button class="nav-btn active" data-view="overview">Overview &amp; Prioritas</button>
+        <button class="nav-btn" data-view="analysis">Analisa &amp; Rekomendasi (<span id="actBadge">0</span>)</button>
+        <button class="nav-btn" data-view="realisasi">Realisasi per GI</button>
+      </nav>
+      <div class="topbar-actions">
+        <details class="sheet-menu">
+          <summary class="btn btn-outline">Akses Spreadsheet &#9662;</summary>
+          <div class="sheet-dropdown">
+            <div class="sd-group">Google Sheets &amp; Sumber Data</div>
+            <a id="sourceLink" href="https://docs.google.com/spreadsheets/d/185d3NWqWmHNnjIv9GFPtrL2L6MqE6h8XZnVzOGK_nCI/edit" target="_blank" rel="noopener">REKAPITULASI PD ONLINE UPT PALEMBANG &#8599;</a>
+            <a href="https://docs.google.com/spreadsheets/d/1hk0ljysb5cKN27yPTYz4C6eqnotbOReWu0twOiST5Hw/edit" target="_blank" rel="noopener">TREND PENGUJIAN MTU UPT PALEMBANG &#8599;</a>
+            <a href="https://docs.google.com/spreadsheets/d/1CD1tOqPBVJGrQRZMQNQUsMVtnN5QFGTe/edit" target="_blank" rel="noopener">TREND UJI MINYAK TRAFO, DGA &amp; OLTC &#8599;</a>
+            <div class="sd-group">Dashboard Online Terkait</div>
+            <a href="https://sodikin150482-ui.github.io/dashboard-pln-upt-palembang/" target="_blank" rel="noopener">Dashboard Trend &amp; AHI MTU + Roadmap &#8599;</a>
+            <a href="https://sodikin150482-ui.github.io/dashboard-pln-upt-palembang/minyak-trafo/" target="_blank" rel="noopener">Dashboard Minyak Trafo, DGA &amp; OLTC &#8599;</a>
+          </div>
+        </details>
+        <button id="btnExportCsv" class="btn btn-primary">Ekspor CSV</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="filter-bar">
+    <div class="filter-group">
+      <label for="fUltg">ULTG</label>
+      <select id="fUltg"><option value="">Semua ULTG</option></select>
+    </div>
+    <div class="filter-group">
+      <label for="fGi">Gardu Induk</label>
+      <select id="fGi"><option value="">Semua GI</option></select>
+    </div>
+    <div class="filter-group">
+      <label for="fPrio">Prioritas</label>
+      <select id="fPrio">
+        <option value="">Semua Prioritas</option>
+        <option value="P0 - Kritis">P0 - Kritis (&lt;1 Bln)</option>
+        <option value="P1 - Urgent">P1 - Urgent (1–3 Bln)</option>
+        <option value="P2 - Waspada">P2 - Waspada</option>
+        <option value="P4 - Normal">P4 - Normal</option>
+        <option value="Belum Diukur">Belum Diukur</option>
+      </select>
+    </div>
+    <div class="filter-group search-group">
+      <label for="fSearch">Pencarian Cepat</label>
+      <input id="fSearch" type="text" placeholder="Cari GI, Bay, Nama Kubikel, Merk, Analisa..." />
+    </div>
+    <button type="button" id="btnAdv" class="btn btn-ghost" onclick="document.getElementById('advFilters').classList.toggle('open');this.classList.toggle('active')">Lanjutan &#9662;</button>
+    <button id="btnReset" class="btn btn-ghost">Reset</button>
+
+    <div id="advFilters" class="filter-advanced">
+      <div class="filter-group">
+        <label for="fComp">Kompartemen Anomali</label>
+        <select id="fComp">
+          <option value="">Semua Kompartemen</option>
+          <option value="Komp. Bawah">Kompartemen Bawah</option>
+          <option value="Komp. PMT">Kompartemen PMT</option>
+          <option value="Busbar">Busbar</option>
+          <option value="Kabel Power">Kabel Power</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label for="fTrend">Tren 6 Bulan (TEV)</label>
+        <select id="fTrend">
+          <option value="">Semua Tren</option>
+          <option value="NAIK">NAIK (Memburuk)</option>
+          <option value="STABIL">STABIL</option>
+          <option value="TURUN">TURUN (Membaik)</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label for="fMonth">Bulan Uji Terakhir</label>
+        <select id="fMonth"><option value="">Semua Bulan</option></select>
+      </div>
+    </div>
+  </section>
+
+  <main class="container">
+    <!-- VIEW 1: OVERVIEW & PRIORITAS -->
+    <section id="view-overview" class="view active">
+      <div class="kpi-grid">
+        <div class="kpi-card kpi-blue" data-quick-prio="">
+          <div class="kpi-label">Total Kubikel</div>
+          <div class="kpi-val" id="kTotal">-</div>
+          <div class="kpi-sub" id="kTotalSub">-</div>
+        </div>
+        <div class="kpi-card kpi-red" data-quick-prio="P0 - Kritis">
+          <div class="kpi-label">P0 - Kritis</div>
+          <div class="kpi-val" id="kP0">-</div>
+          <div class="kpi-sub">PD aktif / TEV ≥30 dB</div>
+        </div>
+        <div class="kpi-card kpi-orange" data-quick-prio="P1 - Urgent">
+          <div class="kpi-label">P1 - Urgent</div>
+          <div class="kpi-val" id="kP1">-</div>
+          <div class="kpi-sub">PD menengah / multi-surface</div>
+        </div>
+        <div class="kpi-card kpi-yellow" data-quick-prio="P2 - Waspada">
+          <div class="kpi-label">P2 - Waspada</div>
+          <div class="kpi-val" id="kP2">-</div>
+          <div class="kpi-sub">PD rendah / monitoring</div>
+        </div>
+        <div class="kpi-card kpi-green" data-quick-prio="P4 - Normal">
+          <div class="kpi-label">P4 - Normal</div>
+          <div class="kpi-val" id="kP4">-</div>
+          <div class="kpi-sub" id="kP4Sub">Kondisi sehat</div>
+        </div>
+      </div>
+
+      <div class="section-toolbar">
+        <span class="section-lbl">Grafik Ringkasan PD Online (Jun–Nov 2026)</span>
+        <button type="button" class="btn-mini" onclick="var g=document.getElementById('ovCharts');g.classList.toggle('is-collapsed');this.textContent=g.classList.contains('is-collapsed')?'Tampilkan Grafik':'Sembunyikan Grafik'">Sembunyikan Grafik</button>
+      </div>
+      <div class="chart-grid-2" id="ovCharts">
+        <div class="card">
+          <div class="card-hdr"><h3>Tren Bulanan Kondisi PD Online (Jun–Nov 2026)</h3></div>
+          <div class="chart-box"><canvas id="chMonthly"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-hdr"><h3>Top 10 Gardu Induk Risiko PD Tertinggi (P0 &amp; P1)</h3></div>
+          <div class="chart-box"><canvas id="chTopGi"></canvas></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr">
+          <div>
+            <h3>Daftar Prioritas Kubikel 20 kV <span class="count-tag" id="rowCountTag">0</span></h3>
+          </div>
+          <div class="hdr-actions">
+            <button type="button" class="btn-mini" onclick="var t=document.getElementById('tblMain');t.classList.toggle('compact-ov');this.textContent=t.classList.contains('compact-ov')?'Tampilkan Semua Kolom':'Mode Ringkas'">Tampilkan Semua Kolom</button>
+            <span class="hint">Klik baris untuk analisa &amp; grafik 6 bulan</span>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table compact-ov" id="tblMain">
+            <thead>
+              <tr>
+                <th>No</th><th>ULTG</th><th>Gardu Induk</th><th>Bay Trafo</th><th>Nama Kubikel</th>
+                <th>Merk / Thn</th><th>Bulan Uji</th><th>TEV Maks (dB)</th><th>Ultrasonic (dBµV)</th>
+                <th>Tren</th><th>Kompartemen</th><th>Prioritas</th><th>Ringkasan Analisa</th>
+              </tr>
+            </thead>
+            <tbody id="tbMain"></tbody>
+          </table>
+        </div>
+        <div class="pagination">
+          <span id="pageInfo">-</span>
+          <div class="page-btns">
+            <button id="btnPrev" class="btn-mini">&larr; Prev</button>
+            <button id="btnNext" class="btn-mini">Next &rarr;</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: ANALISA & REKOMENDASI -->
+    <section id="view-analysis" class="view">
+      <div class="chart-grid-2">
+        <div class="card">
+          <div class="card-hdr"><h3>Kompartemen Pemicu Anomali (P0 &amp; P1)</h3></div>
+          <div class="chart-box"><canvas id="chComp"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-hdr"><h3>Metode Deteksi Pemicu (TEV vs Ultrasonic vs RFCT)</h3></div>
+          <div class="chart-box"><canvas id="chMethod"></canvas></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr">
+          <h3>Rencana Tindak Lanjut Kubikel Prioritas (P0 - Kritis &amp; P1 - Urgent)</h3>
+          <span class="hint">Diurutkan dari risiko tertinggi • Klik baris untuk detail 4 kompartemen</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>No</th><th>Gardu Induk</th><th>Nama Kubikel</th><th>Prioritas</th>
+                <th>TEV Maks</th><th>Ultrasonic</th><th>Tren</th><th>Kompartemen Bermasalah</th>
+                <th>Analisa Teknis</th><th>Rekomendasi Tindak Lanjut</th>
+              </tr>
+            </thead>
+            <tbody id="tbAction"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: REALISASI PER GI -->
+    <section id="view-realisasi" class="view">
+      <div class="card">
+        <div class="card-hdr">
+          <h3>Realisasi &amp; Sebaran Risiko PD Online per Gardu Induk</h3>
+          <span class="hint">Klik baris GI untuk memfilter langsung ke Overview</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>No</th><th>ULTG</th><th>Gardu Induk</th><th>Total Kubikel</th>
+                <th>Terukur (Jun–Nov)</th><th>Terukur Nov 2026</th><th>% Cakupan</th>
+                <th>P0 Kritis</th><th>P1 Urgent</th><th>P2 Waspada</th><th>P4 Normal</th><th>Belum Diukur</th>
+              </tr>
+            </thead>
+            <tbody id="tbGi"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL DETAIL KUBIKEL -->
+  <div id="detailModal" class="modal hidden">
+    <div class="modal-backdrop" id="modalBackdrop"></div>
+    <div class="modal-content">
+      <div class="modal-hdr">
+        <div>
+          <h2 id="mTitle">-</h2>
+          <p class="subtitle" id="mSub">-</p>
+        </div>
+        <button id="btnCloseModal" class="btn-close">&times;</button>
+      </div>
+      <div class="modal-badges" id="mBadges"></div>
+      <div class="analysis-box" id="mAnalysis"></div>
+      <div class="modal-grid">
+        <div class="card">
+          <div class="card-hdr"><h4>Tren TEV Maksimum &amp; Ultrasonic (6 Bulan)</h4></div>
+          <div class="chart-box-sm"><canvas id="chModalTrend"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-hdr"><h4>Detail Pengukuran 4 Kompartemen (Terbaru)</h4></div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr><th>Kompartemen</th><th>TEV (dB)</th><th>PPC</th><th>Interpretasi TEV</th><th>US (dBµV)</th><th>Klasifikasi US</th><th>RFCT (pC)</th></tr>
+              </thead>
+              <tbody id="tbModalComp"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="data.js?v=20261211_1"></script>
+  <script src="app.js?v=20261211_1"></script>
+</body>
+</html>

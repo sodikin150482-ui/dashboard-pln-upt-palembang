@@ -1,0 +1,371 @@
+(function () {
+  const DATA = window.PD_DASHBOARD_DATA;
+  if (!DATA) return;
+
+  const state = {
+    view: 'overview',
+    ultg: '', gi: '', prio: '', comp: '', trend: '', month: '', search: '',
+    page: 1, pageSize: 50
+  };
+  const charts = {};
+
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+
+  function prioPill(p) {
+    if (p === 'P0 - Kritis') return '<span class="pill p-crit">P0 - Kritis</span>';
+    if (p === 'P1 - Urgent') return '<span class="pill p-poor">P1 - Urgent</span>';
+    if (p === 'P2 - Waspada') return '<span class="pill p-fair">P2 - Waspada</span>';
+    if (p === 'P4 - Normal') return '<span class="pill p-good">P4 - Normal</span>';
+    return '<span class="pill p-na">Belum Diukur</span>';
+  }
+  function trendPill(t) {
+    if (t === 'NAIK') return '<span class="pill t-up">&#9650; NAIK</span>';
+    if (t === 'TURUN') return '<span class="pill t-dn">&#9660; TURUN</span>';
+    if (t === 'STABIL') return '<span class="pill t-stb">&#8594; STABIL</span>';
+    return '<span class="pill p-na">-</span>';
+  }
+
+  function initMeta() {
+    $('genTime').textContent = 'Update: ' + DATA.generatedAt;
+    $('metaTotal').textContent = DATA.assets.length;
+    if (DATA.sourceUrl) $('sourceLink').href = DATA.sourceUrl;
+
+    const ultgs = [...new Set(DATA.assets.map(a => a.ultg).filter(Boolean))].sort();
+    ultgs.forEach(u => $('fUltg').insertAdjacentHTML('beforeend', `<option value="${esc(u)}">${esc(u)}</option>`));
+
+    populateGiDropdown('');
+    (DATA.monthLabels || []).slice().reverse().forEach(m => {
+      $('fMonth').insertAdjacentHTML('beforeend', `<option value="${esc(m)}">${esc(m)}</option>`);
+    });
+  }
+
+  function populateGiDropdown(ultg) {
+    const sel = $('fGi');
+    const cur = sel.value;
+    sel.innerHTML = '<option value="">Semua GI</option>';
+    const gis = [...new Set(DATA.assets.filter(a => !ultg || a.ultg === ultg).map(a => a.gi).filter(Boolean))].sort();
+    gis.forEach(g => sel.insertAdjacentHTML('beforeend', `<option value="${esc(g)}">${esc(g)}</option>`));
+    if (gis.includes(cur)) sel.value = cur;
+    else state.gi = '';
+  }
+
+  function getFiltered() {
+    const q = state.search.toLowerCase().trim();
+    return DATA.assets.filter(a => {
+      if (state.ultg && a.ultg !== state.ultg) return false;
+      if (state.gi && a.gi !== state.gi) return false;
+      if (state.prio && a.prio !== state.prio) return false;
+      if (state.comp && !(a.comps || []).includes(state.comp)) return false;
+      if (state.trend && a.trend !== state.trend) return false;
+      if (state.month && a.lastMonth !== state.month) return false;
+      if (q) {
+        const hay = `${a.ultg} ${a.gi} ${a.bay} ${a.kub} ${a.merk} ${a.type} ${a.analisa}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }
+
+  function destroyChart(id) {
+    if (charts[id]) { charts[id].destroy(); delete charts[id]; }
+  }
+
+  function renderAll() {
+    const rows = getFiltered();
+    const p0 = rows.filter(r => r.prio === 'P0 - Kritis').length;
+    const p1 = rows.filter(r => r.prio === 'P1 - Urgent').length;
+    const p2 = rows.filter(r => r.prio === 'P2 - Waspada').length;
+    const p4 = rows.filter(r => r.prio === 'P4 - Normal').length;
+    const meas = rows.filter(r => r.prio !== 'Belum Diukur').length;
+
+    $('kTotal').textContent = rows.length;
+    $('kTotalSub').textContent = `${meas} terukur (${rows.length ? Math.round(meas * 100 / rows.length) : 0}%)`;
+    $('kP0').textContent = p0;
+    $('kP1').textContent = p1;
+    $('kP2').textContent = p2;
+    $('kP4').textContent = p4;
+    $('kP4Sub').textContent = `${meas ? Math.round(p4 * 100 / meas) : 0}% dari terukur`;
+    $('actBadge').textContent = p0 + p1;
+    $('rowCountTag').textContent = rows.length;
+
+    document.querySelectorAll('.kpi-card[data-quick-prio]').forEach(c => {
+      c.classList.toggle('active', c.dataset.quickPrio === state.prio && state.prio !== '');
+    });
+
+    renderMainTable(rows);
+    renderOverviewCharts(rows);
+    renderAnalysisView(rows);
+    renderRealisasiView();
+  }
+
+  function renderMainTable(rows) {
+    const totalPages = Math.max(1, Math.ceil(rows.length / state.pageSize));
+    if (state.page > totalPages) state.page = totalPages;
+    const start = (state.page - 1) * state.pageSize;
+    const slice = rows.slice(start, start + state.pageSize);
+
+    const tb = $('tbMain');
+    if (!slice.length) {
+      tb.innerHTML = '<tr><td colspan="13" style="padding:24px;color:#64748b">Tidak ada kubikel yang sesuai filter.</td></tr>';
+    } else {
+      tb.innerHTML = slice.map((a, i) => `
+        <tr data-idx="${start + i}">
+          <td>${start + i + 1}</td>
+          <td class="left">${esc(a.ultg)}</td>
+          <td class="left"><strong>${esc(a.gi)}</strong></td>
+          <td class="left">${esc(a.bay)}</td>
+          <td class="left">${esc(a.kub)}</td>
+          <td>${esc(a.merk || '-')}${a.thn ? ' (' + esc(a.thn) + ')' : ''}</td>
+          <td>${esc(a.lastMonth)}</td>
+          <td><strong>${a.maxTev != null ? a.maxTev : '-'}</strong></td>
+          <td>${a.maxUs != null ? a.maxUs : '-'}</td>
+          <td>${trendPill(a.trend)}</td>
+          <td>${(a.comps || []).length ? esc(a.comps.join(', ')) : '-'}</td>
+          <td>${prioPill(a.prio)}</td>
+          <td class="wrap">${esc(a.analisa)}</td>
+        </tr>
+      `).join('');
+      tb.querySelectorAll('tr').forEach(tr => {
+        tr.addEventListener('click', () => openModal(rows[Number(tr.dataset.idx)]));
+      });
+    }
+    $('pageInfo').textContent = `Menampilkan ${rows.length ? start + 1 : 0}–${Math.min(start + state.pageSize, rows.length)} dari ${rows.length} kubikel (Hal ${state.page}/${totalPages})`;
+    $('btnPrev').disabled = state.page <= 1;
+    $('btnNext').disabled = state.page >= totalPages;
+  }
+
+  function renderOverviewCharts(rows) {
+    // 1. Monthly Trend
+    destroyChart('chMonthly');
+    const ms = DATA.monthlySummary || [];
+    charts.chMonthly = new Chart($('chMonthly'), {
+      type: 'bar',
+      data: {
+        labels: ms.map(m => m.label),
+        datasets: [
+          { label: 'P0 - Kritis', data: ms.map(m => m.p0), backgroundColor: '#dc2626' },
+          { label: 'P1 - Urgent', data: ms.map(m => m.p1), backgroundColor: '#ea580c' },
+          { label: 'P2 - Waspada', data: ms.map(m => m.p2), backgroundColor: '#eab308' },
+          { label: 'P4 - Normal', data: ms.map(m => m.p4), backgroundColor: '#16a34a' }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } },
+        scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } }
+      }
+    });
+
+    // 2. Top 10 GI by P0+P1
+    const giMap = {};
+    rows.forEach(a => {
+      if (!giMap[a.gi]) giMap[a.gi] = { gi: a.gi, p0: 0, p1: 0 };
+      if (a.prio === 'P0 - Kritis') giMap[a.gi].p0++;
+      if (a.prio === 'P1 - Urgent') giMap[a.gi].p1++;
+    });
+    const topGi = Object.values(giMap).filter(g => g.p0 + g.p1 > 0)
+      .sort((a, b) => (b.p0 * 10 + b.p1) - (a.p0 * 10 + a.p1)).slice(0, 10);
+
+    destroyChart('chTopGi');
+    charts.chTopGi = new Chart($('chTopGi'), {
+      type: 'bar',
+      data: {
+        labels: topGi.map(g => g.gi),
+        datasets: [
+          { label: 'P0 - Kritis', data: topGi.map(g => g.p0), backgroundColor: '#dc2626' },
+          { label: 'P1 - Urgent', data: topGi.map(g => g.p1), backgroundColor: '#ea580c' }
+        ]
+      },
+      options: {
+        indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } },
+        scales: { x: { stacked: true, beginAtZero: true }, y: { stacked: true } }
+      }
+    });
+  }
+
+  function renderAnalysisView(rows) {
+    const acts = rows.filter(r => r.prio === 'P0 - Kritis' || r.prio === 'P1 - Urgent');
+    const tb = $('tbAction');
+    if (!acts.length) {
+      tb.innerHTML = '<tr><td colspan="10" style="padding:24px;color:#16a34a;font-weight:600">Tidak ada kubikel P0/P1 pada filter saat ini.</td></tr>';
+    } else {
+      tb.innerHTML = acts.map((a, i) => `
+        <tr data-ai="${i}">
+          <td>${i + 1}</td>
+          <td class="left"><strong>${esc(a.gi)}</strong></td>
+          <td class="left">${esc(a.kub)}</td>
+          <td>${prioPill(a.prio)}</td>
+          <td><strong>${a.maxTev != null ? a.maxTev + ' dB' : '-'}</strong></td>
+          <td>${a.maxUs != null ? a.maxUs + ' dBµV' : '-'}</td>
+          <td>${trendPill(a.trend)}</td>
+          <td>${(a.comps || []).length ? esc(a.comps.join(', ')) : '-'}</td>
+          <td class="wrap">${esc(a.analisa)}</td>
+          <td class="wrap">${esc(a.rekom)}</td>
+        </tr>
+      `).join('');
+      tb.querySelectorAll('tr').forEach(tr => {
+        tr.addEventListener('click', () => openModal(acts[Number(tr.dataset.ai)]));
+      });
+    }
+
+    // Compartment & Method charts
+    const cc = { 'Komp. Bawah': 0, 'Komp. PMT': 0, 'Busbar': 0, 'Kabel Power': 0 };
+    const mc = { 'TEV': 0, 'Ultrasonic': 0, 'RFCT/HFCT': 0 };
+    acts.forEach(a => {
+      (a.comps || []).forEach(c => { if (cc[c] != null) cc[c]++; });
+      if (/TEV/i.test(a.analisa)) mc['TEV']++;
+      if (/Ultrasonic/i.test(a.analisa)) mc['Ultrasonic']++;
+      if (/RFCT/i.test(a.analisa)) mc['RFCT/HFCT']++;
+    });
+
+    destroyChart('chComp');
+    charts.chComp = new Chart($('chComp'), {
+      type: 'bar',
+      data: {
+        labels: Object.keys(cc),
+        datasets: [{ label: 'Jumlah Kubikel P0/P1', data: Object.values(cc), backgroundColor: ['#0f2942','#0d9488','#ea580c','#7c3aed'] }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+    });
+
+    destroyChart('chMethod');
+    charts.chMethod = new Chart($('chMethod'), {
+      type: 'doughnut',
+      data: {
+        labels: Object.keys(mc),
+        datasets: [{ data: Object.values(mc), backgroundColor: ['#2563eb','#dc2626','#14b8a6'] }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+    });
+  }
+
+  function renderRealisasiView() {
+    const list = (DATA.giSummary || []).filter(g => (!state.ultg || g.ultg === state.ultg) && (!state.gi || g.gi === state.gi));
+    const tb = $('tbGi');
+    tb.innerHTML = list.map((g, i) => {
+      const pct = g.total ? Math.round(g.measured * 100 / g.total) : 0;
+      return `
+        <tr data-gi="${esc(g.gi)}">
+          <td>${i + 1}</td>
+          <td class="left">${esc(g.ultg)}</td>
+          <td class="left"><strong>${esc(g.gi)}</strong></td>
+          <td>${g.total}</td>
+          <td>${g.measured}</td>
+          <td>${g.novMeasured}</td>
+          <td><strong>${pct}%</strong></td>
+          <td>${g.p0 ? `<span class="pill p-crit">${g.p0}</span>` : '0'}</td>
+          <td>${g.p1 ? `<span class="pill p-poor">${g.p1}</span>` : '0'}</td>
+          <td>${g.p2}</td>
+          <td>${g.p4}</td>
+          <td>${g.un}</td>
+        </tr>
+      `;
+    }).join('');
+    tb.querySelectorAll('tr').forEach(tr => {
+      tr.addEventListener('click', () => {
+        state.gi = tr.dataset.gi;
+        $('fGi').value = state.gi;
+        switchView('overview');
+        renderAll();
+      });
+    });
+  }
+
+  function openModal(a) {
+    if (!a) return;
+    $('mTitle').textContent = `${a.gi} — ${a.kub}`;
+    $('mSub').textContent = `${a.ultg} • Bay: ${a.bay || '-'} • Merk: ${a.merk || '-'} ${a.type || ''} (${a.thn || '-'}) • Uji Terakhir: ${a.lastMonth} (${a.tgl})`;
+    $('mBadges').innerHTML = `
+      ${prioPill(a.prio)}
+      ${trendPill(a.trend)}
+      <span class="pill p-na">TEV Maks: ${a.maxTev != null ? a.maxTev + ' dB' : '-'}</span>
+      <span class="pill p-na">Ultrasonic Maks: ${a.maxUs != null ? a.maxUs + ' dBµV' : '-'}</span>
+      ${a.maxRfct != null ? `<span class="pill p-na">RFCT: ${a.maxRfct} pC</span>` : ''}
+    `;
+    $('mAnalysis').innerHTML = `
+      <div><strong>Analisa Teknis:</strong> ${esc(a.analisa)}</div>
+      <div style="margin-top:5px"><strong>Rekomendasi:</strong> ${esc(a.rekom)}</div>
+    `;
+
+    $('tbModalComp').innerHTML = (a.detail || []).map(c => `
+      <tr>
+        <td class="left"><strong>${esc(c.n)}</strong></td>
+        <td>${c.tev != null ? c.tev : '-'}</td>
+        <td>${c.ppc != null ? c.ppc : '-'}</td>
+        <td class="left">${esc(c.ti || '-')}</td>
+        <td>${c.us != null ? c.us : '-'}</td>
+        <td>${esc(c.uk || '-')}</td>
+        <td>${c.rf != null ? c.rf : '-'}</td>
+      </tr>
+    `).join('') || '<tr><td colspan="7" style="color:#64748b">Belum ada pengukuran detail.</td></tr>';
+
+    destroyChart('chModalTrend');
+    charts.chModalTrend = new Chart($('chModalTrend'), {
+      type: 'line',
+      data: {
+        labels: DATA.monthLabels || [],
+        datasets: [
+          { label: 'TEV Maks (dB)', data: a.tevHist || [], borderColor: '#dc2626', backgroundColor: 'rgba(220,38,38,.12)', tension: .25, spanGaps: true, fill: true },
+          { label: 'Ultrasonic Maks (dBµV)', data: a.usHist || [], borderColor: '#2563eb', backgroundColor: 'rgba(37,99,235,.08)', tension: .25, spanGaps: true }
+        ]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { y: { beginAtZero: true } } }
+    });
+
+    $('detailModal').classList.remove('hidden');
+  }
+
+  function switchView(v) {
+    state.view = v;
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.view === v));
+    document.querySelectorAll('.view').forEach(s => s.classList.toggle('active', s.id === 'view-' + v));
+  }
+
+  function exportCsv() {
+    const rows = getFiltered();
+    const hdr = ['ULTG','GI','Bay','Kubikel','Merk','Tahun','Bulan Terakhir','TEV Maks (dB)','Ultrasonic (dBuV)','Tren','Kompartemen','Prioritas','Analisa','Rekomendasi'];
+    const lines = [hdr.join(',')].concat(rows.map(a => [
+      a.ultg, a.gi, a.bay, a.kub, a.merk, a.thn, a.lastMonth,
+      a.maxTev ?? '', a.maxUs ?? '', a.trend, (a.comps || []).join('; '), a.prio, a.analisa, a.rekom
+    ].map(v => '"' + String(v ?? '').replace(/"/g, '""') + '"').join(',')));
+    const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'PD_Online_Prioritas_UPT_Palembang.csv';
+    a.click();
+  }
+
+  // Bindings
+  document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => switchView(b.dataset.view)));
+  $('fUltg').addEventListener('change', e => { state.ultg = e.target.value; populateGiDropdown(state.ultg); state.page = 1; renderAll(); });
+  $('fGi').addEventListener('change', e => { state.gi = e.target.value; state.page = 1; renderAll(); });
+  $('fPrio').addEventListener('change', e => { state.prio = e.target.value; state.page = 1; renderAll(); });
+  $('fComp').addEventListener('change', e => { state.comp = e.target.value; state.page = 1; renderAll(); });
+  $('fTrend').addEventListener('change', e => { state.trend = e.target.value; state.page = 1; renderAll(); });
+  $('fMonth').addEventListener('change', e => { state.month = e.target.value; state.page = 1; renderAll(); });
+  $('fSearch').addEventListener('input', e => { state.search = e.target.value; state.page = 1; renderAll(); });
+  $('btnReset').addEventListener('click', () => {
+    state.ultg = state.gi = state.prio = state.comp = state.trend = state.month = state.search = '';
+    ['fUltg','fGi','fPrio','fComp','fTrend','fMonth','fSearch'].forEach(id => $(id).value = '');
+    populateGiDropdown('');
+    state.page = 1; renderAll();
+  });
+  document.querySelectorAll('.kpi-card[data-quick-prio]').forEach(c => {
+    c.addEventListener('click', () => {
+      const p = c.dataset.quickPrio;
+      state.prio = (state.prio === p) ? '' : p;
+      $('fPrio').value = state.prio;
+      state.page = 1; renderAll();
+    });
+  });
+  $('btnPrev').addEventListener('click', () => { if (state.page > 1) { state.page--; renderAll(); } });
+  $('btnNext').addEventListener('click', () => { state.page++; renderAll(); });
+  $('btnExportCsv').addEventListener('click', exportCsv);
+  $('btnCloseModal').addEventListener('click', () => $('detailModal').classList.add('hidden'));
+  $('modalBackdrop').addEventListener('click', () => $('detailModal').classList.add('hidden'));
+
+  initMeta();
+  renderAll();
+})();
