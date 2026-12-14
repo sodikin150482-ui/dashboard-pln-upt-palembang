@@ -281,6 +281,7 @@
       ${prioPill(a.prio)}
       ${trendPill(a.trend)}
       <span class="pill p-na">TEV Maks: ${a.maxTev != null ? a.maxTev + ' dB' : '-'}</span>
+      <span class="pill p-na">Severity: ${a.maxSev ? a.maxSev : 0}</span>
       <span class="pill p-na">Ultrasonic Maks: ${a.maxUs != null ? a.maxUs + ' dBµV' : '-'}</span>
       ${a.maxRfct != null ? `<span class="pill p-na">RFCT: ${a.maxRfct} pC</span>` : ''}
     `;
@@ -294,12 +295,13 @@
         <td class="left"><strong>${esc(c.n)}</strong></td>
         <td>${c.tev != null ? c.tev : '-'}</td>
         <td>${c.ppc != null ? c.ppc : '-'}</td>
-        <td class="left">${esc(c.ti || '-')}</td>
+        <td>${esc(c.tpp || '-')}</td>
+        <td>${c.sev ? c.sev : '-'}</td>
         <td>${c.us != null ? c.us : '-'}</td>
-        <td>${esc(c.uk || '-')}</td>
+        <td class="left">${esc((c.uk || '-') + (c.uss && c.uss !== 'Tidak ada' ? ' / ' + c.uss : ''))}</td>
         <td>${c.rf != null ? c.rf : '-'}</td>
       </tr>
-    `).join('') || '<tr><td colspan="7" style="color:#64748b">Belum ada pengukuran detail.</td></tr>';
+    `).join('') || '<tr><td colspan="8" style="color:#64748b">Belum ada pengukuran detail.</td></tr>';
 
     destroyChart('chModalTrend');
     charts.chModalTrend = new Chart($('chModalTrend'), {

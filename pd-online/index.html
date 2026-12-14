@@ -16,7 +16,7 @@
       <div class="topbar-title-center">
         <div class="unit-kicker">PT PLN (PERSERO) UIP3B SUMATERA &bull; UPT PALEMBANG</div>
         <h1>Dashboard PD Online Kubikel 20 kV — Prioritas &amp; Analisa</h1>
-        <p class="subtitle">Monitoring TEV, Ultrasonic &amp; RFCT/HFCT (Jun–Nov 2026) &bull; <span id="genTime">-</span> &bull; <strong id="metaTotal">-</strong> Kubikel</p>
+        <p class="subtitle">Standar <strong>EA Technology UltraTEV Plus² (TEV &times; PPC &times; PRPD &amp; Ultrasonic)</strong> &bull; Jun–Nov 2026 &bull; <span id="genTime">-</span> &bull; <strong id="metaTotal">-</strong> Kubikel</p>
       </div>
       <div class="brand-pln-right">
         <img src="logo-pln.svg" alt="PT PLN (Persero)" class="logo-pln-stack" />
@@ -113,22 +113,22 @@
         <div class="kpi-card kpi-red" data-quick-prio="P0 - Kritis">
           <div class="kpi-label">P0 - Kritis</div>
           <div class="kpi-val" id="kP0">-</div>
-          <div class="kpi-sub">PD aktif / TEV ≥30 dB</div>
+          <div class="kpi-sub">US PD / PRPD / TEV ≥30 &amp; PPC 0.5–30</div>
         </div>
         <div class="kpi-card kpi-orange" data-quick-prio="P1 - Urgent">
           <div class="kpi-label">P1 - Urgent</div>
           <div class="kpi-val" id="kP1">-</div>
-          <div class="kpi-sub">PD menengah / multi-surface</div>
+          <div class="kpi-sub">TEV 20–29 dB &amp; PPC 0.5–30</div>
         </div>
         <div class="kpi-card kpi-yellow" data-quick-prio="P2 - Waspada">
           <div class="kpi-label">P2 - Waspada</div>
           <div class="kpi-val" id="kP2">-</div>
-          <div class="kpi-sub">PD rendah / monitoring</div>
+          <div class="kpi-sub">TEV 10–19 dB / Cek Noise PPC&gt;30</div>
         </div>
         <div class="kpi-card kpi-green" data-quick-prio="P4 - Normal">
           <div class="kpi-label">P4 - Normal</div>
           <div class="kpi-val" id="kP4">-</div>
-          <div class="kpi-sub" id="kP4Sub">Kondisi sehat</div>
+          <div class="kpi-sub" id="kP4Sub">No TEV (PPC&lt;0.5) / Noise</div>
         </div>
       </div>
 
@@ -181,6 +181,17 @@
 
     <!-- VIEW 2: ANALISA & REKOMENDASI -->
     <section id="view-analysis" class="view">
+      <div class="card" style="padding:10px 14px;background:#f8fafc">
+        <details>
+          <summary style="cursor:pointer;font-weight:700;color:#0f2942;font-size:12.5px">Acuan Matriks Penilaian Resmi — EA Technology UltraTEV Plus² (TEV &times; PPC &times; PRPD) &amp; CIRED 2019 &#9662;</summary>
+          <div style="margin-top:8px;font-size:12px;color:#334155;line-height:1.5">
+            <strong>1. P0 - Kritis (&lt;1 Bln):</strong> Ultrasonic terkonfirmasi <code>PD</code> / <code>PRPD Terbentuk</code> / <code>Suara=Ada</code> (berapapun dBµV — EA Tech 2008 &amp; CIRED 2019), <em>atau</em> TEV Zona Merah (<code>≥30 dB</code>) dengan <code>PPC 0.5–30</code> (<code>0.5–6</code> = High Risk Internal Void; <code>6–30</code> = Floating Metalwork/Poor Contact), <em>atau</em> <code>PRPD TEV/RFCT Terbentuk</code>, <em>atau</em> ≥2 kompartemen TEV Amber.<br/>
+            <strong>2. P1 - Urgent (1–3 Bln):</strong> TEV Zona Amber (<code>20–29 dB</code>) dengan <code>PPC 0.5–30</code> (<code>0.5–6</code> = Internal PD Menengah; <code>6–30</code> = Surface PD, wajib cek Ultrasonic).<br/>
+            <strong>3. P2 - Waspada:</strong> TEV Zona Hijau (<code>10–19 dB</code>, <code>PPC 0.5–30</code>) atau <code>TEV ≥20 dB</code> dengan <code>PPC &gt;30</code> tanpa PRPD (dugaan <em>External Interference/Noise</em> — perlu verifikasi ulang).<br/>
+            <strong>4. P4 - Normal:</strong> <code>TEV &lt;10 dB</code> atau <code>PPC &lt;0.5</code> (<em>No TEV Detected</em>) dan Ultrasonic <code>Noise</code>. Severity = <code>10^(dB/20) &times; PPC</code> (EA Tech Conversion Table).
+          </div>
+        </details>
+      </div>
       <div class="chart-grid-2">
         <div class="card">
           <div class="card-hdr"><h3>Kompartemen Pemicu Anomali (P0 &amp; P1)</h3></div>
@@ -258,7 +269,7 @@
           <div class="table-wrap">
             <table class="data-table">
               <thead>
-                <tr><th>Kompartemen</th><th>TEV (dB)</th><th>PPC</th><th>Interpretasi TEV</th><th>US (dBµV)</th><th>Klasifikasi US</th><th>RFCT (pC)</th></tr>
+                <tr><th>Kompartemen</th><th>TEV (dB)</th><th>PPC</th><th>PRPD TEV</th><th>Severity</th><th>US (dBµV)</th><th>Klas / Suara US</th><th>RFCT (pC)</th></tr>
               </thead>
               <tbody id="tbModalComp"></tbody>
             </table>
@@ -268,7 +279,7 @@
     </div>
   </div>
 
-  <script src="data.js?v=20261211_2"></script>
-  <script src="app.js?v=20261211_2"></script>
+  <script src="data.js?v=20261214_1"></script>
+  <script src="app.js?v=20261214_1"></script>
 </body>
 </html>
