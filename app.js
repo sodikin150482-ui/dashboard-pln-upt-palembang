@@ -1083,9 +1083,12 @@
     if (vRm) vRm.classList.toggle('hidden', view !== 'roadmap');
     const vRw = el('viewRiwayat');
     if (vRw) vRw.classList.toggle('hidden', view !== 'riwayat');
+    const vSld = el('viewSld');
+    if (vSld) vSld.classList.toggle('hidden', view !== 'sld');
     if (view === 'per-mtu') renderPerMtuView();
     if (view === 'roadmap' && window.renderRoadmapView) window.renderRoadmapView();
     if (view === 'riwayat' && window.renderRiwayatView) window.renderRiwayatView();
+    if (view === 'sld' && window.renderSldView) window.renderSldView();
   }
 
   el('mainNav').querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => switchView(b.dataset.view)));
