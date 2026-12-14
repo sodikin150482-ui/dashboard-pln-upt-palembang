@@ -50,6 +50,7 @@
             <a href="https://docs.google.com/spreadsheets/d/1pLOU1z-mHOD6ZGJBTEId7wzh5hIj5hHUYi5q6GUGBlo/edit" target="_blank">📊 GS Bangka: Koba – Toboali – Kelapa – Mentok ↗</a>
           </div>
         </details>
+        <button id="btnOpenSync" class="btn btn-outline">Sinkronisasi &#8635;</button>
         <button id="btnExportCsv" class="btn btn-teal">Ekspor CSV</button>
       </div>
     </div>
@@ -640,7 +641,9 @@
 
   <script src="data.js?v=20261214_1046"></script>
   <script src="penyaluran_data.js?v=20261214_1046"></script>
-  <script src="app.js?v=20261209_4"></script>
+  <script src="app.js?v=20261214_2"></script>
   <script src="penyaluran_view.js?v=20261208_2"></script>
+  <script>window.SYNC_CFG = { localBase: 'http://localhost:8091', title: 'Dashboard Monitoring Penyaluran & Logsheet 2026', desc: 'Menarik Logsheet 32 GI & Pekerjaan Penyaluran 2026 terbaru dari Google Drive/Sheets, lalu publish otomatis ke GitHub Pages.' };</script>
+  <script src="sync_widget.js?v=20261214_1"></script>
 </body>
 </html>
