@@ -1,4 +1,69 @@
 (function () {
+  if (typeof Chart !== 'undefined' && !window.__plnDataLabelsRegistered) {
+    window.__plnDataLabelsRegistered = true;
+    const fmtVal = v => {
+      if (v == null || isNaN(v)) return '';
+      const n = Number(v);
+      if (n === 0) return '';
+      if (Number.isInteger(n)) return n.toLocaleString('id-ID');
+      return Math.abs(n) >= 100 ? Math.round(n).toLocaleString('id-ID') : n.toFixed(1).replace(/\.0$/, '');
+    };
+    Chart.register({
+      id: 'plnDataLabels',
+      afterDatasetsDraw(chart) {
+        const { ctx, config } = chart;
+        const type = config.type;
+        const isHoriz = config.options?.indexAxis === 'y';
+        const isStacked = Boolean(config.options?.scales?.x?.stacked || config.options?.scales?.y?.stacked);
+        ctx.save();
+        ctx.font = '700 10.5px "Segoe UI", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        chart.data.datasets.forEach((ds, di) => {
+          const meta = chart.getDatasetMeta(di);
+          if (meta.hidden) return;
+          const dsType = meta.type || type;
+          meta.data.forEach((el, idx) => {
+            const raw = ds.data[idx];
+            const val = (raw && typeof raw === 'object') ? (raw.y ?? raw.x) : raw;
+            const txt = fmtVal(val);
+            if (!txt) return;
+            if (dsType === 'doughnut' || dsType === 'pie') {
+              const span = (el.endAngle || 0) - (el.startAngle || 0);
+              if (span < 0.22) return;
+              const pos = el.tooltipPosition();
+              ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(15,23,42,.55)'; ctx.fillStyle = '#ffffff';
+              ctx.strokeText(txt, pos.x, pos.y); ctx.fillText(txt, pos.x, pos.y);
+            } else if (dsType === 'bar') {
+              const props = el.getProps(['x', 'y', 'base'], true);
+              if (isStacked) {
+                const sz = isHoriz ? Math.abs(props.x - props.base) : Math.abs(props.base - props.y);
+                if (sz < 15) return;
+                const cx = isHoriz ? (props.x + props.base) / 2 : props.x;
+                const cy = isHoriz ? props.y : (props.y + props.base) / 2;
+                ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(15,23,42,.55)'; ctx.fillStyle = '#ffffff';
+                ctx.strokeText(txt, cx, cy); ctx.fillText(txt, cx, cy);
+              } else if (isHoriz) {
+                ctx.textAlign = 'left'; ctx.fillStyle = '#0f172a';
+                ctx.fillText(txt, props.x + 5, props.y);
+                ctx.textAlign = 'center';
+              } else {
+                ctx.fillStyle = '#0f172a';
+                ctx.fillText(txt, props.x, Math.max(10, props.y - 8));
+              }
+            } else if (dsType === 'line') {
+              const pos = el.tooltipPosition();
+              if (!pos || isNaN(pos.x) || isNaN(pos.y)) return;
+              ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.fillStyle = '#0f172a';
+              ctx.strokeText(txt, pos.x, Math.max(10, pos.y - 10));
+              ctx.fillText(txt, pos.x, Math.max(10, pos.y - 10));
+            }
+          });
+        });
+        ctx.restore();
+      }
+    });
+  }
   const DATA = window.MTU_DASHBOARD_DATA;
   const ALL = DATA.assets;
   const MTUS = DATA.meta.mtus;
