@@ -37,6 +37,7 @@
         <button class="nav-tab" data-view="temp">Tren Suhu (°C)</button>
         <button class="nav-tab" data-view="sf6">Monitoring Counter PMT <span class="tab-badge" id="bSf6">-</span></button>
         <button class="nav-tab" data-view="oltc">Monitoring Counter OLTC <span class="tab-badge" id="bOltc">-</span></button>
+        <button class="nav-tab" data-view="sld">SLD GI 2026 <span class="tab-badge">33</span></button>
       </nav>
       <div class="top-actions">
         <details class="folder-menu">
@@ -48,6 +49,7 @@
             <a href="https://drive.google.com/drive/folders/1DddhD90d491N_h8ys135wiQqiYJGv1x8" target="_blank">📁 Folder Logsheet ULTG Belitung 2026 ↗</a>
             <a href="https://docs.google.com/spreadsheets/d/1jrMUGpLoNGDTYM2Ow4Zwrp3a6K3XfNqZztAV5CKYPEM/edit" target="_blank">📊 GS Bangka: Air Anyir – PKP – Sungailiat ↗</a>
             <a href="https://docs.google.com/spreadsheets/d/1pLOU1z-mHOD6ZGJBTEId7wzh5hIj5hHUYi5q6GUGBlo/edit" target="_blank">📊 GS Bangka: Koba – Toboali – Kelapa – Mentok ↗</a>
+            <a href="https://drive.google.com/drive/folders/123TO1qupqCjSiUSVQRWz73yU1-ye5141" target="_blank">🗺️ Folder SLD UPT Palembang (2024–2026) ↗</a>
           </div>
         </details>
         <button id="btnOpenSync" class="btn btn-outline">Sinkronisasi &#8635;</button>
@@ -616,6 +618,8 @@
         </div>
       </div>
     </section>
+    <!-- VIEW 9: GALERI & AUDIT SLD GI 2026 -->
+    <section id="view-sld" class="view"></section>
   </main>
 
   <!-- MODAL KURVA 24 JAM PER TRAFO -->
@@ -641,8 +645,10 @@
 
   <script src="data.js?v=20261214_1046"></script>
   <script src="penyaluran_data.js?v=20261214_1046"></script>
-  <script src="app.js?v=20261214_2"></script>
+  <script src="app.js?v=20261214_3"></script>
   <script src="penyaluran_view.js?v=20261208_2"></script>
+  <script src="sld_data.js?v=20261214_1"></script>
+  <script src="sld_view.js?v=20261214_1"></script>
   <script>window.SYNC_CFG = { localBase: 'http://localhost:8091', title: 'Dashboard Monitoring Penyaluran & Logsheet 2026', desc: 'Menarik Logsheet 32 GI & Pekerjaan Penyaluran 2026 terbaru dari Google Drive/Sheets, lalu publish otomatis ke GitHub Pages.' };</script>
   <script src="sync_widget.js?v=20261214_1"></script>
 </body>

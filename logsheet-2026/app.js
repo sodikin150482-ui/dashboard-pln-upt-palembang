@@ -923,14 +923,15 @@
       btn.classList.add('active');
       state.view = btn.dataset.view;
       el(`view-${state.view}`).classList.add('active');
-      renderCurrent();
+      if (state.view === 'sld' && window.renderSldView) window.renderSldView();
+      else renderCurrent();
     });
   });
 
-  el('fUltg').addEventListener('change', e => { state.ultg = e.target.value; updateGi(); renderCurrent(); });
-  el('fGi').addEventListener('change', e => { state.gi = e.target.value; updateBay(); renderCurrent(); });
+  el('fUltg').addEventListener('change', e => { state.ultg = e.target.value; updateGi(); if (state.view === 'sld' && window.renderSldView) window.renderSldView(); else renderCurrent(); });
+  el('fGi').addEventListener('change', e => { state.gi = e.target.value; updateBay(); if (state.view === 'sld' && window.renderSldView) window.renderSldView(); else renderCurrent(); });
   if (el('fBay')) el('fBay').addEventListener('change', e => { state.bay = e.target.value; renderCurrent(); });
-  el('fSearch').addEventListener('input', e => { state.search = e.target.value; renderCurrent(); });
+  el('fSearch').addEventListener('input', e => { state.search = e.target.value; if (state.view === 'sld' && window.renderSldView) window.renderSldView(); else renderCurrent(); });
   el('btnReset').addEventListener('click', () => {
     state.ultg = state.gi = state.bay = state.search = state.compFilter = state.loadPick = state.linePick = state.tempPick = state.sf6Pick = state.oltcPick = state.mpPick = '';
     el('fUltg').value = el('fGi').value = el('fSearch').value = '';
