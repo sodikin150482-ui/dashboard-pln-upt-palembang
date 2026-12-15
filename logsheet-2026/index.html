@@ -93,6 +93,14 @@
           </select>
         </div>
         <div class="filter-group">
+          <label for="pTglStart">Dari Tanggal</label>
+          <input id="pTglStart" type="date" min="2026-01-01" max="2026-12-31" style="min-width:135px" />
+        </div>
+        <div class="filter-group">
+          <label for="pTglEnd">Sampai Tanggal</label>
+          <input id="pTglEnd" type="date" min="2026-01-01" max="2026-12-31" style="min-width:135px" />
+        </div>
+        <div class="filter-group">
           <label for="pArea">Bidang / Area</label>
           <select id="pArea"><option value="">Semua Bidang</option></select>
         </div>
@@ -646,7 +654,7 @@
   <script src="data.js?v=20261214_1046"></script>
   <script src="penyaluran_data.js?v=20261214_1046"></script>
   <script src="app.js?v=20261214_3"></script>
-  <script src="penyaluran_view.js?v=20261208_2"></script>
+  <script src="penyaluran_view.js?v=20261215_1"></script>
   <script src="sld_data.js?v=20261214_1"></script>
   <script src="sld_view.js?v=20261214_1"></script>
   <script>window.SYNC_CFG = { localBase: 'http://localhost:8091', title: 'Dashboard Monitoring Penyaluran & Logsheet 2026', desc: 'Menarik Logsheet 32 GI & Pekerjaan Penyaluran 2026 terbaru dari Google Drive/Sheets, lalu publish otomatis ke GitHub Pages.' };</script>

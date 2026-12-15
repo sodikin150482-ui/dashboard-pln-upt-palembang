@@ -4,7 +4,25 @@
   const JOBS = PDATA.jobs || [];
   const M_NAMES = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
-  const pState = { bln: '', area: '', jenis: '', status: '', devPick: '', page: 1, devPage: 1, pageSize: 50 };
+  const pState = { bln: '', tglStart: '', tglEnd: '', area: '', jenis: '', status: '', devPick: '', page: 1, devPage: 1, pageSize: 50 };
+  const MON_MAP = { jan:1, feb:2, mar:3, apr:4, mei:5, may:5, jun:6, jul:7, agu:8, agt:8, aug:8, sep:9, okt:10, oct:10, nov:11, des:12, dec:12 };
+  function parseIsoDate(s) {
+    if (!s) return '';
+    const str = String(s).trim();
+    let m = str.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (m) return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
+    m = str.match(/^(\d{1,2})[-\/\s]+([A-Za-z]+)[-\/\s]+(\d{4})/);
+    if (m) {
+      const mo = MON_MAP[m[2].toLowerCase().slice(0,3)];
+      if (mo) return `${m[3]}-${String(mo).padStart(2,'0')}-${m[1].padStart(2,'0')}`;
+    }
+    m = str.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})/);
+    if (m) return `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;
+    return '';
+  }
+  JOBS.forEach(j => {
+    j._isoDate = parseIsoDate(j.realKel) || parseIsoDate(j.renKel) || parseIsoDate(j.realMas) || parseIsoDate(j.renMas);
+  });
   const pCharts = {};
   const el = id => document.getElementById(id);
 
@@ -65,6 +83,8 @@
       if (gf.gi && !giMatch(j.lok, gf.gi)) return false;
       if (gf.bay && !String(j.bay || '').toLowerCase().includes(gf.bay)) return false;
       if (pState.bln && String(j.bln) !== pState.bln) return false;
+      if (pState.tglStart && (!j._isoDate || j._isoDate < pState.tglStart)) return false;
+      if (pState.tglEnd && (!j._isoDate || j._isoDate > pState.tglEnd)) return false;
       if (pState.area && j.area !== pState.area) return false;
       if (pState.jenis && j.jenis !== pState.jenis) return false;
       if (!onlyDeviasi && pState.status && j.status !== pState.status) return false;
@@ -94,6 +114,8 @@
       areaSel.addEventListener('change', e => { pState.area = e.target.value; pState.page = 1; pState.devPage = 1; renderPenyaluran(); renderDeviasi(); });
     }
     if (el('pBln')) el('pBln').addEventListener('change', e => { pState.bln = e.target.value; pState.page = 1; pState.devPage = 1; renderPenyaluran(); renderDeviasi(); });
+    if (el('pTglStart')) el('pTglStart').addEventListener('change', e => { pState.tglStart = e.target.value; pState.page = 1; pState.devPage = 1; renderPenyaluran(); renderDeviasi(); });
+    if (el('pTglEnd')) el('pTglEnd').addEventListener('change', e => { pState.tglEnd = e.target.value; pState.page = 1; pState.devPage = 1; renderPenyaluran(); renderDeviasi(); });
     if (el('pJenis')) el('pJenis').addEventListener('change', e => { pState.jenis = e.target.value; pState.page = 1; pState.devPage = 1; renderPenyaluran(); renderDeviasi(); });
     if (el('pStatus')) el('pStatus').addEventListener('change', e => { pState.status = e.target.value; pState.page = 1; renderPenyaluran(); });
 
@@ -368,9 +390,9 @@
     a.click();
   };
   window.resetPenyaluranFilters = function () {
-    pState.bln = pState.area = pState.jenis = pState.status = pState.devPick = '';
+    pState.bln = pState.tglStart = pState.tglEnd = pState.area = pState.jenis = pState.status = pState.devPick = '';
     pState.page = pState.devPage = 1;
-    ['pBln','pArea','pJenis','pStatus'].forEach(id => { if (el(id)) el(id).value = ''; });
+    ['pBln','pTglStart','pTglEnd','pArea','pJenis','pStatus'].forEach(id => { if (el(id)) el(id).value = ''; });
   };
 
   initPenyaluranControls();
