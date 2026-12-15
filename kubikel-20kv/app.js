@@ -193,28 +193,32 @@
       options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { boxWidth: 11, font: { size: 10.5 } } } } }
     });
 
-    // 2. Yearly Trend Stacked Bar (2021-2026)
+    // 2. Yearly AHI (%) Trend Multi-Line (2021-2026)
     const yrs = ['2021', '2022', '2023', '2024', '2025', '2026'];
-    const jenisList = [
-      { k: 'PMT 20 KV', c: '#d97706' },
-      { k: 'CT 20 KV', c: '#2563eb' },
-      { k: 'PT / VT 20 KV', c: '#7c3aed' },
-      { k: 'KUBIKEL 20 KV', c: '#0d9488' }
+    const avgScore = arr => {
+      const sc = arr.filter(r => typeof r.score === 'number');
+      return sc.length ? Number((sc.reduce((s, r) => s + r.score, 0) / sc.length).toFixed(1)) : null;
+    };
+    const lineDefs = [
+      { label: 'Rata-rata Semua 20 kV', fn: y => avgScore(list.filter(r => r.tahun === y)), c: '#0f2942', w: 3, dash: [] },
+      { label: 'PMT 20 KV', fn: y => avgScore(list.filter(r => r.tahun === y && r.jenis === 'PMT 20 KV')), c: '#d97706', w: 2, dash: [] },
+      { label: 'CT 20 KV', fn: y => avgScore(list.filter(r => r.tahun === y && r.jenis === 'CT 20 KV')), c: '#2563eb', w: 2, dash: [] },
+      { label: 'PT / VT 20 KV', fn: y => avgScore(list.filter(r => r.tahun === y && r.jenis === 'PT / VT 20 KV')), c: '#7c3aed', w: 2, dash: [4, 3] }
     ];
     if (charts.yr) charts.yr.destroy();
     charts.yr = new Chart(el('chartYearTrend'), {
-      type: 'bar',
+      type: 'line',
       data: {
         labels: yrs,
-        datasets: jenisList.map(j => ({
-          label: j.k, backgroundColor: j.c, borderRadius: 4,
-          data: yrs.map(y => list.filter(r => r.tahun === y && r.jenis === j.k).length)
+        datasets: lineDefs.map(d => ({
+          label: d.label, data: yrs.map(d.fn), borderColor: d.c, backgroundColor: d.c,
+          borderWidth: d.w, borderDash: d.dash, tension: 0.25, pointRadius: 4, spanGaps: true, fill: false
         }))
       },
       options: {
         responsive: true, maintainAspectRatio: false,
-        scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } },
-        plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10.5 } } } }
+        scales: { y: { min: 60, max: 105, title: { display: true, text: 'Skor AHI (%)' } } },
+        plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } } }
       }
     });
 
@@ -269,7 +273,177 @@
     });
   }
 
+  function renderTrendAhiView(list) {
+    const sec = el('trendAhiSection');
+    if (!sec) return;
+    const isTrend = state.tab === 'trend';
+    sec.style.display = isTrend ? '' : 'none';
+    if (!isTrend) return;
+
+    const yrs = ['2021', '2022', '2023', '2024', '2025', '2026'];
+    const avgScore = arr => {
+      const sc = arr.filter(r => typeof r.score === 'number');
+      return sc.length ? Number((sc.reduce((s, r) => s + r.score, 0) / sc.length).toFixed(1)) : null;
+    };
+
+    // Chart A: Multi-line per Jenis Peralatan
+    if (charts.trMtu) charts.trMtu.destroy();
+    charts.trMtu = new Chart(el('chartTrMtu'), {
+      type: 'line',
+      data: {
+        labels: yrs,
+        datasets: [
+          { label: 'Semua 20 kV', data: yrs.map(y => avgScore(list.filter(r => r.tahun === y))), borderColor: '#0f2942', borderWidth: 3, tension: 0.25, pointRadius: 4, spanGaps: true },
+          { label: 'PMT 20 KV', data: yrs.map(y => avgScore(list.filter(r => r.tahun === y && r.jenis === 'PMT 20 KV'))), borderColor: '#d97706', borderWidth: 2, tension: 0.25, pointRadius: 4, spanGaps: true },
+          { label: 'CT 20 KV', data: yrs.map(y => avgScore(list.filter(r => r.tahun === y && r.jenis === 'CT 20 KV'))), borderColor: '#2563eb', borderWidth: 2, tension: 0.25, pointRadius: 4, spanGaps: true },
+          { label: 'PT / VT 20 KV', data: yrs.map(y => avgScore(list.filter(r => r.tahun === y && r.jenis === 'PT / VT 20 KV'))), borderColor: '#7c3aed', borderWidth: 2, borderDash: [4, 3], tension: 0.25, pointRadius: 4, spanGaps: true }
+        ]
+      },
+      options: { responsive: true, maintainAspectRatio: false, scales: { y: { min: 60, max: 105 } }, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } } } }
+    });
+
+    // Chart B: Stacked Bar Distribusi Kelas AHI per Tahun
+    const hiDefs = [
+      { k: '1 - Very Good', c: '#0284c7' },
+      { k: '2 - Good', c: '#16a34a' },
+      { k: '3 - Fair', c: '#eab308' },
+      { k: '4 - Poor', c: '#f97316' },
+      { k: '5 - Critical', c: '#dc2626' }
+    ];
+    if (charts.trDist) charts.trDist.destroy();
+    charts.trDist = new Chart(el('chartTrDist'), {
+      type: 'bar',
+      data: {
+        labels: yrs,
+        datasets: hiDefs.map(d => ({ label: d.k, backgroundColor: d.c, data: yrs.map(y => list.filter(r => r.tahun === y && r.hi === d.k).length) }))
+      },
+      options: { responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } }, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } } } }
+    });
+
+    // Chart C: Multi-line per ULTG
+    const ultgDefs = [
+      { u: 'ULTG BOOMBARU', c: '#0284c7' },
+      { u: 'ULTG KERAMASAN', c: '#16a34a' },
+      { u: 'ULTG BORANG', c: '#d97706' },
+      { u: 'ULTG BETUNG', c: '#dc2626' }
+    ];
+    if (charts.trUltg) charts.trUltg.destroy();
+    charts.trUltg = new Chart(el('chartTrUltg'), {
+      type: 'line',
+      data: {
+        labels: yrs,
+        datasets: ultgDefs.map(d => ({ label: d.u.replace('ULTG ', ''), data: yrs.map(y => avgScore(list.filter(r => r.tahun === y && r.ultg === d.u))), borderColor: d.c, borderWidth: 2.2, tension: 0.25, pointRadius: 4, spanGaps: true }))
+      },
+      options: { responsive: true, maintainAspectRatio: false, scales: { y: { min: 60, max: 105 } }, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } } } }
+    });
+
+    // Chart D: Bar Critical + Poor per Tahun
+    if (charts.trBad) charts.trBad.destroy();
+    charts.trBad = new Chart(el('chartTrBad'), {
+      type: 'bar',
+      data: {
+        labels: yrs,
+        datasets: [
+          { label: '5 - Critical', backgroundColor: '#dc2626', data: yrs.map(y => list.filter(r => r.tahun === y && r.hi === '5 - Critical').length) },
+          { label: '4 - Poor', backgroundColor: '#f97316', data: yrs.map(y => list.filter(r => r.tahun === y && r.hi === '4 - Poor').length) }
+        ]
+      },
+      options: { responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } }, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } } } }
+    });
+
+    // Matriks Tabel Trend AHI Tahunan
+    const matrixRows = [
+      { lbl: 'TOTAL ARMADA 20 KV', fn: y => list.filter(r => r.tahun === y), bold: true },
+      { lbl: '• PMT 20 KV', fn: y => list.filter(r => r.tahun === y && r.jenis === 'PMT 20 KV') },
+      { lbl: '• CT 20 KV', fn: y => list.filter(r => r.tahun === y && r.jenis === 'CT 20 KV') },
+      { lbl: '• PT / VT 20 KV', fn: y => list.filter(r => r.tahun === y && r.jenis === 'PT / VT 20 KV') },
+      { lbl: '• KUBIKEL 20 KV', fn: y => list.filter(r => r.tahun === y && r.jenis === 'KUBIKEL 20 KV') },
+      ...ultgDefs.map(d => ({ lbl: d.u, fn: y => list.filter(r => r.tahun === y && r.ultg === d.u) }))
+    ];
+    el('trMatrixTbody').innerHTML = matrixRows.map(mr => {
+      const vals = yrs.map(y => {
+        const sub = mr.fn(y);
+        const av = avgScore(sub);
+        return { av, n: sub.length };
+      });
+      const valid = vals.filter(v => v.av !== null);
+      let deltaHtml = '<span style="color:#94a3b8">-</span>';
+      if (valid.length >= 2) {
+        const diff = Number((valid[valid.length - 1].av - valid[0].av).toFixed(1));
+        const clr = diff > 0.5 ? '#15803d' : diff < -0.5 ? '#b91c1c' : '#0369a1';
+        const arrow = diff > 0.5 ? '&#9650; MEMBAIK' : diff < -0.5 ? '&#9660; MENURUN' : '&#9679; STABIL';
+        deltaHtml = `<span style="font-weight:700;color:${clr}">${arrow} (${diff >= 0 ? '+' : ''}${diff}%)</span>`;
+      }
+      const trStyle = mr.bold ? ' style="background:#f0f9ff;font-weight:700"' : '';
+      return `<tr${trStyle}><td>${mr.lbl}</td>${vals.map(v => `<td style="text-align:center">${v.av !== null ? `<strong>${v.av}%</strong> <span style="font-size:10.5px;color:#64748b">(${v.n})</span>` : '-'}</td>`).join('')}<td>${deltaHtml}</td></tr>`;
+    }).join('');
+  }
+
   function renderTable(list) {
+    if (state.tab === 'trend') {
+      // Build multi-year feeder trend comparison (Penyulang with >=2 test periods across years)
+      const grp = new Map();
+      list.forEach(r => {
+        const k = `${r.gi}|${r.peny}|${r.jenis}`;
+        if (!grp.has(k)) grp.set(k, []);
+        grp.get(k).push(r);
+      });
+      const trendItems = [];
+      grp.forEach(arr => {
+        if (arr.length < 2) return;
+        const sorted = arr.slice().sort((a, b) => a.tgl.localeCompare(b.tgl));
+        const first = sorted[0], last = sorted[sorted.length - 1];
+        const s1 = first.score, s2 = last.score;
+        let arah = 'STABIL';
+        if (typeof s1 === 'number' && typeof s2 === 'number') {
+          if (s2 < s1) arah = 'MEMBURUK';
+          else if (s2 > s1) arah = 'MEMBAIK';
+        }
+        trendItems.push({ first, last, cnt: sorted.length, arah, id: last.id });
+      });
+      const ordArah = { 'MEMBURUK': 0, 'MEMBAIK': 1, 'STABIL': 2 };
+      trendItems.sort((a, b) => (ordArah[a.arah] ?? 9) - (ordArah[b.arah] ?? 9) || b.last.tgl.localeCompare(a.last.tgl));
+
+      const totalPages = Math.max(1, Math.ceil(trendItems.length / state.pageSize));
+      if (state.page > totalPages) state.page = totalPages;
+      const start = (state.page - 1) * state.pageSize;
+      const slice = trendItems.slice(start, start + state.pageSize);
+      el('tblTitle').textContent = 'Perbandingan Trend AHI Multi-Tahun per Penyulang (≥ 2 Periode Uji)';
+      el('tblSub').textContent = 'Menampilkan pergeseran kondisi AHI dari pengujian awal ke pengujian terakhir — klik baris untuk grafik tren lengkap.';
+      el('rowCountInfo').textContent = `Menampilkan ${slice.length} dari ${trendItems.length} penyulang multi-periode`;
+      el('pageInfo').textContent = `Hal ${state.page} / ${totalPages}`;
+      el('btnPrev').disabled = state.page <= 1;
+      el('btnNext').disabled = state.page >= totalPages;
+
+      el('mainThead').innerHTML = `<tr>
+        <th style="width:36px">#</th><th>Jenis</th><th>ULTG</th><th>Gardu Induk</th><th>Penyulang</th><th>Jml Uji</th>
+        <th>Uji Awal</th><th>AHI Awal</th><th>Uji Terakhir</th><th>AHI Terakhir</th><th>Arah Trend AHI</th><th>Pemicu Terakhir</th>
+      </tr>`;
+      el('mainTbody').innerHTML = slice.map((t, i) => {
+        const aStyle = t.arah === 'MEMBURUK' ? 'background:#fee2e2;color:#b91c1c;border:1px solid #fecaca'
+          : t.arah === 'MEMBAIK' ? 'background:#dcfce7;color:#15803d;border:1px solid #bbf7d0'
+          : 'background:#e0f2fe;color:#0369a1;border:1px solid #bae6fd';
+        return `<tr data-rid="${t.id}" style="cursor:pointer">
+          <td>${start + i + 1}</td>
+          <td><span class="pill pill-mtu">${esc(t.last.jenis.replace(' 20 KV', ''))}</span></td>
+          <td>${esc(t.last.ultg)}</td><td><strong>${esc(t.last.gi)}</strong></td><td><strong>${esc(t.last.peny)}</strong></td>
+          <td style="text-align:center">${t.cnt}x</td>
+          <td style="white-space:nowrap">${esc(t.first.tgl)}</td><td>${hiBadge(t.first.hi)}</td>
+          <td style="white-space:nowrap"><strong>${esc(t.last.tgl)}</strong></td><td>${hiBadge(t.last.hi)}</td>
+          <td><span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;${aStyle}">${t.arah}</span></td>
+          <td class="col-wrap">${esc(t.last.trig)}</td>
+        </tr>`;
+      }).join('') || '<tr><td colspan="12" style="text-align:center;padding:24px;color:#64748b">Belum ada penyulang dengan ≥ 2 periode uji pada filter ini.</td></tr>';
+
+      el('mainTbody').querySelectorAll('tr[data-rid]').forEach(tr => {
+        tr.addEventListener('click', () => {
+          const rec = ALL.find(x => x.id === Number(tr.dataset.rid));
+          if (rec) openDetailModal(rec);
+        });
+      });
+      return;
+    }
+
     if (state.tab === 'siklus') {
       const lList = getFilteredLatest();
       const totalPages = Math.max(1, Math.ceil(lList.length / state.pageSize));
@@ -466,6 +640,7 @@
     const list = getFilteredRecords();
     renderKpis(list);
     renderCharts(list);
+    renderTrendAhiView(list);
     renderTable(list);
   }
 

@@ -29,6 +29,7 @@
     <div class="topbar-nav-row">
       <nav class="main-nav" id="mainNav">
         <button class="nav-btn active" data-tab="overview">Overview &amp; HI (<span id="bOverview">0</span>)</button>
+        <button class="nav-btn" data-tab="trend">Trend AHI (2021–2026)</button>
         <button class="nav-btn" data-tab="pmt">PMT 20 kV (<span id="bPmt">0</span>)</button>
         <button class="nav-btn" data-tab="ct">CT 20 kV (<span id="bCt">0</span>)</button>
         <button class="nav-btn" data-tab="pt">PT / VT 20 kV (<span id="bPt">0</span>)</button>
@@ -152,7 +153,7 @@
           <div class="chart-wrap"><canvas id="chartHiDist"></canvas></div>
         </div>
         <div class="chart-card">
-          <h3>Trend Pengujian Kubikel 20 kV per Tahun (2021–2026)</h3>
+          <h3>Trend Rata-rata Skor AHI (%) per Tahun (2021–2026)</h3>
           <div class="chart-wrap"><canvas id="chartYearTrend"></canvas></div>
         </div>
         <div class="chart-card">
@@ -164,6 +165,49 @@
           <div class="chart-wrap"><canvas id="chartTopGi"></canvas></div>
         </div>
       </div>
+    </section>
+
+    <!-- Dedicated Trend AHI (2021–2026) Section -->
+    <section id="trendAhiSection" style="display:none">
+      <div class="charts-grid" style="margin-bottom:14px">
+        <div class="chart-card">
+          <h3>Trend Rata-rata AHI (%) per Jenis Peralatan (2021–2026)</h3>
+          <div class="chart-wrap"><canvas id="chartTrMtu"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <h3>Trend Distribusi Kelas AHI per Tahun (2021–2026)</h3>
+          <div class="chart-wrap"><canvas id="chartTrDist"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <h3>Trend Rata-rata AHI (%) per ULTG (2021–2026)</h3>
+          <div class="chart-wrap"><canvas id="chartTrUltg"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <h3>Trend Unit Kritis &amp; Poor (4-Poor + 5-Critical) per Tahun</h3>
+          <div class="chart-wrap"><canvas id="chartTrBad"></canvas></div>
+        </div>
+      </div>
+
+      <section class="table-card" style="margin-bottom:14px">
+        <div class="table-head">
+          <div>
+            <h3>Matriks Trend Rata-rata AHI (%) per Tahun (2021–2026)</h3>
+            <p class="table-sub">Perbandingan perkembangan Skor Health Index (SKDIR 0520-2) per Jenis Peralatan &amp; per ULTG dari tahun ke tahun.</p>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>Kelompok (Jenis / ULTG)</th>
+                <th>2021</th><th>2022</th><th>2023</th><th>2024</th><th>2025</th><th>2026</th>
+                <th>Perubahan (Awal &rarr; Terakhir)</th>
+              </tr>
+            </thead>
+            <tbody id="trMatrixTbody"></tbody>
+          </table>
+        </div>
+      </section>
     </section>
 
     <!-- Main Data Table -->
@@ -224,7 +268,7 @@
     </div>
   </div>
 
-  <script src="data.js?v=20261215_5"></script>
-  <script src="app.js?v=20261215_5"></script>
+  <script src="data.js?v=20261215_6"></script>
+  <script src="app.js?v=20261215_6"></script>
 </body>
 </html>
