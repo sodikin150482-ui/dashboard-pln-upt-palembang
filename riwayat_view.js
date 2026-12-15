@@ -193,6 +193,47 @@
     });
   }
 
+  const MTU_ORDER = ['TRAFO', 'PMT', 'CT', 'CVT-PT', 'PMS', 'LA'];
+  const MTU_COLORS = {
+    'TRAFO':  { bg: '#eef2ff', fg: '#3730a3', bd: '#c7d2fe', label: 'TRAFO / IBT / REAKTOR' },
+    'PMT':    { bg: '#fff7ed', fg: '#9a3412', bd: '#fed7aa', label: 'PMT (Circuit Breaker)' },
+    'CT':     { bg: '#eff6ff', fg: '#1e40af', bd: '#bfdbfe', label: 'CT (Current Transformer)' },
+    'CVT-PT': { bg: '#ecfeff', fg: '#155e75', bd: '#a5f3fc', label: 'CVT / PT' },
+    'PMS':    { bg: '#fefce8', fg: '#854d0e', bd: '#fef08a', label: 'PMS (Disconnecting Switch)' },
+    'LA':     { bg: '#faf5ff', fg: '#6b21a8', bd: '#e9d5ff', label: 'LA (Lightning Arrester)' }
+  };
+
+  function renderMtuStrip(all) {
+    const strip = el('rwMtuStrip');
+    if (!strip) return;
+    const base = all.filter(x => {
+      if (curYear && !String(x.tanggal || '').startsWith(curYear)) return false;
+      if (curUltg && x.ultg !== curUltg) return false;
+      if (curGi && x.gi !== curGi) return false;
+      if (curBay && x.bay !== curBay) return false;
+      return true;
+    });
+    const mkBtn = (val, label, count) => {
+      const act = curMtu === val;
+      const bg = act ? '#00a2b9' : '#f8fafc';
+      const fg = act ? '#ffffff' : '#1e293b';
+      const bd = act ? '#00a2b9' : '#cbd5e1';
+      const bBg = act ? 'rgba(255,255,255,0.25)' : '#e2e8f0';
+      const bFg = act ? '#ffffff' : '#334155';
+      return `<button type="button" class="rw-mtu-chip" data-mtu="${val}" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;font-size:12px;font-weight:700;background:${bg};color:${fg};border:1px solid ${bd}">${label} <span style="background:${bBg};color:${bFg};padding:1px 7px;border-radius:999px;font-size:11px">${count}</span></button>`;
+    };
+    strip.innerHTML = '<span style="font-size:12px;font-weight:700;color:#334155;margin-right:2px">Kelompok Jenis MTU:</span>' +
+      mkBtn('', 'Semua MTU (Terkelompok)', base.length) +
+      MTU_ORDER.map(m => mkBtn(m, m, base.filter(x => x.mtu === m).length)).join('');
+    strip.querySelectorAll('.rw-mtu-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        curMtu = btn.dataset.mtu;
+        if (el('rwMtu')) el('rwMtu').value = curMtu;
+        render();
+      });
+    });
+  }
+
   function renderYearStrip(all) {
     const strip = el('rwYearStrip');
     if (!strip) return;
@@ -232,6 +273,7 @@
 
   function render() {
     const all = (window.MTU_RIWAYAT_PENGGANTIAN && window.MTU_RIWAYAT_PENGGANTIAN.items) || [];
+    renderMtuStrip(all);
     renderYearStrip(all);
     const list = getFiltered();
     const kpiBase = all.filter(x => {
@@ -359,7 +401,8 @@
 
     const tbody = el('rwTbody');
     if (!tbody) return;
-    tbody.innerHTML = list.map((x, idx) => {
+
+    const renderRow = (x, globalIdx, localNo) => {
       const stStyle = /SELESAI/i.test(x.status)
         ? 'background:#dcfce7;color:#15803d;border:1px solid #bbf7d0'
         : 'background:#e0f2fe;color:#0369a1;border:1px solid #bae6fd';
@@ -367,8 +410,8 @@
         ? dynCols.map(c => `<td style="text-align:right;white-space:nowrap">${c.fn(x)}</td>`).join('')
         : `<td style="white-space:normal">${renderAllMtuSummaryCell(x)}</td>`;
       return `
-        <tr data-rw-idx="${idx}" style="cursor:pointer" title="Klik baris atau badge kondisi untuk melihat perbandingan hasil uji">
-          <td>${idx + 1}</td>
+        <tr data-rw-idx="${globalIdx}" style="cursor:pointer" title="Klik baris atau badge kondisi untuk melihat perbandingan hasil uji">
+          <td>${localNo}</td>
           <td style="white-space:nowrap"><strong>${esc(x.tanggal)}</strong></td>
           <td style="white-space:nowrap;font-size:12px">${esc(x.waktu)}</td>
           <td><span class="pill pill-u">${esc(x.mtu)}</span></td>
@@ -385,7 +428,44 @@
           </td>
         </tr>
       `;
-    }).join('') || `<tr><td colspan="${totalColSpan}" style="text-align:center;padding:24px;color:#64748b">Tidak ada data riwayat penggantian sesuai filter.</td></tr>`;
+    };
+
+    if (!list.length) {
+      tbody.innerHTML = `<tr><td colspan="${totalColSpan}" style="text-align:center;padding:24px;color:#64748b">Tidak ada data riwayat penggantian sesuai filter.</td></tr>`;
+    } else if (!curMtu) {
+      // Group rows by Jenis MTU with colored section headers!
+      const parts = [];
+      const order = [...MTU_ORDER, ...new Set(list.map(x => x.mtu).filter(m => !MTU_ORDER.includes(m)))];
+      order.forEach(m => {
+        const grp = [];
+        list.forEach((x, gi) => { if (x.mtu === m) grp.push({ x, gi }); });
+        if (!grp.length) return;
+        const st = MTU_COLORS[m] || { bg: '#f1f5f9', fg: '#0f172a', bd: '#cbd5e1', label: m };
+        parts.push(`
+          <tr class="rw-group-hdr">
+            <td colspan="${totalColSpan}" style="background:${st.bg};color:${st.fg};border-top:2px solid ${st.bd};border-bottom:1px solid ${st.bd};padding:8px 12px;font-weight:800;font-size:12.5px">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+                <span>&#9656; ${esc(st.label)} &mdash; <span style="background:#fff;padding:2px 8px;border-radius:999px;font-size:11.5px;border:1px solid ${st.bd}">${grp.length} unit</span></span>
+                <button type="button" class="rw-focus-mtu" data-focus-mtu="${esc(m)}" style="cursor:pointer;background:#fff;color:${st.fg};border:1px solid ${st.bd};padding:3px 10px;border-radius:999px;font-size:11px;font-weight:700">Lihat Kolom Uji Khusus ${esc(m)} &rarr;</button>
+              </div>
+            </td>
+          </tr>
+        `);
+        grp.forEach((item, localIdx) => parts.push(renderRow(item.x, item.gi, localIdx + 1)));
+      });
+      tbody.innerHTML = parts.join('');
+    } else {
+      tbody.innerHTML = list.map((x, idx) => renderRow(x, idx, idx + 1)).join('');
+    }
+
+    tbody.querySelectorAll('.rw-focus-mtu').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        curMtu = btn.dataset.focusMtu;
+        if (el('rwMtu')) el('rwMtu').value = curMtu;
+        render();
+      });
+    });
 
     tbody.querySelectorAll('tr[data-rw-idx]').forEach(tr => {
       const item = list[Number(tr.dataset.rwIdx)];
