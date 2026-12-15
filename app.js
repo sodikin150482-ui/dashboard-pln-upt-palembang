@@ -79,7 +79,7 @@
 
   let state = { mtu: '', ultg: '', gi: '', bay: '', ahi: '', prio: '', trend: '', search: '', page: 1, pageSize: 25 };
   let filtered = [];
-  let charts = { donut: null, mtu: null, gi: null, trend: null, detail: null };
+  let charts = { donut: null, mtu: null, gi: null, trend: null, detail: null, perMtuHi: {} };
 
   // Elements
   const el = id => document.getElementById(id);
@@ -373,6 +373,149 @@
         scales: { y: { beginAtZero: true } },
         plugins: { legend: { display: false } }
       }
+    });
+
+    // 5. Grafik Health Index (HI / AHI) per Jenis MTU (6 Card: TRAFO, PMT, CT, CVT-PT, PMS, LA)
+    renderHiPerMtuCharts();
+  }
+
+  function renderHiPerMtuCharts() {
+    const grid = el('hiPerMtuGrid');
+    if (!grid) return;
+    Object.values(charts.perMtuHi || {}).forEach(c => { if (c) c.destroy(); });
+    charts.perMtuHi = {};
+
+    const q = state.search.trim().toLowerCase();
+    const baseAllMtu = ALL.filter(a => {
+      if (state.ultg && a.ultg !== state.ultg) return false;
+      if (state.gi && a.gi !== state.gi) return false;
+      if (state.bay && a.bay !== state.bay) return false;
+      if (state.trend && a.tr !== state.trend) return false;
+      if (q) {
+        const hay = `${a.mtu} ${a.ultg} ${a.gi} ${a.bay} ${a.pen} ${a.trig} ${a.ahi} ${a.prio || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    const HI_SCORE_MAP = {
+      '1 - Very Good': 100,
+      '2 - Good': 80,
+      '3 - Fair': 60,
+      '4 - Poor': 40,
+      '5 - Critical': 20
+    };
+    const SHORT_PILLS = [
+      { key: '1 - Very Good', lbl: 'VG',   bg: '#d1fae5', fg: '#065f46' },
+      { key: '2 - Good',      lbl: 'Good', bg: '#ecfccb', fg: '#3f6212' },
+      { key: '3 - Fair',      lbl: 'Fair', bg: '#fef9c3', fg: '#854d0e' },
+      { key: '4 - Poor',      lbl: 'Poor', bg: '#ffedd5', fg: '#9a3412' },
+      { key: '5 - Critical',  lbl: 'Crit', bg: '#fee2e2', fg: '#991b1b' },
+      { key: 'Belum Dinilai', lbl: 'BD',   bg: '#f1f5f9', fg: '#475569' }
+    ];
+
+    grid.innerHTML = MTUS.map(m => {
+      const rows = baseAllMtu.filter(a => a.mtu === m);
+      const cnt = {};
+      let sumHi = 0, tested = 0;
+      rows.forEach(a => {
+        cnt[a.ahi] = (cnt[a.ahi] || 0) + 1;
+        if (HI_SCORE_MAP[a.ahi] != null) { sumHi += HI_SCORE_MAP[a.ahi]; tested++; }
+      });
+      const avgHi = tested ? (sumHi / tested) : 0;
+      const hiCls = !tested ? 'hi-score-fair' : avgHi >= 75 ? 'hi-score-good' : avgHi >= 60 ? 'hi-score-fair' : 'hi-score-bad';
+      const hiText = tested ? `HI ${avgHi.toFixed(1)}% • ${fmtNum(rows.length)} unit` : `${fmtNum(rows.length)} unit`;
+      const safeId = m.replace(/[^a-zA-Z0-9]/g, '_');
+      const pillsHtml = SHORT_PILLS.map(p => {
+        const c = cnt[p.key] || 0;
+        if (!c) return '';
+        return `<span class="hi-mini-pill" data-mtu="${esc(m)}" data-ahi="${esc(p.key)}" style="background:${p.bg};color:${p.fg}" title="Filter ${esc(m)} • ${esc(p.key)}">${p.lbl}: ${fmtNum(c)}</span>`;
+      }).join('');
+      return `
+        <div class="hi-mtu-card ${state.mtu === m ? 'is-active' : ''}">
+          <div class="hi-mtu-head">
+            <div class="hi-mtu-title" data-pick-mtu="${esc(m)}" title="Klik untuk filter ${esc(m)}">HI ${esc(m)}</div>
+            <span class="hi-mtu-score ${hiCls}">${hiText}</span>
+          </div>
+          <div class="hi-mtu-wrap"><canvas id="chartHiMtu_${safeId}"></canvas></div>
+          <div class="hi-mtu-pills">${pillsHtml || '<span style="color:#94a3b8">Tidak ada data</span>'}</div>
+        </div>
+      `;
+    }).join('');
+
+    grid.querySelectorAll('[data-pick-mtu]').forEach(t => {
+      t.addEventListener('click', () => {
+        const m = t.dataset.pickMtu;
+        state.mtu = (state.mtu === m) ? '' : m;
+        state.page = 1;
+        buildMtuTabs();
+        updateBayDropdown();
+        applyFilters();
+      });
+    });
+    grid.querySelectorAll('.hi-mini-pill').forEach(p => {
+      p.addEventListener('click', () => {
+        const same = (state.mtu === p.dataset.mtu && state.ahi === p.dataset.ahi);
+        state.mtu = p.dataset.mtu;
+        state.ahi = same ? '' : p.dataset.ahi;
+        state.prio = '';
+        el('fAhi').value = state.ahi;
+        if (el('fPrio')) el('fPrio').value = '';
+        state.page = 1;
+        buildMtuTabs();
+        updateBayDropdown();
+        applyFilters();
+      });
+    });
+
+    MTUS.forEach(m => {
+      const safeId = m.replace(/[^a-zA-Z0-9]/g, '_');
+      const canvas = el(`chartHiMtu_${safeId}`);
+      if (!canvas) return;
+      const rows = baseAllMtu.filter(a => a.mtu === m);
+      const counts = AHI_ORDER.map(k => rows.filter(a => a.ahi === k).length);
+      charts.perMtuHi[m] = new Chart(canvas, {
+        type: 'doughnut',
+        data: {
+          labels: AHI_ORDER,
+          datasets: [{
+            data: counts,
+            backgroundColor: AHI_ORDER.map(k => AHI_COLORS[k]),
+            borderWidth: 2,
+            borderColor: '#fff',
+            offset: AHI_ORDER.map(k => (state.mtu === m && state.ahi === k) ? 8 : 0)
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false, cutout: '54%',
+          onClick: (evt, elems) => {
+            if (!elems.length) return;
+            const picked = AHI_ORDER[elems[0].index];
+            const same = (state.mtu === m && state.ahi === picked);
+            state.mtu = m;
+            state.ahi = same ? '' : picked;
+            state.prio = '';
+            el('fAhi').value = state.ahi;
+            if (el('fPrio')) el('fPrio').value = '';
+            state.page = 1;
+            buildMtuTabs();
+            updateBayDropdown();
+            applyFilters();
+          },
+          plugins: {
+            legend: { position: 'right', labels: { boxWidth: 10, font: { size: 10 }, padding: 6 } },
+            tooltip: {
+              callbacks: {
+                label: ctx => {
+                  const v = ctx.raw;
+                  const pct = rows.length ? ((v / rows.length) * 100).toFixed(1) : '0.0';
+                  return ` ${ctx.label}: ${fmtNum(v)} (${pct}%)`;
+                }
+              }
+            }
+          }
+        }
+      });
     });
   }
 
