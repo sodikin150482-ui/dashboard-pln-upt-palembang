@@ -123,10 +123,15 @@
   }
 
   let inited = false;
-  let curMtu = '', curUltg = '', curGi = '', curBay = '', curStatus = '', curSearch = '', curCritOnly = false;
+  let curYear = '', curMtu = '', curUltg = '', curGi = '', curBay = '', curStatus = '', curSearch = '', curCritOnly = false;
 
   function populateDropdowns() {
     const all = (window.MTU_RIWAYAT_PENGGANTIAN && window.MTU_RIWAYAT_PENGGANTIAN.items) || [];
+    const years = [...new Set(all.map(x => String(x.tanggal || '').slice(0, 4)).filter(y => /^\d{4}$/.test(y)))].sort().reverse();
+    if (el('rwYear')) {
+      el('rwYear').innerHTML = '<option value="">Semua Tahun</option>' + years.map(y => `<option value="${y}">${y}</option>`).join('');
+      el('rwYear').value = curYear;
+    }
     const ultgs = [...new Set(all.map(x => x.ultg).filter(Boolean))].sort();
     if (el('rwUltg')) {
       el('rwUltg').innerHTML = '<option value="">Semua ULTG</option>' + ultgs.map(u => `<option value="${esc(u)}">${esc(u)}</option>`).join('');
@@ -159,6 +164,7 @@
   function getFiltered() {
     const items = (window.MTU_RIWAYAT_PENGGANTIAN && window.MTU_RIWAYAT_PENGGANTIAN.items) || [];
     return items.filter(x => {
+      if (curYear && !String(x.tanggal || '').startsWith(curYear)) return false;
       if (curMtu && x.mtu !== curMtu) return false;
       if (curUltg && x.ultg !== curUltg) return false;
       if (curGi && x.gi !== curGi) return false;
@@ -260,7 +266,8 @@
   }
 
   function resetAllFilters() {
-    curMtu = ''; curUltg = ''; curGi = ''; curBay = ''; curStatus = ''; curSearch = ''; curCritOnly = false;
+    curYear = ''; curMtu = ''; curUltg = ''; curGi = ''; curBay = ''; curStatus = ''; curSearch = ''; curCritOnly = false;
+    if (el('rwYear')) el('rwYear').value = '';
     if (el('rwMtu')) el('rwMtu').value = '';
     if (el('rwUltg')) el('rwUltg').value = '';
     updateGiDropdown();
@@ -273,6 +280,7 @@
     if (!inited) {
       inited = true;
       populateDropdowns();
+      if (el('rwYear')) el('rwYear').addEventListener('change', e => { curYear = e.target.value; render(); });
       if (el('rwMtu')) el('rwMtu').addEventListener('change', e => { curMtu = e.target.value; render(); });
       if (el('rwUltg')) el('rwUltg').addEventListener('change', e => { curUltg = e.target.value; updateGiDropdown(); render(); });
       if (el('rwGi')) el('rwGi').addEventListener('change', e => { curGi = e.target.value; updateBayDropdown(); render(); });
