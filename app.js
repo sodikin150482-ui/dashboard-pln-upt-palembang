@@ -179,6 +179,35 @@
       }
       return true;
     });
+    if (state.mtu === 'CVT-PT') {
+      const cvtRank = a => {
+        if (!Array.isArray(a.m)) return 99;
+        let hasRed = false, paramCnt = 0;
+        a.m.forEach(m => {
+          if (m.p1 !== null && m.p1 !== undefined && m.p1 !== '' && m.p1 !== '-') {
+            paramCnt++;
+            const n = Number(String(m.p1).replace(',', '.'));
+            const nm = String(m.n || '').toLowerCase();
+            if (Number.isFinite(n)) {
+              if (nm.includes('tan delta') && n >= 1.0) hasRed = true;
+              else if (nm.includes('kapasitansi') && (n > 10 || n < -5)) hasRed = true;
+              else if (nm.includes('rasio') && Math.abs(n) >= 1.2) hasRed = true;
+              else if (nm.includes('isolasi')) {
+                const kvM = String(a.teg || '').match(/(\d+)/);
+                const kv = kvM ? Number(kvM[1]) : 150;
+                if ((kv > 0 ? n / kv : n) <= 5) hasRed = true;
+              }
+            }
+          }
+        });
+        if (a.ahi === '5 - Critical' || a.ahi === '4 - Poor') return 0;
+        if (hasRed) return 1;
+        if (paramCnt >= 2) return 2;
+        if (paramCnt === 1) return 3;
+        return 4;
+      };
+      filtered.sort((a, b) => cvtRank(a) - cvtRank(b));
+    }
     renderKpis();
     renderCharts();
     renderTable();
