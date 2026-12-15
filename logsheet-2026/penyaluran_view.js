@@ -20,8 +20,14 @@
     if (m) return `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;
     return '';
   }
+  function fmtIsoDisp(iso) {
+    if (!iso) return '-';
+    const p = iso.split('-');
+    return p.length === 3 ? `${p[2]}-${M_NAMES[Number(p[1])] || p[1]}-${p[0]}` : iso;
+  }
   JOBS.forEach(j => {
     j._isoDate = parseIsoDate(j.realKel) || parseIsoDate(j.renKel) || parseIsoDate(j.realMas) || parseIsoDate(j.renMas);
+    j._tglDisp = fmtIsoDisp(j._isoDate);
   });
   const pCharts = {};
   const el = id => document.getElementById(id);
@@ -274,6 +280,7 @@
     el('tbPenyaluran').innerHTML = slice.map((j, i) => `<tr class="clickable" data-jid="${j.id}">
       <td>${start + i + 1}</td>
       <td>${M_NAMES[j.bln] || j.bln}</td>
+      <td style="white-space:nowrap">${esc(j._tglDisp)}</td>
       <td class="left">${esc(j.ultg)}</td>
       <td class="left"><span class="pill p-na">${esc(j.area)}</span></td>
       <td class="left"><strong>${esc(j.lok)}</strong></td>
@@ -357,6 +364,7 @@
     el('tbDeviasi').innerHTML = slice.map((j, i) => `<tr class="clickable" data-jid="${j.id}">
       <td>${start + i + 1}</td>
       <td>${M_NAMES[j.bln] || j.bln}</td>
+      <td style="white-space:nowrap">${esc(j._tglDisp)}</td>
       <td class="left">${esc(j.ultg)}</td>
       <td class="left">${esc(j.area)}</td>
       <td class="left"><strong>${esc(j.lok)}</strong></td>
@@ -379,9 +387,9 @@
   window.renderDeviasiView = renderDeviasi;
   window.exportPenyaluranCsv = function (onlyDeviasi) {
     const list = filterJobs(onlyDeviasi);
-    const hdr = ['BLN','ULTG','BIDANG','LOKASI','BAY','URAIAN','JENIS','SIFAT','DURASI_RENCANA','DURASI_REALISASI','SELISIH_JAM','STATUS','KATEGORI_DEVIASI','ALASAN_DEVIASI'];
+    const hdr = ['BLN','TANGGAL','ULTG','BIDANG','LOKASI','BAY','URAIAN','JENIS','SIFAT','DURASI_RENCANA','DURASI_REALISASI','SELISIH_JAM','STATUS','KATEGORI_DEVIASI','ALASAN_DEVIASI'];
     const lines = [hdr.join(',')].concat(list.map(j => [
-      M_NAMES[j.bln]||j.bln, j.ultg, j.area, j.lok, j.bay, j.uraian, j.jenis, j.sifat,
+      M_NAMES[j.bln]||j.bln, j._tglDisp||'-', j.ultg, j.area, j.lok, j.bay, j.uraian, j.jenis, j.sifat,
       j.renDur??'', j.realDur??'', j.durDiff??'', j.status, j.devCat, j.alasan
     ].map(v => `"${String(v??'').replace(/"/g,'""')}"`).join(',')));
     const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
