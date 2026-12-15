@@ -399,6 +399,50 @@
       return;
     }
 
+    function fmtCvtShortVal(name, rawVal) {
+      const n = Number(String(rawVal).replace(',', '.'));
+      if (!Number.isFinite(n)) return esc(rawVal);
+      if (name.toLowerCase().includes('isolasi')) return n.toLocaleString('id-ID') + ' MΩ';
+      return n + '%';
+    }
+    function evalCvtParamLvl(name, rawVal, teg) {
+      if (rawVal === null || rawVal === undefined || rawVal === '' || rawVal === '-') return 0;
+      const n = Number(String(rawVal).replace(',', '.'));
+      if (!Number.isFinite(n)) return 0;
+      const kvM = String(teg || '').match(/(\d+)/);
+      const kv = kvM ? Number(kvM[1]) : 150;
+      const nm = String(name || '').toLowerCase();
+      if (nm.includes('rasio')) return Math.abs(n) >= 1.2 ? 4 : 2;
+      if (nm.includes('isolasi')) { const r = kv > 0 ? n / kv : n; return r <= 2 ? 5 : r <= 5 ? 4 : r <= 10 ? 3 : 2; }
+      if (nm.includes('kapasitansi')) return (n > 10 || n < -5) ? 5 : 2;
+      if (nm.includes('tan delta')) return n >= 1.0 ? 5 : n > 0.5 ? 2 : 1;
+      return 0;
+    }
+    function renderTrigCell(a) {
+      if (a.mtu !== 'CVT-PT' || !Array.isArray(a.m)) return esc(a.trig);
+      const shortLabels = {
+        'Error Rasio (%)': 'Rasio',
+        'Isolasi P-G (MΩ)': 'Iso P-G',
+        'Isolasi P-S (MΩ)': 'Iso P-S',
+        'Dev Kapasitansi (%)': 'Cap',
+        'Tan Delta (%)': 'Tanδ'
+      };
+      const chips = [];
+      a.m.forEach(m => {
+        if (m.p1 === null || m.p1 === undefined || m.p1 === '' || m.p1 === '-') return;
+        const lvl = evalCvtParamLvl(m.n, m.p1, a.teg);
+        const lbl = shortLabels[m.n] || m.n;
+        const valStr = fmtCvtShortVal(m.n, m.p1);
+        if (lvl >= 4) {
+          chips.push(`<span style="display:inline-block;margin:1px 3px 1px 0;padding:1px 6px;border-radius:6px;font-size:11px;font-weight:700;background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5" title="Tidak sesuai standar (pengingat)">&#9888; ${esc(lbl)}: ${valStr}</span>`);
+        } else {
+          chips.push(`<span style="display:inline-block;margin:1px 3px 1px 0;padding:1px 6px;border-radius:6px;font-size:11px;background:#f8fafc;color:#334155;border:1px solid #e2e8f0">${esc(lbl)}: ${valStr}</span>`);
+        }
+      });
+      if (!chips.length) return esc(a.trig || '-');
+      return chips.join('');
+    }
+
     tbody.innerHTML = slice.map((a, idx) => `
       <tr data-id="${a.id}">
         <td>${start + idx + 1}</td>
@@ -413,7 +457,7 @@
         <td style="white-space:nowrap">${esc(a.d1)}</td>
         <td>${ahiPill(a.ahi)}</td>
         <td>${trendPill(a.tr)}</td>
-        <td class="col-wrap">${esc(a.trig)}</td>
+        <td class="col-wrap">${renderTrigCell(a)}</td>
         <td class="col-wrap">${esc(a.rec)}</td>
       </tr>
     `).join('');
@@ -568,23 +612,33 @@
     }
 
     el('mParamTbody').innerHTML = a.m.map(m => {
+      const l3 = evalMtuParamLevel(a.mtu, m.n, m.p3, a.teg, a.bay);
+      const l2 = evalMtuParamLevel(a.mtu, m.n, m.p2, a.teg, a.bay);
       const l1 = evalMtuParamLevel(a.mtu, m.n, m.p1, a.teg, a.bay);
-      const rowBg = l1 === 5 ? ' style="background:#fef2f2"' : l1 === 4 ? ' style="background:#fff7ed"' : '';
+      const rowBg = l1 >= 4 ? ' style="background:#fef2f2"' : '';
+      const valCls = lvl => lvl >= 4 ? ' style="color:#dc2626;font-weight:700"' : '';
       return `
       <tr${rowBg}>
         <td><strong>${esc(m.n)}</strong></td>
-        <td>${esc(m.p3)}</td>
+        <td${valCls(l3)}>${esc(m.p3)}</td>
         <td>${evalMtuParamCond(a.mtu, m.n, m.p3, a.teg, a.bay)}</td>
-        <td>${esc(m.p2)}</td>
+        <td${valCls(l2)}>${esc(m.p2)}</td>
         <td>${evalMtuParamCond(a.mtu, m.n, m.p2, a.teg, a.bay)}</td>
-        <td><strong>${esc(m.p1)}</strong></td>
+        <td${valCls(l1)}><strong>${esc(m.p1)}</strong></td>
         <td>${evalMtuParamCond(a.mtu, m.n, m.p1, a.teg, a.bay)}</td>
       </tr>
     `;
     }).join('');
 
+    const cvtAlerts = a.mtu === 'CVT-PT'
+      ? a.m.filter(m => !String(m.n || '').toLowerCase().includes('isolasi') && evalMtuParamLevel(a.mtu, m.n, m.p1, a.teg, a.bay) >= 4)
+           .map(m => `${m.n}: ${m.p1}`)
+      : [];
+    const cvtAlertHtml = cvtAlerts.length
+      ? `<div style="margin-top:8px;padding:7px 10px;border-radius:8px;background:#fee2e2;border:1px solid #fca5a5;color:#b91c1c;font-size:12px"><strong>&#9888; Pengingat Hasil Uji Tidak Sesuai Standar (Non-PI):</strong> ${esc(cvtAlerts.join(' • '))}</div>`
+      : '';
     const cvtNote = a.mtu === 'CVT-PT'
-      ? '<div style="margin-top:6px;font-size:11.5px;color:#0369a1"><strong>Catatan PI CVT-PT:</strong> Perhitungan PI/AHI keseluruhan CVT-PT hanya berdasarkan <em>Tahanan Isolasi Primer (M&Omega;/kV)</em>. Nilai &amp; kondisi hasil uji Error Rasio, Deviasi Kapasitansi, dan Tan Delta tetap ditampilkan per parameter.</div>'
+      ? `${cvtAlertHtml}<div style="margin-top:6px;font-size:11.5px;color:#0369a1"><strong>Catatan PI CVT-PT:</strong> Perhitungan PI/AHI keseluruhan CVT-PT hanya berdasarkan <em>Tahanan Isolasi Primer (M&Omega;/kV)</em>. Nilai &amp; kondisi hasil uji Error Rasio, Deviasi Kapasitansi, dan Tan Delta tetap ditampilkan per parameter (merah jika di luar standar sebagai pengingat).</div>`
       : '';
     el('mRecBox').innerHTML = `
       <div><strong>Parameter Pemicu:</strong> ${esc(a.trig)}</div>
