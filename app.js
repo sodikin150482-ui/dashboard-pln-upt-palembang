@@ -521,10 +521,10 @@
           return kv >= 275 ? (n > 0.5 ? 5 : n >= 0.3 ? 4 : 1) : (n > 1.0 ? 5 : n >= 0.7 ? 4 : n > 0.5 ? 2 : 1);
         }
       } else if (mtu === 'CVT-PT') {
-        if (nm.includes('rasio')) { return Math.abs(n) >= 1.2 ? 4 : 2; }
+        // Khusus CVT-PT: perhitungan PI/AHI hanya berdasarkan Tahanan Isolasi Primer (MΩ/kV).
+        // Error Rasio, Deviasi Kapasitansi, dan Tan Delta bersifat informasional (tidak memicu PI/AHI).
         if (nm.includes('isolasi')) { const r = kv > 0 ? n / kv : n; return r <= 2 ? 5 : r <= 5 ? 4 : r <= 10 ? 3 : 2; }
-        if (nm.includes('kapasitansi')) { return (n > 10 || n < -5) ? 5 : 2; }
-        if (nm.includes('tan delta')) { return n >= 1.0 ? 5 : n > 0.5 ? 2 : 1; }
+        return 0;
       } else if (mtu === 'PMS') {
         if (nm.includes('isolasi')) {
           const lim = kv >= 500 ? 289 : kv >= 275 ? 159 : kv >= 150 ? 87 : 41;
@@ -546,7 +546,12 @@
     function evalMtuParamCond(mtu, name, rawVal, teg, bay) {
       const lvl = evalMtuParamLevel(mtu, name, rawVal, teg, bay);
       const lbl = lvl === 5 ? '5 - Critical' : lvl === 4 ? '4 - Poor' : lvl === 3 ? '3 - Fair' : lvl === 2 ? '2 - Good' : lvl === 1 ? '1 - Very Good' : '';
-      if (!lbl) return '-';
+      if (!lbl) {
+        if (mtu === 'CVT-PT' && rawVal !== null && rawVal !== undefined && rawVal !== '' && rawVal !== '-' && !String(name || '').toLowerCase().includes('isolasi')) {
+          return '<span style="display:inline-block;padding:2px 7px;border-radius:999px;font-size:10.5px;font-weight:600;line-height:1.35;white-space:nowrap;background:#f8fafc;color:#64748b;border:1px solid #e2e8f0">Info (Non-PI)</span>';
+        }
+        return '-';
+      }
       const styles = {
         '5 - Critical':  'background:#fee2e2;color:#b91c1c;border:1px solid #fecaca',
         '4 - Poor':      'background:#ffedd5;color:#c2410c;border:1px solid #fed7aa',
@@ -557,7 +562,7 @@
       return `<span style="display:inline-block;padding:2px 7px;border-radius:999px;font-size:10.5px;font-weight:600;line-height:1.35;white-space:nowrap;${styles[lbl]}">${lbl}</span>`;
     }
 
-    let worstIdx = 0, worstLvl = 0;
+    let worstIdx = a.mtu === 'CVT-PT' ? Math.max(0, a.m.findIndex(m => String(m.n || '').toLowerCase().includes('isolasi'))) : 0, worstLvl = 0;
     a.m.forEach((m, idx) => {
       const l1 = evalMtuParamLevel(a.mtu, m.n, m.p1, a.teg, a.bay);
       if (l1 > worstLvl) { worstLvl = l1; worstIdx = idx; }
@@ -579,9 +584,13 @@
     `;
     }).join('');
 
+    const cvtNote = a.mtu === 'CVT-PT'
+      ? '<div style="margin-top:6px;font-size:11.5px;color:#0369a1"><strong>Catatan PI CVT-PT:</strong> Perhitungan PI/AHI khusus CVT-PT hanya berdasarkan <em>Tahanan Isolasi Primer (M&Omega;/kV)</em>. Parameter Error Rasio, Deviasi Kapasitansi, dan Tan Delta ditampilkan sebagai informasi saja.</div>'
+      : '';
     el('mRecBox').innerHTML = `
       <div><strong>Parameter Pemicu:</strong> ${esc(a.trig)}</div>
       <div style="margin-top:6px"><strong>Rekomendasi Tindak Lanjut:</strong> ${esc(a.rec)}</div>
+      ${cvtNote}
     `;
 
     // Metric pills + chart (auto-select worst Critical/Poor metric if any!)
@@ -706,7 +715,7 @@
   };
   const AHI_SCORE = { '1 - Very Good': 1, '2 - Good': 2, '3 - Fair': 3, '4 - Poor': 4, '5 - Critical': 5 };
   let pmState = { ultg: '', gi: '', year: '', chartMode: 'coverage3p' };
-  let pmSelectedMetric = {}; // per-MTU selected metric index
+  let pmSelectedMetric = { 'CVT-PT': 1 }; // per-MTU selected metric index (CVT-PT default: Isolasi P-G)
   let pmCharts = [];
   let pmLeftCharts = {}; // per-MTU left chart instance
   let currentView = 'overview';
