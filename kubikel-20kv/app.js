@@ -177,7 +177,7 @@
 
   function renderCharts(list) {
     const showCharts = state.tab === 'overview';
-    el('chartsSection').style.display = showCharts ? '' : 'none';
+    if (el('chartsWrapper')) el('chartsWrapper').style.display = showCharts ? '' : 'none';
     if (!showCharts) return;
 
     // 1. HI Distribution Doughnut

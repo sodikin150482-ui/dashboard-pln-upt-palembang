@@ -3,48 +3,52 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Dashboard Trend &amp; Health Index Kubikel 20 kV — PT PLN (Persero) UPT Palembang</title>
-  <link rel="stylesheet" href="styles.css?v=20261215_1" />
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <title>Dashboard Trend &amp; Health Index Kubikel 20 kV — PLN UPT Palembang</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="styles.css?v=20261215_3" />
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <div class="topbar-row-1">
-        <div class="brand-left">
-          <img src="logo-danantara.svg" alt="Danantara Indonesia" class="logo-danantara" />
-        </div>
-        <div class="brand-center">
-          <div class="company-kicker">PT PLN (PERSERO) UIP3B SUMATERA &bull; UPT PALEMBANG</div>
-          <h1>Dashboard Trend &amp; Health Index (HI) Kubikel 20 kV</h1>
-          <p class="subtitle">Pemeliharaan Har Penyulang 20 kV (PMT, CT, Kubikel/VT) &bull; Acuan SKDIR 0520-2.K/DIR/2014 &bull; <span id="lastUpdate">Memuat...</span></p>
-        </div>
-        <div class="brand-right">
-          <img src="logo-pln.svg" alt="PLN" class="logo-pln" />
-        </div>
+  <header class="topbar topbar-2row">
+    <div class="topbar-brand-row">
+      <div class="brand-danantara">
+        <img src="logo-danantara.svg" alt="Danantara Indonesia" class="logo-danantara" />
       </div>
-
-      <div class="topbar-row-2">
-        <div class="nav-tabs" role="tablist">
-          <button class="nav-btn active" data-tab="overview">Overview &amp; HI Kubikel <span class="tab-badge" id="bOverview">0</span></button>
-          <button class="nav-btn" data-tab="pmt">PMT 20 kV <span class="tab-badge" id="bPmt">0</span></button>
-          <button class="nav-btn" data-tab="ct">CT 20 kV <span class="tab-badge" id="bCt">0</span></button>
-          <button class="nav-btn" data-tab="siklus">Siklus Har 2 Tahunan <span class="tab-badge" id="bSiklus">0</span></button>
-        </div>
-
-        <div class="header-actions">
-          <details class="sheet-menu">
-            <summary class="btn btn-outline btn-sm">Dashboard &amp; Sumber &#9662;</summary>
-            <div class="sheet-dropdown">
-              <a href="../" target="_blank" rel="noopener">Dashboard MTU &amp; Roadmap Obsolete &#8599;</a>
-              <a href="../minyak-trafo/" target="_blank" rel="noopener">Dashboard Minyak Trafo, DGA &amp; OLTC &#8599;</a>
-              <a href="../pd-online/" target="_blank" rel="noopener">Dashboard PD Online Kubikel 20 kV &#8599;</a>
-              <a href="../logsheet-2026/" target="_blank" rel="noopener">Dashboard Penyaluran, Logsheet &amp; SLD &#8599;</a>
-              <a id="linkGsheet" href="https://docs.google.com/spreadsheets/d/1E1UxJlgsXFmot-BdGLVaH2mZblpJekHxKWQvQlelhMA/edit" target="_blank" rel="noopener">Buka Google Sheet Har Penyulang 20 kV &#8599;</a>
-            </div>
-          </details>
-          <button id="btnExportCsv" class="btn btn-primary btn-sm">Ekspor CSV</button>
-        </div>
+      <div class="topbar-title-center">
+        <div class="unit-kicker">PT PLN (PERSERO) UIP3B SUMATERA &bull; UPT PALEMBANG</div>
+        <h1>Dashboard Trend &amp; Health Index Kubikel 20 kV</h1>
+        <p class="subtitle">Har Penyulang 20 kV (PMT, CT, Kubikel/VT) &bull; Acuan SKDIR 0520-2.K/DIR/2014 (<span id="lastUpdate">-</span>)</p>
+      </div>
+      <div class="brand-pln-right">
+        <img src="logo-pln.svg" alt="PT PLN (Persero)" class="logo-pln-stack" />
+        <div class="brand-pln-label">PLN UPT PALEMBANG</div>
+      </div>
+    </div>
+    <div class="topbar-nav-row">
+      <nav class="main-nav" id="mainNav">
+        <button class="nav-btn active" data-tab="overview">Overview &amp; HI (<span id="bOverview">0</span>)</button>
+        <button class="nav-btn" data-tab="pmt">PMT 20 kV (<span id="bPmt">0</span>)</button>
+        <button class="nav-btn" data-tab="ct">CT 20 kV (<span id="bCt">0</span>)</button>
+        <button class="nav-btn" data-tab="siklus">Siklus Har 2 Thn (<span id="bSiklus">0</span>)</button>
+      </nav>
+      <div class="topbar-actions">
+        <details class="sheet-menu">
+          <summary class="btn btn-outline">Akses Spreadsheet &#9662;</summary>
+          <div class="sheet-dropdown">
+            <div class="sd-group">Google Sheets &amp; Sumber Data</div>
+            <a id="linkGsheet" href="https://docs.google.com/spreadsheets/d/1E1UxJlgsXFmot-BdGLVaH2mZblpJekHxKWQvQlelhMA/edit" target="_blank" rel="noopener">HASIL PENGUJIAN HAR PENYULANG 20 KV (23 TAB) &#8599;</a>
+            <a href="https://docs.google.com/spreadsheets/d/1hk0ljysb5cKN27yPTYz4C6eqnotbOReWu0twOiST5Hw/edit" target="_blank" rel="noopener">TREND PENGUJIAN MTU UPT PALEMBANG &#8599;</a>
+            <a href="https://docs.google.com/spreadsheets/d/185d3NWqWmHNnjIv9GFPtrL2L6MqE6h8XZnVzOGK_nCI/edit" target="_blank" rel="noopener">REKAPITULASI PD ONLINE KUBIKEL 20 KV &#8599;</a>
+            <div class="sd-group">Dashboard Online Terkait</div>
+            <a href="../" target="_blank" rel="noopener">Dashboard MTU, Roadmap &amp; Riwayat &#8599;</a>
+            <a href="../minyak-trafo/" target="_blank" rel="noopener">Dashboard Minyak Trafo, DGA &amp; OLTC &#8599;</a>
+            <a href="../pd-online/" target="_blank" rel="noopener">Dashboard PD Online Kubikel 20 kV &#8599;</a>
+            <a href="../logsheet-2026/" target="_blank" rel="noopener">Dashboard Penyaluran, Logsheet &amp; SLD &#8599;</a>
+          </div>
+        </details>
+        <button id="btnExportCsv" class="btn btn-primary">Ekspor CSV</button>
       </div>
     </div>
   </header>
@@ -60,15 +64,6 @@
         <div class="field">
           <label for="fGi">Gardu Induk (GI)</label>
           <select id="fGi"><option value="">Semua GI</option></select>
-        </div>
-        <div class="field">
-          <label for="fJenis">Jenis Peralatan</label>
-          <select id="fJenis">
-            <option value="">Semua Peralatan 20 kV</option>
-            <option value="PMT 20 KV">PMT 20 KV</option>
-            <option value="CT 20 KV">CT 20 KV</option>
-            <option value="KUBIKEL &amp; VT 20 KV">KUBIKEL &amp; VT 20 KV</option>
-          </select>
         </div>
         <div class="field">
           <label for="fHi">Health Index (SKDIR 520)</label>
@@ -88,63 +83,84 @@
         </div>
         <div class="field field-btn">
           <label>&nbsp;</label>
+          <button type="button" class="btn btn-ghost" onclick="document.getElementById('kbkAdvFilters').classList.toggle('open');this.classList.toggle('active')">Lanjutan &#9662;</button>
+        </div>
+        <div class="field field-btn">
+          <label>&nbsp;</label>
           <button id="btnReset" class="btn btn-ghost">Reset</button>
+        </div>
+      </div>
+      <div id="kbkAdvFilters" class="filter-advanced">
+        <div class="field">
+          <label for="fJenis">Jenis Peralatan 20 kV</label>
+          <select id="fJenis">
+            <option value="">Semua Peralatan 20 kV</option>
+            <option value="PMT 20 KV">PMT 20 KV</option>
+            <option value="CT 20 KV">CT 20 KV</option>
+            <option value="KUBIKEL &amp; VT 20 KV">KUBIKEL &amp; VT 20 KV</option>
+          </select>
         </div>
       </div>
       <div id="yearStrip" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px;padding-top:10px;border-top:1px dashed #e2e8f0"></div>
     </section>
 
-    <!-- KPI Cards -->
+    <!-- KPI Cards (identical to Dashboard MTU) -->
     <section class="kpi-grid" id="kpiGrid">
-      <div class="kpi-card" data-kpi="all" style="cursor:pointer">
-        <div class="kpi-lbl">Total Unit Kubikel 20 kV</div>
-        <div class="kpi-val" id="kTotal">0</div>
-        <div class="kpi-sub" id="kTotalSub">-</div>
+      <div class="kpi-card kpi-navy" data-kpi="all">
+        <div class="kpi-label">Total Unit Terfilter</div>
+        <div class="kpi-value" id="kTotal">0</div>
+        <div class="kpi-sub" id="kTotalSub">0% dinilai</div>
       </div>
-      <div class="kpi-card" data-kpi="all" style="cursor:pointer;border-top:3px solid #0284c7">
-        <div class="kpi-lbl">Rata-rata Health Index</div>
-        <div class="kpi-val" id="kAvgHi" style="color:#0369a1">0%</div>
+      <div class="kpi-card kpi-navy" data-kpi="all" style="border-top-color:#0284c7">
+        <div class="kpi-label">Rata-rata Health Index</div>
+        <div class="kpi-value" id="kAvgHi" style="color:#0369a1">0%</div>
         <div class="kpi-sub" id="kAvgSub">Acuan SKDIR 0520-2</div>
       </div>
-      <div class="kpi-card" data-kpi="good" style="cursor:pointer;border-top:3px solid #16a34a">
-        <div class="kpi-lbl">Very Good + Good</div>
-        <div class="kpi-val" id="kGood" style="color:#15803d">0</div>
+      <div class="kpi-card kpi-green" data-kpi="good">
+        <div class="kpi-label">1 - Very Good &amp; 2 - Good</div>
+        <div class="kpi-value" id="kGood">0</div>
         <div class="kpi-sub" id="kGoodSub">0% kondisi sehat</div>
       </div>
-      <div class="kpi-card" data-kpi="3 - Fair" style="cursor:pointer;border-top:3px solid #eab308">
-        <div class="kpi-lbl">3 - Fair (Pantau)</div>
-        <div class="kpi-val" id="kFair" style="color:#a16207">0</div>
-        <div class="kpi-sub" id="kFairSub">0% perlu pantauan</div>
+      <div class="kpi-card kpi-yellow" data-kpi="3 - Fair">
+        <div class="kpi-label">3 - Fair</div>
+        <div class="kpi-value" id="kFair">0</div>
+        <div class="kpi-sub" id="kFairSub">Perlu pantauan</div>
       </div>
-      <div class="kpi-card" data-kpi="4 - Poor" style="cursor:pointer;border-top:3px solid #f97316">
-        <div class="kpi-lbl">4 - Poor (Buruk)</div>
-        <div class="kpi-val" id="kPoor" style="color:#c2410c">0</div>
-        <div class="kpi-sub" id="kPoorSub">0% prioritas korektif</div>
+      <div class="kpi-card kpi-orange" data-kpi="4 - Poor">
+        <div class="kpi-label">4 - Poor</div>
+        <div class="kpi-value" id="kPoor">0</div>
+        <div class="kpi-sub" id="kPoorSub">Prioritas korektif</div>
       </div>
-      <div class="kpi-card" data-kpi="5 - Critical" style="cursor:pointer;border-top:3px solid #dc2626">
-        <div class="kpi-lbl">5 - Critical (Kritis)</div>
-        <div class="kpi-val" id="kCrit" style="color:#b91c1c">0</div>
-        <div class="kpi-sub" id="kCritSub">0% tindak lanjut segera</div>
+      <div class="kpi-card kpi-red" data-kpi="5 - Critical">
+        <div class="kpi-label">5 - Critical</div>
+        <div class="kpi-value" id="kCrit">0</div>
+        <div class="kpi-sub" id="kCritSub">Tindak lanjut segera</div>
       </div>
     </section>
 
-    <!-- Charts Section (Overview) -->
-    <section class="charts-grid" id="chartsSection">
-      <div class="chart-card">
-        <h3>Distribusi Health Index (SKDIR 0520-2)</h3>
-        <div class="chart-wrap"><canvas id="chartHiDist"></canvas></div>
+    <!-- Charts Section (toggleable like Dashboard MTU) -->
+    <section id="chartsWrapper">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <span style="font-size:12.5px;font-weight:700;color:var(--navy)">Ringkasan Grafik Trend &amp; Health Index Kubikel 20 kV</span>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="var g=document.getElementById('chartsSection');g.classList.toggle('is-collapsed');this.textContent=g.classList.contains('is-collapsed')?'Tampilkan Grafik ▾':'Sembunyikan Grafik ▴'">Sembunyikan Grafik &#9652;</button>
       </div>
-      <div class="chart-card">
-        <h3>Trend Pengujian Kubikel 20 kV per Tahun (2021–2026)</h3>
-        <div class="chart-wrap"><canvas id="chartYearTrend"></canvas></div>
-      </div>
-      <div class="chart-card">
-        <h3>Rata-rata HI (%) &amp; Unit Kritis/Poor per ULTG</h3>
-        <div class="chart-wrap"><canvas id="chartUltgHi"></canvas></div>
-      </div>
-      <div class="chart-card">
-        <h3>Top 10 Gardu Induk — Unit Kritis &amp; Poor Terbanyak</h3>
-        <div class="chart-wrap"><canvas id="chartTopGi"></canvas></div>
+      <div class="charts-grid" id="chartsSection">
+        <div class="chart-card">
+          <h3>Distribusi Health Index (SKDIR 0520-2)</h3>
+          <div class="chart-wrap"><canvas id="chartHiDist"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <h3>Trend Pengujian Kubikel 20 kV per Tahun (2021–2026)</h3>
+          <div class="chart-wrap"><canvas id="chartYearTrend"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <h3>Rata-rata HI (%) &amp; Unit Kritis/Poor per ULTG</h3>
+          <div class="chart-wrap"><canvas id="chartUltgHi"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <h3>Top 10 Gardu Induk — Unit Kritis &amp; Poor Terbanyak</h3>
+          <div class="chart-wrap"><canvas id="chartTopGi"></canvas></div>
+        </div>
       </div>
     </section>
 
@@ -155,11 +171,11 @@
           <h3 id="tblTitle">Daftar Hasil Pengujian &amp; Health Index Kubikel 20 kV</h3>
           <p class="table-sub" id="tblSub">Klik baris mana saja untuk melihat grafik trend multi-tahun &amp; detail hasil uji R/S/T.</p>
         </div>
-        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <div class="table-meta">
           <span id="rowCountInfo" class="row-info">Menampilkan 0 data</span>
           <div class="pager">
             <button id="btnPrev" class="btn btn-sm btn-ghost">&laquo; Prev</button>
-            <span id="pageInfo" style="font-size:12px;font-weight:600;color:#334155">Hal 1 / 1</span>
+            <span id="pageInfo">Hal 1 / 1</span>
             <button id="btnNext" class="btn btn-sm btn-ghost">Next &raquo;</button>
           </div>
         </div>
@@ -178,7 +194,7 @@
     <div class="modal-box" style="max-width:920px">
       <div class="modal-header">
         <div>
-          <div id="mBadges" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px"></div>
+          <div id="mBadges" class="modal-badges"></div>
           <h2 id="mTitle">-</h2>
           <p id="mSub">-</p>
         </div>
@@ -206,7 +222,7 @@
     </div>
   </div>
 
-  <script src="data.js?v=20261215_2"></script>
-  <script src="app.js?v=20261215_2"></script>
+  <script src="data.js?v=20261215_3"></script>
+  <script src="app.js?v=20261215_3"></script>
 </body>
 </html>
