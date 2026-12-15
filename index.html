@@ -629,13 +629,13 @@
         <div class="table-head">
           <div>
             <h3>Daftar Rinci Riwayat Penggantian &amp; Hasil Uji Komisioning MTU</h3>
-            <p class="table-sub">Menampilkan seluruh parameter pengujian komisioning terstruktur (Rasio, Tahanan Isolasi `MΩ`, Kapasitansi `pF`, Tan Delta `%`, dan Pentanahan `Ω`).</p>
+            <p class="table-sub">Menampilkan seluruh parameter pengujian komisioning khusus masing-masing MTU (TRAFO, PMT, CT, CVT-PT, PMS, LA) — pilih <strong>Jenis MTU</strong> untuk melihat kolom parameter spesifik.</p>
           </div>
           <span id="rwRowCount" class="row-info">Menampilkan 0 unit</span>
         </div>
         <div class="table-responsive">
           <table>
-            <thead>
+            <thead id="rwThead">
               <tr>
                 <th style="width:36px">#</th>
                 <th>Tanggal</th>
@@ -706,10 +706,10 @@
 
   <script src="data.js?v=20261215_1"></script>
   <script src="roadmap_data.js?v=20261215_1"></script>
-  <script src="riwayat_penggantian_data.js?v=20261215_3"></script>
+  <script src="riwayat_penggantian_data.js?v=20261215_4"></script>
   <script src="app.js?v=20261215_1"></script>
   <script src="roadmap_view.js?v=20261208_1"></script>
-  <script src="riwayat_view.js?v=20261215_3"></script>
+  <script src="riwayat_view.js?v=20261215_4"></script>
   <script>window.SYNC_CFG = { localBase: 'http://localhost:8088', title: 'Dashboard Trend & AHI MTU + Roadmap Obsolete' };</script>
   <script src="sync_widget.js?v=20261207_6"></script>
 </body>

@@ -253,12 +253,119 @@
     if (el('rwRowCount')) el('rwRowCount').textContent = `Menampilkan ${list.length} dari ${all.length} unit${curYear ? ' (Tahun ' + curYear + ')' : ''}`;
     highlightActiveKpi();
 
+    const thead = el('rwThead');
+    const mtuColDefs = {
+      'TRAFO': [
+        { h: 'Iso P-G (MΩ)', fn: x => fmtN(x.isoPG) },
+        { h: 'PI Min', fn: x => fmtN(x.piTrafo) },
+        { h: 'TD Belitan / Bush (%)', fn: x => `${fmtN(x.td)} / ${fmtN(x.tdBushing)}` },
+        { h: 'BDV (kV)', fn: x => fmtN(x.bdv) },
+        { h: 'Air (ppm)', fn: x => fmtN(x.moisture) },
+        { h: 'RDC Dev (%)', fn: x => fmtN(x.rdcDev) }
+      ],
+      'PMT': [
+        { h: 'Iso P-G (MΩ)', fn: x => fmtN(x.isoPG) },
+        { h: 'Kontak (μΩ)', fn: x => fmtN(x.kontak) },
+        { h: 'Open (ms)', fn: x => fmtN(x.openMs) },
+        { h: 'Close (ms)', fn: x => fmtN(x.closeMs) },
+        { h: 'Δt (ms)', fn: x => fmtN(x.deltaT) },
+        { h: 'SF6 / Grd', fn: x => x.pmsMotor !== '-' ? esc(x.pmsMotor) : fmtN(x.grd) }
+      ],
+      'PMS': [
+        { h: 'Iso P-G (MΩ)', fn: x => fmtN(x.isoPG) },
+        { h: 'Kontak (μΩ)', fn: x => fmtN(x.kontak) },
+        { h: 'Waktu / Motor', fn: x => esc(x.pmsMotor || '-') },
+        { h: 'Grd (Ω)', fn: x => fmtN(x.grd) }
+      ],
+      'LA': [
+        { h: 'Iso Atas-G (MΩ)', fn: x => fmtN(x.isoPG) },
+        { h: 'Iso Atas-Bawah (MΩ)', fn: x => fmtN(x.isoPS) },
+        { h: 'LCM / Counter LA', fn: x => esc(x.laLcm || '-') },
+        { h: 'Grd (Ω)', fn: x => fmtN(x.grd) }
+      ],
+      'CT': [
+        { h: 'Err Rasio 1/2 (%)', fn: x => `${fmtN(x.err1)} / ${fmtN(x.err2)}` },
+        { h: 'Iso P-G (MΩ)', fn: x => fmtN(x.isoPG) },
+        { h: 'Iso P-S (MΩ)', fn: x => fmtN(x.isoPS) },
+        { h: 'Cap (pF)', fn: x => fmtN(x.cap) },
+        { h: 'Tan Delta (%)', fn: x => x.td !== '-' ? `<strong>${fmtN(x.td)}%</strong>` : '-' },
+        { h: 'Grd (Ω)', fn: x => fmtN(x.grd) }
+      ],
+      'CVT-PT': [
+        { h: 'Err Rasio 1/2 (%)', fn: x => `${fmtN(x.err1)} / ${fmtN(x.err2)}` },
+        { h: 'Iso P-G (MΩ)', fn: x => fmtN(x.isoPG) },
+        { h: 'Iso P-S (MΩ)', fn: x => fmtN(x.isoPS) },
+        { h: 'Cap (pF)', fn: x => fmtN(x.cap) },
+        { h: 'Tan Delta (%)', fn: x => x.td !== '-' ? `<strong>${fmtN(x.td)}%</strong>` : '-' },
+        { h: 'Grd (Ω)', fn: x => fmtN(x.grd) }
+      ]
+    };
+
+    function renderAllMtuSummaryCell(x) {
+      const chips = [];
+      const add = (lbl, val) => {
+        if (val !== undefined && val !== null && val !== '' && val !== '-') {
+          chips.push(`<span style="display:inline-block;margin:1px 3px 1px 0;padding:1px 6px;border-radius:6px;font-size:11px;background:#f8fafc;color:#1e293b;border:1px solid #e2e8f0"><strong>${lbl}:</strong> ${val}</span>`);
+        }
+      };
+      if (x.isoPG !== '-') add('Iso P-G', fmtN(x.isoPG) + ' MΩ');
+      if (x.isoPS !== '-') add(x.mtu === 'LA' ? 'Atas-Bawah' : 'Iso P-S', fmtN(x.isoPS) + ' MΩ');
+      if (x.mtu === 'TRAFO') {
+        if (x.piTrafo !== '-') add('PI', fmtN(x.piTrafo));
+        if (x.bdv !== '-') add('BDV', fmtN(x.bdv) + ' kV');
+        if (x.td !== '-') add('TD Bel', fmtN(x.td) + '%');
+        if (x.tdBushing !== '-') add('TD Bush', fmtN(x.tdBushing) + '%');
+        if (x.moisture !== '-') add('Air', fmtN(x.moisture) + ' ppm');
+        if (x.rdcDev !== '-') add('RDC', fmtN(x.rdcDev) + '%');
+      } else if (x.mtu === 'PMT') {
+        if (x.kontak !== '-') add('Kontak', fmtN(x.kontak) + ' μΩ');
+        if (x.openMs !== '-') add('Open', fmtN(x.openMs) + ' ms');
+        if (x.closeMs !== '-') add('Close', fmtN(x.closeMs) + ' ms');
+        if (x.deltaT !== '-') add('Δt', fmtN(x.deltaT) + ' ms');
+      } else if (x.mtu === 'PMS') {
+        if (x.kontak !== '-') add('Kontak', fmtN(x.kontak) + ' μΩ');
+        if (x.pmsMotor !== '-') add('Motor', esc(x.pmsMotor));
+      } else if (x.mtu === 'LA') {
+        if (x.laLcm !== '-') add('LA', esc(x.laLcm));
+      } else {
+        if (x.err1 !== '-' || x.err2 !== '-') add('Rasio', `${fmtN(x.err1)}/${fmtN(x.err2)}%`);
+        if (x.cap !== '-') add('Cap', fmtN(x.cap) + ' pF');
+        if (x.td !== '-') add('Tanδ', fmtN(x.td) + '%');
+      }
+      if (x.grd !== '-') add('Grd', fmtN(x.grd) + ' Ω');
+      return chips.length ? chips.join('') : '<span style="color:#94a3b8;font-size:11px">Arsip PDF Scan</span>';
+    }
+
+    const dynCols = curMtu && mtuColDefs[curMtu] ? mtuColDefs[curMtu] : null;
+    if (thead) {
+      const dynHdrs = dynCols
+        ? dynCols.map(c => `<th>${c.h}</th>`).join('')
+        : '<th style="min-width:260px">Hasil Uji Komisioning (Sesuai Jenis MTU)</th>';
+      thead.innerHTML = `<tr>
+        <th style="width:36px">#</th>
+        <th>Tanggal</th>
+        <th>Waktu Pelaksanaan</th>
+        <th>MTU</th>
+        <th>Gardu Induk &amp; Bay</th>
+        <th>Fasa</th>
+        <th>Aset Lama &rarr; Kondisi Awal</th>
+        <th>Aset Baru (Merk / Tipe / S/N)</th>
+        ${dynHdrs}
+        <th>Kondisi Baru</th>
+        <th>Status, Pelaksana &amp; Sumber</th>
+      </tr>`;
+    }
+    const totalColSpan = 10 + (dynCols ? dynCols.length : 1);
+
     const tbody = el('rwTbody');
     if (!tbody) return;
     tbody.innerHTML = list.map((x, idx) => {
       const stStyle = /SELESAI/i.test(x.status)
         ? 'background:#dcfce7;color:#15803d;border:1px solid #bbf7d0'
         : 'background:#e0f2fe;color:#0369a1;border:1px solid #bae6fd';
+      const dynCells = dynCols
+        ? dynCols.map(c => `<td style="text-align:right;white-space:nowrap">${c.fn(x)}</td>`).join('')
+        : `<td style="white-space:normal">${renderAllMtuSummaryCell(x)}</td>`;
       return `
         <tr data-rw-idx="${idx}" style="cursor:pointer" title="Klik baris atau badge kondisi untuk melihat perbandingan hasil uji">
           <td>${idx + 1}</td>
@@ -269,12 +376,7 @@
           <td><strong>${esc(x.ph)}</strong></td>
           <td style="font-size:11.5px"><div>${esc(x.asetLama)}</div><div style="margin-top:3px">${ahiBadge(x.ahiAwal, true, 'old')}</div></td>
           <td style="font-size:12px"><strong>${esc(x.asetBaru)}</strong></td>
-          <td style="text-align:right;white-space:nowrap">${fmtN(x.err1)} / ${fmtN(x.err2)}</td>
-          <td style="text-align:right;white-space:nowrap">${fmtN(x.isoPG)}</td>
-          <td style="text-align:right;white-space:nowrap">${fmtN(x.isoPS)}</td>
-          <td style="text-align:right;white-space:nowrap">${fmtN(x.cap)}</td>
-          <td style="text-align:right;white-space:nowrap"><strong>${fmtN(x.td)}%</strong></td>
-          <td style="text-align:right;white-space:nowrap">${fmtN(x.grd)}</td>
+          ${dynCells}
           <td>${ahiBadge(x.ahiBaru, true, 'new')}</td>
           <td style="font-size:11.5px">
             <span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:700;${stStyle}">${esc(x.status)}</span>
@@ -283,7 +385,7 @@
           </td>
         </tr>
       `;
-    }).join('') || '<tr><td colspan="16" style="text-align:center;padding:24px;color:#64748b">Tidak ada data riwayat penggantian sesuai filter.</td></tr>';
+    }).join('') || `<tr><td colspan="${totalColSpan}" style="text-align:center;padding:24px;color:#64748b">Tidak ada data riwayat penggantian sesuai filter.</td></tr>`;
 
     tbody.querySelectorAll('tr[data-rw-idx]').forEach(tr => {
       const item = list[Number(tr.dataset.rwIdx)];
@@ -297,11 +399,29 @@
 
   function exportCsv() {
     const list = getFiltered();
-    const hdr = ['No','Tanggal','Waktu Pelaksanaan','Jenis MTU','ULTG','GI','Bay','Fasa','Teg (kV)','Aset Lama','Kondisi Awal','Aset Baru','Err Rasio 1 (%)','Err Rasio 2 (%)','Isolasi P-G (MOhm)','Isolasi P-S (MOhm)','Kapasitansi (pF)','Tan Delta (%)','Pentanahan (Ohm)','Kondisi Baru','Status','Pelaksana','Sumber'];
+    const hdr = [
+      'No','Tanggal','Waktu Pelaksanaan','Jenis MTU','ULTG','GI','Bay','Fasa','Teg (kV)',
+      'Aset Lama','Kondisi Awal','Aset Baru',
+      'Isolasi P-G / Atas-G (MOhm)','Isolasi P-S / Atas-Bawah (MOhm)','Pentanahan (Ohm)',
+      'Err Rasio 1 (%)','Err Rasio 2 (%)','Kapasitansi (pF)','Tan Delta (%)',
+      'PI Min (Trafo)','Tan Delta Bushing (%)','BDV Minyak (kV)','Kadar Air (ppm)','RDC Max Dev (%)',
+      'Tahanan Kontak (uOhm)','Waktu Buka / Open (ms)','Waktu Tutup / Close (ms)','Keserempakan dt (ms)','Waktu/Motor PMS / SF6',
+      'Arus Bocor LCM / Counter LA',
+      'Kondisi Baru','Status','Pelaksana','Sumber'
+    ];
     const ce = v => `"${String(v ?? '').replace(/"/g,'""')}"`;
     const lines = [hdr.map(ce).join(',')];
     list.forEach((x, i) => {
-      lines.push([i+1,x.tanggal,x.waktu,x.mtu,x.ultg,x.gi,x.bay,x.ph,x.kv,x.asetLama,x.ahiAwal,x.asetBaru,x.err1,x.err2,x.isoPG,x.isoPS,x.cap,x.td,x.grd,x.ahiBaru,x.status,x.pelaksana,x.sumber].map(ce).join(','));
+      lines.push([
+        i+1,x.tanggal,x.waktu,x.mtu,x.ultg,x.gi,x.bay,x.ph,x.kv,
+        x.asetLama,x.ahiAwal,x.asetBaru,
+        x.isoPG,x.isoPS,x.grd,
+        x.err1,x.err2,x.cap,x.td,
+        x.piTrafo,x.tdBushing,x.bdv,x.moisture,x.rdcDev,
+        x.kontak,x.openMs,x.closeMs,x.deltaT,x.pmsMotor,
+        x.laLcm,
+        x.ahiBaru,x.status,x.pelaksana,x.sumber
+      ].map(ce).join(','));
     });
     const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
