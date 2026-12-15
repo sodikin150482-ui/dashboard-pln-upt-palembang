@@ -80,6 +80,7 @@
     el('bOverview').textContent = ALL.length.toLocaleString('id-ID');
     el('bPmt').textContent = ALL.filter(r => r.jenis === 'PMT 20 KV').length.toLocaleString('id-ID');
     el('bCt').textContent = ALL.filter(r => r.jenis === 'CT 20 KV').length.toLocaleString('id-ID');
+    if (el('bPt')) el('bPt').textContent = ALL.filter(r => r.jenis === 'PT / VT 20 KV').length.toLocaleString('id-ID');
     el('bSiklus').textContent = LATEST.length.toLocaleString('id-ID');
 
     const ultgs = [...new Set(ALL.map(r => r.ultg).filter(Boolean))].sort();
@@ -99,6 +100,7 @@
     return ALL.filter(r => {
       if (state.tab === 'pmt' && r.jenis !== 'PMT 20 KV') return false;
       if (state.tab === 'ct' && r.jenis !== 'CT 20 KV') return false;
+      if (state.tab === 'pt' && r.jenis !== 'PT / VT 20 KV') return false;
       if (state.ultg && r.ultg !== state.ultg) return false;
       if (state.gi && r.gi !== state.gi) return false;
       if (state.jenis && r.jenis !== state.jenis) return false;
@@ -132,6 +134,7 @@
     const base = ALL.filter(r => {
       if (state.tab === 'pmt' && r.jenis !== 'PMT 20 KV') return false;
       if (state.tab === 'ct' && r.jenis !== 'CT 20 KV') return false;
+      if (state.tab === 'pt' && r.jenis !== 'PT / VT 20 KV') return false;
       if (state.ultg && r.ultg !== state.ultg) return false;
       if (state.gi && r.gi !== state.gi) return false;
       if (state.jenis && r.jenis !== state.jenis) return false;
@@ -195,7 +198,8 @@
     const jenisList = [
       { k: 'PMT 20 KV', c: '#d97706' },
       { k: 'CT 20 KV', c: '#2563eb' },
-      { k: 'KUBIKEL & VT 20 KV', c: '#0d9488' }
+      { k: 'PT / VT 20 KV', c: '#7c3aed' },
+      { k: 'KUBIKEL 20 KV', c: '#0d9488' }
     ];
     if (charts.yr) charts.yr.destroy();
     charts.yr = new Chart(el('chartYearTrend'), {
@@ -306,6 +310,7 @@
     const slice = list.slice(start, start + state.pageSize);
     el('tblTitle').textContent = state.tab === 'pmt' ? 'Daftar Hasil Pengujian PMT 20 kV (SKDIR 0520-2)'
       : state.tab === 'ct' ? 'Daftar Hasil Pengujian CT 20 kV (SKDIR 0520-2)'
+      : state.tab === 'pt' ? 'Daftar Hasil Pengujian PT / VT 20 kV (SKDIR 0520-2)'
       : 'Daftar Hasil Pengujian & Health Index Kubikel 20 kV';
     el('tblSub').textContent = 'Klik baris mana saja untuk melihat grafik trend multi-tahun & rincian hasil uji R / S / T.';
     el('rowCountInfo').textContent = `Menampilkan ${slice.length} dari ${list.length.toLocaleString('id-ID')} unit`;
@@ -333,7 +338,7 @@
           <td class="col-wrap">${esc(r.trig)}</td>
         </tr>
       `).join('');
-    } else if (state.tab === 'ct') {
+    } else if (state.tab === 'ct' || state.tab === 'pt') {
       el('mainThead').innerHTML = `<tr>
         <th style="width:36px">#</th><th>Tanggal</th><th>ULTG</th><th>Gardu Induk</th><th>Penyulang</th><th>Merk / S/N</th>
         <th>Iso P-G R/S/T (MΩ)</th><th>Iso P-S R/S/T (MΩ)</th><th>Err Rasio R (%)</th><th>Err S/T (%)</th>
@@ -397,13 +402,12 @@
       rows.push(['Tahanan Kontak (μΩ)', r.ktkR, r.ktkS, r.ktkT, '≤ 100 μΩ (≤ 50 μΩ VG)']);
       rows.push(['Waktu Buka / Open (ms)', r.openR, r.openS, r.openT, '≤ 70 ms (≤ 55 ms Good)']);
       rows.push(['Waktu Tutup / Close & Δt (ms)', r.closeStr, '-', r.dt !== '-' ? `Δt ${r.dt} ms` : '-', 'Δt ≤ 10 ms (≤ 2 ms VG)']);
-    } else if (r.jenis === 'CT 20 KV') {
+    } else if (r.jenis === 'CT 20 KV' || r.jenis === 'PT / VT 20 KV') {
       rows.push(['Tahanan Isolasi Primer - Ground (MΩ)', r.iso1R, r.iso1S, r.iso1T, '≥ 20 MΩ (>1 MΩ/kV)']);
       rows.push(['Tahanan Isolasi Primer - Sekunder (MΩ)', r.iso2R, r.iso2S, r.iso2T, '≥ 20 MΩ (>1 MΩ/kV)']);
       rows.push(['Error Rasio (%)', r.errR, r.errST, '-', '< 1,2% (≤ 0,5% VG)']);
     } else {
-      rows.push(['Tahanan Isolasi Primer - Ground VT (MΩ)', r.iso1R, r.iso1S, r.iso1T, '≥ 20 MΩ (>1 MΩ/kV)']);
-      rows.push(['Pemeriksaan Fisik Kubikel', 'Lulus / Bersih', '-', '-', 'FR-TRS-BOT-115']);
+      rows.push(['Pemeriksaan Fisik Kubikel 20 kV', 'Lulus / Bersih', '-', '-', 'FR-TRS-BOT-115']);
     }
     el('mParamTbody').innerHTML = rows.map(rw => `<tr><td><strong>${rw[0]}</strong></td><td>${fmtNum(rw[1])}</td><td>${fmtNum(rw[2])}</td><td>${fmtNum(rw[3])}</td><td style="color:#64748b">${rw[4]}</td></tr>`).join('');
     el('mRecBox').innerHTML = `
@@ -472,7 +476,7 @@
       btn.classList.add('active');
       state.tab = btn.dataset.tab;
       state.page = 1;
-      el('fJenis').disabled = (state.tab === 'pmt' || state.tab === 'ct' || state.tab === 'siklus');
+      el('fJenis').disabled = (state.tab === 'pmt' || state.tab === 'ct' || state.tab === 'pt' || state.tab === 'siklus');
       renderAll();
     });
   });
