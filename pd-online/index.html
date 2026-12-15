@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Dashboard PD Online Kubikel 20 kV — PLN UPT Palembang</title>
-  <link rel="stylesheet" href="styles.css?v=20261211_1" />
+  <link rel="stylesheet" href="styles.css?v=20261215_2" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 </head>
 <body>
@@ -262,11 +262,18 @@
       <div class="analysis-box" id="mAnalysis"></div>
       <div class="modal-grid">
         <div class="card">
-          <div class="card-hdr"><h4>Tren TEV Maksimum &amp; Ultrasonic (6 Bulan)</h4></div>
+          <div class="card-hdr">
+            <h4>Tren Bulanan (Jan–Des 2026)</h4>
+            <div class="modal-metric-tabs" id="mMetricTabs">
+              <button type="button" class="m-tab active" data-mode="tev_us">TEV &amp; US</button>
+              <button type="button" class="m-tab" data-mode="sev">Severity</button>
+              <button type="button" class="m-tab" data-mode="rfct">RFCT (pC)</button>
+            </div>
+          </div>
           <div class="chart-box-sm"><canvas id="chModalTrend"></canvas></div>
         </div>
         <div class="card">
-          <div class="card-hdr"><h4>Detail Pengukuran 4 Kompartemen (Terbaru)</h4></div>
+          <div class="card-hdr"><h4>Detail Pengukuran 4 Kompartemen (<span id="mCompMonth">Terbaru</span>)</h4></div>
           <div class="table-wrap">
             <table class="data-table">
               <thead>
@@ -277,11 +284,34 @@
           </div>
         </div>
       </div>
+      <div class="card" style="margin-top:12px">
+        <div class="card-hdr">
+          <h4>Riwayat &amp; Hasil Pengukuran Per Bulan (Jan–Des 2026)</h4>
+          <span class="hint">Klik baris bulan untuk melihat detail 4 kompartemen bulan tersebut</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Bulan</th>
+                <th>Tgl Uji</th>
+                <th>Prioritas</th>
+                <th>TEV Maks (dB)</th>
+                <th>Severity</th>
+                <th>Ultrasonic (dBµV)</th>
+                <th>RFCT (pC)</th>
+                <th>Status / Hasil Analisa</th>
+              </tr>
+            </thead>
+            <tbody id="tbModalMonthly"></tbody>
+          </table>
+        </div>
+      </div>
     </div>
   </div>
 
-  <script src="data.js?v=20261215_1"></script>
-  <script src="app.js?v=20261214_2"></script>
+  <script src="data.js?v=20261215_2"></script>
+  <script src="app.js?v=20261215_2"></script>
   <script>window.SYNC_CFG = { localBase: 'http://localhost:8090', title: 'Dashboard PD Online Kubikel 20 kV', desc: 'Menarik data terbaru dari Google Sheets REKAPITULASI PD ONLINE (Jun–Des 2026), menghitung ulang prioritas EA Tech UltraTEV Plus², lalu publish otomatis ke GitHub Pages.' };</script>
   <script src="sync_widget.js?v=20261214_1"></script>
 </body>

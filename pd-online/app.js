@@ -338,8 +338,63 @@
     });
   }
 
+  const COMP_NAMES = ['Komp. Bawah', 'Komp. PMT', 'Busbar', 'Kabel Power'];
+  let activeModalAsset = null;
+  let activeModalMode = 'tev_us';
+
+  function renderModalCompTable(detailList, monthLabel) {
+    const lblEl = $('mCompMonth');
+    if (lblEl) lblEl.textContent = monthLabel || 'Terbaru';
+    const byName = new Map((detailList || []).map(c => [c.n, c]));
+    $('tbModalComp').innerHTML = COMP_NAMES.map(name => {
+      const c = byName.get(name) || { n: name };
+      return `
+        <tr>
+          <td class="left"><strong>${esc(name)}</strong></td>
+          <td>${c.tev != null ? c.tev : '-'}</td>
+          <td>${c.ppc != null ? c.ppc : '-'}</td>
+          <td>${esc(c.tpp || '-')}</td>
+          <td>${c.sev ? c.sev : '-'}</td>
+          <td>${c.us != null ? c.us : '-'}</td>
+          <td class="left">${esc((c.uk || '-') + (c.uss && c.uss !== 'Tidak ada' ? ' / ' + c.uss : ''))}</td>
+          <td>${c.rf != null ? c.rf : '-'}</td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function renderModalTrendChart(a, mode) {
+    activeModalMode = mode || 'tev_us';
+    document.querySelectorAll('#mMetricTabs .m-tab').forEach(b => {
+      b.classList.toggle('active', b.dataset.mode === activeModalMode);
+    });
+    const labels = DATA.monthLabels || [];
+    let datasets = [];
+    if (activeModalMode === 'sev') {
+      datasets = [
+        { label: 'Severity Maks (EA Tech)', data: a.sevHist || [], borderColor: '#d97706', backgroundColor: 'rgba(217,119,6,.14)', tension: .25, spanGaps: true, fill: true }
+      ];
+    } else if (activeModalMode === 'rfct') {
+      datasets = [
+        { label: 'RFCT Maks (pC)', data: a.rfctHist || [], borderColor: '#0d9488', backgroundColor: 'rgba(13,148,136,.14)', tension: .25, spanGaps: true, fill: true }
+      ];
+    } else {
+      datasets = [
+        { label: 'TEV Maks (dB)', data: a.tevHist || [], borderColor: '#dc2626', backgroundColor: 'rgba(220,38,38,.12)', tension: .25, spanGaps: true, fill: true },
+        { label: 'Ultrasonic Maks (dBµV)', data: a.usHist || [], borderColor: '#2563eb', backgroundColor: 'rgba(37,99,235,.08)', tension: .25, spanGaps: true }
+      ];
+    }
+    destroyChart('chModalTrend');
+    charts.chModalTrend = new Chart($('chModalTrend'), {
+      type: 'line',
+      data: { labels, datasets },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { y: { beginAtZero: true } } }
+    });
+  }
+
   function openModal(a) {
     if (!a) return;
+    activeModalAsset = a;
     $('mTitle').textContent = `${a.gi} — ${a.kub}`;
     $('mSub').textContent = `${a.ultg} • Bay: ${a.bay || '-'} • Merk: ${a.merk || '-'} ${a.type || ''} (${a.thn || '-'}) • Uji Terakhir: ${a.lastMonth} (${a.tgl})`;
     $('mBadges').innerHTML = `
@@ -355,30 +410,47 @@
       <div style="margin-top:5px"><strong>Rekomendasi:</strong> ${esc(a.rekom)}</div>
     `;
 
-    $('tbModalComp').innerHTML = (a.detail || []).map(c => `
-      <tr>
-        <td class="left"><strong>${esc(c.n)}</strong></td>
-        <td>${c.tev != null ? c.tev : '-'}</td>
-        <td>${c.ppc != null ? c.ppc : '-'}</td>
-        <td>${esc(c.tpp || '-')}</td>
-        <td>${c.sev ? c.sev : '-'}</td>
-        <td>${c.us != null ? c.us : '-'}</td>
-        <td class="left">${esc((c.uk || '-') + (c.uss && c.uss !== 'Tidak ada' ? ' / ' + c.uss : ''))}</td>
-        <td>${c.rf != null ? c.rf : '-'}</td>
-      </tr>
-    `).join('') || '<tr><td colspan="8" style="color:#64748b">Belum ada pengukuran detail.</td></tr>';
+    renderModalCompTable(a.detail || [], a.lastMonth || 'Terbaru');
+    renderModalTrendChart(a, 'tev_us');
 
-    destroyChart('chModalTrend');
-    charts.chModalTrend = new Chart($('chModalTrend'), {
-      type: 'line',
-      data: {
-        labels: DATA.monthLabels || [],
-        datasets: [
-          { label: 'TEV Maks (dB)', data: a.tevHist || [], borderColor: '#dc2626', backgroundColor: 'rgba(220,38,38,.12)', tension: .25, spanGaps: true, fill: true },
-          { label: 'Ultrasonic Maks (dBµV)', data: a.usHist || [], borderColor: '#2563eb', backgroundColor: 'rgba(37,99,235,.08)', tension: .25, spanGaps: true }
-        ]
-      },
-      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { y: { beginAtZero: true } } }
+    // Render Riwayat & Hasil Pengukuran Per Bulan (Jan-Des 2026)
+    const mMap = new Map((a.monthly || []).map(x => [x.m, x]));
+    const tbM = $('tbModalMonthly');
+    if (tbM) {
+      const labels = DATA.monthLabels || [];
+      tbM.innerHTML = labels.map(lbl => {
+        const m = mMap.get(lbl);
+        if (!m) {
+          return `<tr class="month-row-empty"><td>${esc(lbl)}</td><td>-</td><td><span class="pill p-na">Belum Diukur</span></td><td>-</td><td>-</td><td>-</td><td>-</td><td class="left">-</td></tr>`;
+        }
+        const isActive = lbl === a.lastMonth;
+        return `
+          <tr data-month="${esc(lbl)}" class="${isActive ? 'month-row-active' : ''}">
+            <td><strong>${esc(lbl)}</strong></td>
+            <td>${esc(m.tgl || '-')}</td>
+            <td>${prioPill(m.p)}</td>
+            <td><strong>${m.t != null ? m.t : '-'}</strong></td>
+            <td>${m.s ? m.s : '-'}</td>
+            <td>${m.u != null ? m.u : '-'}</td>
+            <td>${m.r != null ? m.r : '-'}</td>
+            <td class="left">${esc(m.st || '-')}</td>
+          </tr>
+        `;
+      }).join('');
+      tbM.querySelectorAll('tr[data-month]').forEach(tr => {
+        tr.addEventListener('click', () => {
+          const picked = tr.dataset.month;
+          const m = mMap.get(picked);
+          if (!m) return;
+          tbM.querySelectorAll('tr').forEach(r => r.classList.remove('month-row-active'));
+          tr.classList.add('month-row-active');
+          renderModalCompTable(m.d || [], picked);
+        });
+      });
+    }
+
+    document.querySelectorAll('#mMetricTabs .m-tab').forEach(b => {
+      b.onclick = () => renderModalTrendChart(activeModalAsset, b.dataset.mode);
     });
 
     $('detailModal').classList.remove('hidden');

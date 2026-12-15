@@ -168,6 +168,15 @@ body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background
 }
 .analysis-box strong { color: var(--navy); }
 .modal-grid { display: grid; grid-template-columns: 1fr 1.25fr; gap: 12px; }
+.modal-metric-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+.m-tab {
+  border: 1px solid #cbd5e1; background: #fff; color: #475569; font-size: 10.5px; font-weight: 700;
+  padding: 3px 8px; border-radius: 999px; cursor: pointer;
+}
+.m-tab.active { background: var(--teal); border-color: var(--teal); color: #fff; }
+.data-table tbody tr.month-row-active { background: #e0f2fe !important; font-weight: 600; }
+.data-table tbody tr.month-row-empty { color: #94a3b8; cursor: default; }
+.data-table tbody tr.month-row-empty:hover { background: transparent; }
 
 @media (max-width: 960px) {
   .kpi-grid { grid-template-columns: repeat(2, 1fr); }
