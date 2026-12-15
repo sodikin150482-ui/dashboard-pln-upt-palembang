@@ -193,18 +193,64 @@
     });
   }
 
+  function renderYearStrip(all) {
+    const strip = el('rwYearStrip');
+    if (!strip) return;
+    const base = all.filter(x => {
+      if (curMtu && x.mtu !== curMtu) return false;
+      if (curUltg && x.ultg !== curUltg) return false;
+      if (curGi && x.gi !== curGi) return false;
+      if (curBay && x.bay !== curBay) return false;
+      return true;
+    });
+    const yrMap = {};
+    base.forEach(x => {
+      const y = String(x.tanggal || '').slice(0, 4);
+      if (/^\d{4}$/.test(y)) yrMap[y] = (yrMap[y] || 0) + 1;
+    });
+    const years = Object.keys(yrMap).sort().reverse();
+    const mkBtn = (val, label, count) => {
+      const act = curYear === val;
+      const bg = act ? '#0f2942' : '#f8fafc';
+      const fg = act ? '#ffffff' : '#1e293b';
+      const bd = act ? '#0f2942' : '#cbd5e1';
+      const badgeBg = act ? 'rgba(255,255,255,0.22)' : '#e2e8f0';
+      const badgeFg = act ? '#ffffff' : '#334155';
+      return `<button type="button" class="rw-yr-chip" data-yr="${val}" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;font-size:12px;font-weight:700;background:${bg};color:${fg};border:1px solid ${bd}">${label} <span style="background:${badgeBg};color:${badgeFg};padding:1px 7px;border-radius:999px;font-size:11px">${count}</span></button>`;
+    };
+    strip.innerHTML = '<span style="font-size:12px;font-weight:700;color:#334155;margin-right:2px">Tahun Penggantian:</span>' +
+      mkBtn('', 'Semua Tahun', base.length) +
+      years.map(y => mkBtn(y, y, yrMap[y])).join('');
+    strip.querySelectorAll('.rw-yr-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        curYear = btn.dataset.yr;
+        if (el('rwYear')) el('rwYear').value = curYear;
+        render();
+      });
+    });
+  }
+
   function render() {
     const all = (window.MTU_RIWAYAT_PENGGANTIAN && window.MTU_RIWAYAT_PENGGANTIAN.items) || [];
+    renderYearStrip(all);
     const list = getFiltered();
-    const selesai = all.filter(x => /SELESAI/i.test(x.status)).length;
-    const siap = all.length - selesai;
-    const fromCrit = all.filter(x => x.ahiAwal === '5 - Critical').length;
+    const kpiBase = all.filter(x => {
+      if (curYear && !String(x.tanggal || '').startsWith(curYear)) return false;
+      if (curMtu && x.mtu !== curMtu) return false;
+      if (curUltg && x.ultg !== curUltg) return false;
+      if (curGi && x.gi !== curGi) return false;
+      if (curBay && x.bay !== curBay) return false;
+      return true;
+    });
+    const selesai = kpiBase.filter(x => /SELESAI/i.test(x.status)).length;
+    const siap = kpiBase.length - selesai;
+    const fromCrit = kpiBase.filter(x => x.ahiAwal === '5 - Critical').length;
 
-    if (el('rwKpiTotal')) el('rwKpiTotal').textContent = all.length;
+    if (el('rwKpiTotal')) el('rwKpiTotal').textContent = kpiBase.length;
     if (el('rwKpiSelesai')) el('rwKpiSelesai').textContent = selesai;
     if (el('rwKpiSiap')) el('rwKpiSiap').textContent = siap;
     if (el('rwKpiCrit')) el('rwKpiCrit').textContent = fromCrit;
-    if (el('rwRowCount')) el('rwRowCount').textContent = `Menampilkan ${list.length} dari ${all.length} unit`;
+    if (el('rwRowCount')) el('rwRowCount').textContent = `Menampilkan ${list.length} dari ${all.length} unit${curYear ? ' (Tahun ' + curYear + ')' : ''}`;
     highlightActiveKpi();
 
     const tbody = el('rwTbody');
