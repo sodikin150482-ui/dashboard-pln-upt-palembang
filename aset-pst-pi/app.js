@@ -116,13 +116,13 @@
     if (gis.includes(cur)) el('fGi').value = cur; else { state.gi = ''; el('fGi').value = ''; }
   }
 
-  function getFilteredAssets() {
+  function getFilteredAssets(ignoreInsp = false) {
     const q = state.search.trim().toLowerCase();
     return ASSETS.filter(a => {
       if (state.ultg && a.ultg !== state.ultg) return false;
       if (state.gi && a.gi !== state.gi) return false;
       if (state.jenis && a.jenis !== state.jenis) return false;
-      if (state.insp && a.inspStatus !== state.insp) return false;
+      if (!ignoreInsp && state.insp && a.inspStatus !== state.insp) return false;
       if (state.match) {
         if (state.match === 'Beda' && !a.matchStatus.startsWith('Beda')) return false;
         else if (state.match === 'Hanya di PST' && !a.matchStatus.startsWith('Hanya di PST')) return false;
@@ -160,21 +160,22 @@
   }
 
   function renderAll() {
-    const list = getFilteredAssets();
-    const bays = buildBaysFrom(list);
+    const baseFull = getFilteredAssets(true);
+    const list = getFilteredAssets(false);
+    const bays = buildBaysFrom(baseFull);
     const bayWithUn = bays.filter(b => b.uninspected > 0);
 
-    // KPIs
-    const tot = list.length;
-    const insp = list.filter(a => a.inspStatus === 'Sudah Terinspeksi').length;
+    // KPIs selalu berbasis baseFull agar perbandingan Terinspeksi vs Belum selalu terlihat utuh
+    const tot = baseFull.length;
+    const insp = baseFull.filter(a => a.inspStatus === 'Sudah Terinspeksi').length;
     const uninsp = tot - insp;
-    const match = list.filter(a => a.matchStatus === 'Cocok PST & PI').length;
-    const matchUn = list.filter(a => a.matchStatus === 'Cocok PST & PI' && a.inspStatus === 'Belum Terinspeksi').length;
+    const match = baseFull.filter(a => a.matchStatus === 'Cocok PST & PI').length;
+    const matchUn = baseFull.filter(a => a.matchStatus === 'Cocok PST & PI' && a.inspStatus === 'Belum Terinspeksi').length;
     const gap = tot - match;
     const pct = n => tot ? ((n / tot) * 100).toFixed(1) + '%' : '0%';
 
     el('kTotal').textContent = fmt(tot);
-    el('kTotalSub').textContent = `PST aktif: ${fmt(DATA.meta.pstActive)} • PI total: ${fmt(DATA.meta.piTotalAll)}`;
+    el('kTotalSub').textContent = `Primary Operasi • Cocok PST: ${fmt(match)}`;
     el('kInsp').textContent = fmt(insp);
     el('kInspSub').textContent = `${pct(insp)} memiliki AHI`;
     el('kUninsp').textContent = fmt(uninsp);
@@ -182,13 +183,13 @@
     el('kMatch').textContent = fmt(match);
     el('kMatchSub').textContent = `${fmt(matchUn)} di antaranya belum inspeksi`;
     el('kGap').textContent = fmt(gap);
-    el('kGapSub').textContent = `${pct(gap)} belum sinkron di PST`;
+    el('kGapSub').textContent = `${pct(gap)} hanya di PI (belum di PST)`;
     el('kBayUn').textContent = fmt(bayWithUn.length);
-    el('kBaySub').textContent = `dari ${fmt(bays.length)} bay terpantau`;
+    el('kBaySub').textContent = `dari ${fmt(bays.length)} bay primary`;
     el('bBayCnt').textContent = `(${fmt(bayWithUn.length)})`;
-    el('bAssetCnt').textContent = `(${fmt(tot)})`;
+    el('bAssetCnt').textContent = `(${fmt(list.length)})`;
 
-    if (state.view === 'overview') renderOverview(list);
+    if (state.view === 'overview') renderOverview(baseFull);
     else if (state.view === 'bays') renderBays(bays);
     else if (state.view === 'assets') renderAssets(list);
     else if (state.view === 'kepatuhan') renderKepatuhan();
@@ -276,11 +277,36 @@
     }).join('');
     el('tbJenisRekap').querySelectorAll('tr[data-pick-jenis]').forEach(tr => {
       tr.addEventListener('click', () => {
-        state.jenis = tr.dataset.pickJenis;
+        const j = tr.dataset.pickJenis;
+        state.jenis = (state.jenis === j) ? '' : j;
         el('fJenis').value = state.jenis;
-        switchView('bays');
+        renderAll();
       });
     });
+
+    // Daftar langsung MTU yang Belum Terinspeksi di halaman Overview
+    const uninspList = list.filter(a => a.inspStatus === 'Belum Terinspeksi');
+    if (el('ovUninspCnt')) el('ovUninspCnt').textContent = fmt(uninspList.length);
+    if (el('btnOnlyPstMatch')) {
+      el('btnOnlyPstMatch').textContent = state.match === 'Cocok PST & PI'
+        ? '✓ Hanya Cocok PST & PI (Klik Tampilkan Semua)'
+        : 'Filter: Hanya Cocok PST & PI';
+    }
+    if (el('tbOvUninsp')) {
+      el('tbOvUninsp').innerHTML = uninspList.map((a, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td><strong>${esc(a.jenis)}</strong></td>
+          <td>${matchPill(a.matchStatus)}</td>
+          <td>${esc(a.ultg)}</td>
+          <td><strong>${esc(a.gi)}</strong></td>
+          <td class="col-wrap">${esc(a.bay)}</td>
+          <td>${esc(a.ph)}</td>
+          <td style="font-family:monospace;font-size:11px">${esc(a.tid)}</td>
+          <td>${esc(a.merk)} ${a.tipe !== '-' ? '/ ' + esc(a.tipe) : ''}</td>
+        </tr>
+      `).join('') || '<tr><td colspan="9" style="text-align:center;color:#15803d;font-weight:600;padding:20px">Seluruh MTU Utama pada filter ini sudah terinspeksi 100%!</td></tr>';
+    }
   }
 
   function renderBays(bays) {
@@ -446,6 +472,14 @@
     ['fUltg', 'fGi', 'fJenis', 'fInsp', 'fMatch', 'fSearch'].forEach(id => el(id).value = '');
     updateGiDropdown(); state.page = 1; renderAll();
   });
+  if (el('btnOnlyPstMatch')) {
+    el('btnOnlyPstMatch').addEventListener('click', () => {
+      state.match = (state.match === 'Cocok PST & PI') ? '' : 'Cocok PST & PI';
+      el('fMatch').value = state.match;
+      state.page = 1;
+      renderAll();
+    });
+  }
 
   document.querySelectorAll('.kpi-card[data-kpick]').forEach(c => {
     c.addEventListener('click', () => {

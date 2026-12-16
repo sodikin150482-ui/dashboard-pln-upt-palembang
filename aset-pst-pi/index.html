@@ -179,28 +179,59 @@
         </div>
       </section>
 
-      <!-- Rekap per ULTG & Jenis -->
-      <section class="table-card">
+      <!-- Rekap per Jenis -->
+      <section class="table-card" style="margin-bottom:18px">
         <div class="table-head">
           <div>
-            <h3>Rekapitulasi Pencocokan &amp; Status Inspeksi per Jenis Peralatan</h3>
-            <p class="table-sub">Klik baris jenis peralatan untuk langsung memfilter daftar Bay &amp; peralatan belum terinspeksi.</p>
+            <h3>Rekapitulasi Terinspeksi vs Belum Terinspeksi per 9 MTU Utama</h3>
+            <p class="table-sub">Menampilkan perbandingan utuh <strong>Sudah Terinspeksi vs Belum Terinspeksi</strong> per MTU. Klik baris MTU untuk langsung memfilter daftar di bawahnya.</p>
           </div>
         </div>
         <div class="table-responsive">
           <table>
             <thead>
               <tr>
-                <th>Jenis Peralatan</th>
-                <th>Total Aset Aktif</th>
+                <th>Jenis MTU Utama</th>
+                <th>Total Primary Operasi</th>
                 <th>Cocok PST &amp; PI</th>
-                <th>Hanya di PI / Beda Status</th>
+                <th>Hanya di PI</th>
                 <th>Sudah Terinspeksi</th>
                 <th>Belum Terinspeksi</th>
                 <th>% Terinspeksi</th>
               </tr>
             </thead>
             <tbody id="tbJenisRekap"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Daftar Langsung MTU Belum Terinspeksi -->
+      <section class="table-card">
+        <div class="table-head">
+          <div>
+            <h3>Daftar MTU Utama yang Belum Terinspeksi (<span id="ovUninspCnt">0</span> Unit)</h3>
+            <p class="table-sub">Menampilkan langsung peralatan Primary Operasi yang nilai AHI-nya masih kosong (<code>Belum Dinilai</code> / <code>0%</code>) sesuai filter aktif.</p>
+          </div>
+          <div class="table-controls">
+            <button type="button" class="btn btn-outline btn-sm" id="btnOnlyPstMatch">Filter: Hanya Cocok PST &amp; PI</button>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:44px">#</th>
+                <th>Jenis MTU</th>
+                <th>Pencocokan PST</th>
+                <th>ULTG</th>
+                <th>Gardu Induk</th>
+                <th>Bay / Penempatan</th>
+                <th>Fasa</th>
+                <th>Techidentno</th>
+                <th>Merk / Tipe</th>
+              </tr>
+            </thead>
+            <tbody id="tbOvUninsp"></tbody>
           </table>
         </div>
       </section>
@@ -373,6 +404,6 @@
   </div>
 
   <script src="data.js?v=20261216_4"></script>
-  <script src="app.js?v=20261216_2"></script>
+  <script src="app.js?v=20261216_5"></script>
 </body>
 </html>
