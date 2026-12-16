@@ -246,19 +246,22 @@
         </div>
       </section>
 
-      <!-- Rekap per ULTG (Jumlah MTU, Target Inspeksi, Realisasi, Belum, %) -->
+      <!-- Rekap per ULTG (Expandable per 9 MTU Utama — menggabungkan Rekap ULTG + Pivot) -->
       <section class="table-card" style="margin-bottom:18px">
         <div class="table-head">
           <div>
-            <h3>Rekapitulasi Realisasi Inspeksi 9 MTU Utama per ULTG</h3>
-            <p class="table-sub">Klik baris ULTG untuk memfilter grafik &amp; daftar peralatan belum terinspeksi pada ULTG tersebut.</p>
+            <h3>Rekapitulasi Realisasi &amp; Health Index per ULTG (Klik ULTG untuk Rincian Peralatan)</h3>
+            <p class="table-sub">Klik baris <strong>ULTG</strong> untuk menampilkan rincian AHI per jenis peralatan di bawahnya &bull; Klik angka <strong>Belum (0%)</strong> atau <strong>1-VG s.d. 5-Crit</strong> untuk melihat daftar peralatan &amp; komponen pembentuk AHI.</p>
+          </div>
+          <div class="table-controls">
+            <button type="button" class="btn btn-outline btn-sm" id="btnToggleAllUltg">Buka Semua ULTG</button>
           </div>
         </div>
         <div class="table-responsive">
           <table>
             <thead>
               <tr>
-                <th>ULTG</th>
+                <th>ULTG / Jenis MTU</th>
                 <th>Basis Evaluasi</th>
                 <th>Jumlah MTU</th>
                 <th>Realisasi (&gt;0%)</th>
@@ -274,39 +277,6 @@
             </thead>
             <tbody id="tbUltgRekap"></tbody>
             <tfoot id="tfUltgRekap"></tfoot>
-          </table>
-        </div>
-      </section>
-
-      <!-- Pivot Matriks AHI per ULTG x Jenis MTU Utama (dengan Subtotal per ULTG & Grand Total) -->
-      <section class="table-card" style="margin-bottom:18px">
-        <div class="table-head">
-          <div>
-            <h3>Matriks Pivot AHI per ULTG &times; Jenis MTU Utama</h3>
-            <p class="table-sub">Klik tombol <code>&minus;/&plus;</code> untuk lipat/buka ULTG &bull; <strong>Klik angka di sel mana saja</strong> untuk langsung melihat daftar peralatan &amp; komponen pembentuk AHI-nya.</p>
-          </div>
-          <div class="table-controls">
-            <button type="button" class="btn btn-outline btn-sm" id="btnToggleAllPivot">Lipat / Buka Semua ULTG</button>
-          </div>
-        </div>
-        <div class="table-responsive">
-          <table>
-            <thead>
-              <tr>
-                <th>ULTG</th>
-                <th>Jenis MTU Utama</th>
-                <th>- (0%)</th>
-                <th>1 - Very Good</th>
-                <th>2 - Good</th>
-                <th>3 - Fair</th>
-                <th>4 - Poor</th>
-                <th>5 - Critical</th>
-                <th>Grand Total</th>
-                <th>% Inspeksi</th>
-              </tr>
-            </thead>
-            <tbody id="tbPivotUltgMtu"></tbody>
-            <tfoot id="tfPivotUltgMtu"></tfoot>
           </table>
         </div>
       </section>
@@ -544,6 +514,6 @@
   </div>
 
   <script src="data.js?v=20261216_8"></script>
-  <script src="app.js?v=20261216_11"></script>
+  <script src="app.js?v=20261216_12"></script>
 </body>
 </html>
