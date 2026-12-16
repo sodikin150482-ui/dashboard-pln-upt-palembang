@@ -29,7 +29,7 @@
       <div class="topbar-title-center">
         <div class="unit-kicker">PT PLN (PERSERO) UIP3B SUMATERA &bull; UPT PALEMBANG</div>
         <h1>Dashboard Rekonsiliasi 9 MTU Utama (PST &harr; Power Inspect)</h1>
-        <p class="subtitle">Khusus Primary (70/150/275 kV) &bull; Status Operasi Saja &bull; TRAFO, REAKTOR, CAPACITOR, LA, PMT, CT, CVT-PT, PMS, NGR (<span id="genTime">-</span>)</p>
+        <p class="subtitle">Khusus Primary (70/150/275 kV) &bull; Status Operasi &bull; Palembang: Cocok PST &harr; PI &bull; Babel: Basis PI (Kualitas Data 0%) (<span id="genTime">-</span>)</p>
       </div>
       <div class="brand-pln-right">
         <img src="logo-pln.svg" alt="PT PLN (Persero)" class="logo-pln-stack" />
@@ -88,13 +88,11 @@
           </select>
         </div>
         <div class="field">
-          <label for="fMatch">Pencocokan PST &harr; PI</label>
+          <label for="fMatch">Basis Sumber Data</label>
           <select id="fMatch">
-            <option value="">Semua Pencocokan</option>
-            <option value="Cocok PST & PI">Cocok PST &amp; PI</option>
-            <option value="Hanya di PI">Hanya di PI (Belum di PST)</option>
-            <option value="Beda">Beda Status PST vs PI</option>
-            <option value="Hanya di PST">Hanya di PST (Belum di PI)</option>
+            <option value="">Semua Wilayah (Plg + Babel)</option>
+            <option value="Cocok PST & PI">Palembang — Cocok PST &amp; PI</option>
+            <option value="Basis PI (Babel)">Babel — Basis PI (0% Check)</option>
           </select>
         </div>
         <div class="field">
@@ -126,14 +124,14 @@
         <div class="kpi-sub" id="kUninspSub">AHI kosong / 0% &bull; Klik filter</div>
       </div>
       <div class="kpi-card kpi-yellow" data-kpick="match">
-        <div class="kpi-label">Cocok PST &amp; PI</div>
+        <div class="kpi-label">Palembang (PST &amp; PI)</div>
         <div class="kpi-value" id="kMatch">0</div>
-        <div class="kpi-sub" id="kMatchSub">0 belum terinspeksi</div>
+        <div class="kpi-sub" id="kMatchSub">0 masih 0%</div>
       </div>
-      <div class="kpi-card kpi-orange" data-kpick="onlypi">
-        <div class="kpi-label">Hanya di PI / Beda Status</div>
+      <div class="kpi-card kpi-orange" data-kpick="babel">
+        <div class="kpi-label">Babel (Basis PI)</div>
         <div class="kpi-value" id="kGap">0</div>
-        <div class="kpi-sub" id="kGapSub">Butuh sinkronisasi PST</div>
+        <div class="kpi-sub" id="kGapSub">0 masih 0%</div>
       </div>
       <div class="kpi-card kpi-pink" data-kpick="bays">
         <div class="kpi-label">Bay Belum Lengkap</div>
@@ -193,10 +191,10 @@
               <tr>
                 <th>Jenis MTU Utama</th>
                 <th>Total Primary Operasi</th>
-                <th>Cocok PST &amp; PI</th>
-                <th>Hanya di PI</th>
-                <th>Sudah Terinspeksi</th>
-                <th>Belum Terinspeksi</th>
+                <th>Palembang (PST &amp; PI)</th>
+                <th>Babel (Basis PI)</th>
+                <th>Sudah Inspeksi (&gt;0%)</th>
+                <th>Belum Inspeksi (0%)</th>
                 <th>% Terinspeksi</th>
               </tr>
             </thead>
@@ -213,7 +211,8 @@
             <p class="table-sub">Menampilkan langsung peralatan Primary Operasi yang nilai AHI-nya masih kosong (<code>Belum Dinilai</code> / <code>0%</code>) sesuai filter aktif.</p>
           </div>
           <div class="table-controls">
-            <button type="button" class="btn btn-outline btn-sm" id="btnOnlyPstMatch">Filter: Hanya Cocok PST &amp; PI</button>
+            <button type="button" class="btn btn-outline btn-sm" id="btnOnlyPstMatch">Palembang (PST &amp; PI)</button>
+            <button type="button" class="btn btn-outline btn-sm" id="btnOnlyBabel">Babel (Basis PI 0%)</button>
           </div>
         </div>
         <div class="table-responsive">
@@ -403,7 +402,7 @@
     </div>
   </div>
 
-  <script src="data.js?v=20261216_4"></script>
-  <script src="app.js?v=20261216_5"></script>
+  <script src="data.js?v=20261216_6"></script>
+  <script src="app.js?v=20261216_6"></script>
 </body>
 </html>

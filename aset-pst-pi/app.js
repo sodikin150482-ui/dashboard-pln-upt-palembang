@@ -89,9 +89,9 @@
   }
   function matchPill(st) {
     if (st === 'Cocok PST & PI') return '<span class="pill pill-g">Cocok PST &amp; PI</span>';
+    if (st === 'Basis PI (Babel)') return '<span class="pill pill-blue">Basis PI (Babel)</span>';
     if (st.startsWith('Beda')) return `<span class="pill pill-p">${esc(st)}</span>`;
-    if (st.startsWith('Hanya di PST')) return '<span class="pill pill-vp">Hanya di PST</span>';
-    return '<span class="pill pill-blue">Hanya di PI</span>';
+    return `<span class="pill pill-u">${esc(st)}</span>`;
   }
   function ahiPill(a) {
     if (a === '1 - Very Good') return '<span class="pill pill-vg">1 - Very Good</span>';
@@ -171,19 +171,20 @@
     const uninsp = tot - insp;
     const match = baseFull.filter(a => a.matchStatus === 'Cocok PST & PI').length;
     const matchUn = baseFull.filter(a => a.matchStatus === 'Cocok PST & PI' && a.inspStatus === 'Belum Terinspeksi').length;
-    const gap = tot - match;
+    const babelCnt = baseFull.filter(a => a.matchStatus === 'Basis PI (Babel)').length;
+    const babelUn = baseFull.filter(a => a.matchStatus === 'Basis PI (Babel)' && a.inspStatus === 'Belum Terinspeksi').length;
     const pct = n => tot ? ((n / tot) * 100).toFixed(1) + '%' : '0%';
 
     el('kTotal').textContent = fmt(tot);
-    el('kTotalSub').textContent = `Primary Operasi • Cocok PST: ${fmt(match)}`;
+    el('kTotalSub').textContent = `Primary Operasi • 9 MTU Utama`;
     el('kInsp').textContent = fmt(insp);
-    el('kInspSub').textContent = `${pct(insp)} memiliki AHI`;
+    el('kInspSub').textContent = `${pct(insp)} Kualitas Data > 0%`;
     el('kUninsp').textContent = fmt(uninsp);
-    el('kUninspSub').textContent = `${pct(uninsp)} belum terinspeksi`;
+    el('kUninspSub').textContent = `${pct(uninsp)} masih 0% di PI`;
     el('kMatch').textContent = fmt(match);
-    el('kMatchSub').textContent = `${fmt(matchUn)} di antaranya belum inspeksi`;
-    el('kGap').textContent = fmt(gap);
-    el('kGapSub').textContent = `${pct(gap)} hanya di PI (belum di PST)`;
+    el('kMatchSub').textContent = `${fmt(matchUn)} unit masih 0%`;
+    el('kGap').textContent = fmt(babelCnt);
+    el('kGapSub').textContent = `${fmt(babelUn)} unit masih 0% di PI`;
     el('kBayUn').textContent = fmt(bayWithUn.length);
     el('kBaySub').textContent = `dari ${fmt(bays.length)} bay primary`;
     el('bBayCnt').textContent = `(${fmt(bayWithUn.length)})`;
@@ -204,7 +205,7 @@
     mkChart('chMatchDonut', {
       type: 'doughnut',
       data: {
-        labels: ['Cocok PST & PI (Sudah Inspeksi)', 'Cocok PST & PI (Belum Inspeksi)', 'Hanya PI/Beda (Sudah Inspeksi)', 'Hanya PI/Beda (Belum Inspeksi)'],
+        labels: ['Palembang PST & PI (>0%)', 'Palembang PST & PI (0%)', 'Babel Basis PI (>0%)', 'Babel Basis PI (0%)'],
         datasets: [{ data: [c1, c2, c3, c4], backgroundColor: ['#10b981', '#ef4444', '#0284c7', '#f97316'], borderWidth: 2, borderColor: '#fff' }]
       },
       options: { responsive: true, maintainAspectRatio: false, cutout: '55%', plugins: { legend: { position: 'right', labels: { boxWidth: 11, font: { size: 11 } } } } }
@@ -289,8 +290,13 @@
     if (el('ovUninspCnt')) el('ovUninspCnt').textContent = fmt(uninspList.length);
     if (el('btnOnlyPstMatch')) {
       el('btnOnlyPstMatch').textContent = state.match === 'Cocok PST & PI'
-        ? '✓ Hanya Cocok PST & PI (Klik Tampilkan Semua)'
-        : 'Filter: Hanya Cocok PST & PI';
+        ? '✓ Palembang (PST & PI)'
+        : 'Palembang (PST & PI)';
+    }
+    if (el('btnOnlyBabel')) {
+      el('btnOnlyBabel').textContent = state.match === 'Basis PI (Babel)'
+        ? '✓ Babel (Basis PI 0%)'
+        : 'Babel (Basis PI 0%)';
     }
     if (el('tbOvUninsp')) {
       el('tbOvUninsp').innerHTML = uninspList.map((a, i) => `
@@ -480,6 +486,14 @@
       renderAll();
     });
   }
+  if (el('btnOnlyBabel')) {
+    el('btnOnlyBabel').addEventListener('click', () => {
+      state.match = (state.match === 'Basis PI (Babel)') ? '' : 'Basis PI (Babel)';
+      el('fMatch').value = state.match;
+      state.page = 1;
+      renderAll();
+    });
+  }
 
   document.querySelectorAll('.kpi-card[data-kpick]').forEach(c => {
     c.addEventListener('click', () => {
@@ -487,8 +501,8 @@
       if (k === 'bays') { switchView('bays'); return; }
       if (k === 'uninspected') { state.insp = 'Belum Terinspeksi'; el('fInsp').value = state.insp; switchView('assets'); return; }
       if (k === 'inspected') { state.insp = 'Sudah Terinspeksi'; el('fInsp').value = state.insp; switchView('assets'); return; }
-      if (k === 'match') { state.match = 'Cocok PST & PI'; el('fMatch').value = state.match; switchView('assets'); return; }
-      if (k === 'onlypi') { state.match = 'Hanya di PI'; el('fMatch').value = state.match; switchView('assets'); return; }
+      if (k === 'match') { state.match = (state.match === 'Cocok PST & PI') ? '' : 'Cocok PST & PI'; el('fMatch').value = state.match; renderAll(); return; }
+      if (k === 'babel') { state.match = (state.match === 'Basis PI (Babel)') ? '' : 'Basis PI (Babel)'; el('fMatch').value = state.match; renderAll(); return; }
       state.insp = state.match = ''; el('fInsp').value = el('fMatch').value = ''; renderAll();
     });
   });
