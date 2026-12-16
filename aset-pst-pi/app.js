@@ -71,6 +71,7 @@
     view: 'overview',
     ultg: '', gi: '', jenis: '', insp: '', match: '', ahi: '', search: '',
     onlyUninspBay: true,
+    cmpFilter: 'DIFF', cmpPage: 1,
     page: 1, pageSize: 25
   };
   const AHI_ORDER = ['1 - Very Good', '2 - Good', '3 - Fair', '4 - Poor', '5 - Critical', 'Belum Dinilai'];
@@ -206,8 +207,11 @@
     el('kBaySub').textContent = `dari ${fmt(bays.length)} bay primary`;
     el('bBayCnt').textContent = `(${fmt(bayWithUn.length)})`;
     el('bAssetCnt').textContent = `(${fmt(list.length)})`;
+    const cmpDiffCnt = baseFull.filter(a => a.cmpStatus === 'Trend Lebih Buruk' || a.cmpStatus === 'PI Lebih Buruk').length;
+    if (el('bCmpCnt')) el('bCmpCnt').textContent = `(${fmt(cmpDiffCnt)} beda)`;
 
     if (state.view === 'overview') renderOverview(baseFull);
+    else if (state.view === 'compare') renderCompare(baseFull);
     else if (state.view === 'bays') renderBays(bays);
     else if (state.view === 'assets') renderAssets(list);
     else if (state.view === 'kepatuhan') renderKepatuhan();
@@ -656,6 +660,22 @@
     } else {
       el('tbAssetTrig').innerHTML = '<tr><td colspan="4" style="text-align:center;color:#15803d;font-weight:600;padding:16px">Tidak ada parameter pemicu anomali — seluruh komponen uji berada dalam batas normal (' + esc(a.ahi) + ').</td></tr>';
     }
+    if (el('mAssetTrendBox')) {
+      if (a.trAhi && a.trAhi !== 'Tidak di Trend') {
+        el('mAssetTrendBox').innerHTML = `
+          <div style="font-size:13px;font-weight:700;color:var(--navy);margin-bottom:6px">Perbandingan dengan Trend Pengujian MTU (Norm AHI 2024)</div>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:#f0f9ff;border:1px solid #bae6fd;border-radius:8px;padding:10px 12px;font-size:12px">
+            <span><strong>Status Compare:</strong> ${cmpPill(a.cmpStatus)}</span>
+            <span><strong>HI Trend MTU:</strong> ${ahiPill(a.trAhi)}</span>
+            <span><strong>Tgl Uji P1:</strong> ${esc(a.trDate || '-')}</span>
+            <span><strong>Tren 3 Periode:</strong> ${esc(a.trTrend || '-')}</span>
+            <div style="width:100%;margin-top:2px"><strong>Parameter Pemicu Trend MTU:</strong> ${a.trTrig && a.trTrig !== '-' ? '<span style="color:#b91c1c;font-weight:600">' + esc(a.trTrig) + '</span>' : '<span style="color:#15803d">Tidak ada anomali</span>'}</div>
+          </div>
+        `;
+      } else {
+        el('mAssetTrendBox').innerHTML = '';
+      }
+    }
     el('mAssetMeta').innerHTML = `<strong>Status Aset:</strong> ${esc(a.assetStatus || 'Operasi')}${a.pstKode && a.pstKode !== '-' ? ' (PST KD ' + esc(a.pstKode) + ')' : ''} &nbsp;&bull;&nbsp; <strong>Techidentno:</strong> <code>${esc(a.tid)}</code> &nbsp;&bull;&nbsp; <strong>Merk / Tipe:</strong> ${esc(a.merk)} / ${esc(a.tipe)} &nbsp;&bull;&nbsp; <strong>Serial ID:</strong> ${esc(a.sn)} &nbsp;&bull;&nbsp; <strong>Tahun:</strong> ${esc(a.thn)}`;
     el('assetModal').classList.remove('hidden');
   }
@@ -755,10 +775,172 @@
     `).join('') || '<tr><td colspan="11" style="text-align:center;color:#64748b;padding:20px">Tidak ada data kepatuhan untuk filter ini.</td></tr>';
   }
 
+  function cmpPill(st) {
+    if (st === 'Sama') return '<span class="pill pill-vg">Sama</span>';
+    if (st === 'Trend Lebih Buruk') return '<span class="pill pill-vp">Trend Lebih Buruk</span>';
+    if (st === 'PI Lebih Buruk') return '<span class="pill pill-p">PI Lebih Buruk</span>';
+    if (st === 'Hanya di PI') return '<span class="pill pill-m">Hanya di PI</span>';
+    if (st === 'Hanya di Trend') return '<span class="pill pill-blue">Hanya di Trend</span>';
+    return `<span class="pill pill-u">${esc(st || '-')}</span>`;
+  }
+
+  function renderCompare(baseFull) {
+    const matched = baseFull.filter(a => a.cmpStatus && a.cmpStatus !== 'Tidak di Trend');
+    const cSame = matched.filter(a => a.cmpStatus === 'Sama').length;
+    const cTrW  = matched.filter(a => a.cmpStatus === 'Trend Lebih Buruk').length;
+    const cPiW  = matched.filter(a => a.cmpStatus === 'PI Lebih Buruk').length;
+    const cPiO  = matched.filter(a => a.cmpStatus === 'Hanya di PI').length;
+    const cTrO  = matched.filter(a => a.cmpStatus === 'Hanya di Trend').length;
+    const pctS  = matched.length ? ((cSame / matched.length) * 100).toFixed(1) + '%' : '0%';
+
+    if (el('cTotal')) el('cTotal').textContent = fmt(matched.length);
+    if (el('cSame')) el('cSame').textContent = fmt(cSame);
+    if (el('cSameSub')) el('cSameSub').textContent = `${pctS} konsisten`;
+    if (el('cTrWorse')) el('cTrWorse').textContent = fmt(cTrW);
+    if (el('cPiWorse')) el('cPiWorse').textContent = fmt(cPiW);
+    if (el('cPiOnly')) el('cPiOnly').textContent = fmt(cPiO);
+    if (el('cTrOnly')) el('cTrOnly').textContent = fmt(cTrO);
+
+    // Chart 1: Grouped Bar Distribusi HI (Power Inspect vs Trend MTU)
+    mkChart('chCmpDist', {
+      type: 'bar',
+      data: {
+        labels: ['1-VG', '2-Good', '3-Fair', '4-Poor', '5-Critical', 'Belum Dinilai'],
+        datasets: [
+          { label: 'HI Power Inspect', data: AHI_ORDER.map(k => matched.filter(a => a.ahi === k).length), backgroundColor: '#0284c7', borderRadius: 4 },
+          { label: 'HI Trend MTU (Uji)', data: AHI_ORDER.map(k => matched.filter(a => a.trAhi === k).length), backgroundColor: '#10b981', borderRadius: 4 }
+        ]
+      },
+      options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } }, plugins: { legend: { position: 'bottom' } } }
+    });
+
+    // Chart 2: Stacked Bar Status Selisih per Jenis MTU
+    const C_MTUS = ['TRAFO', 'PMT', 'CT', 'CVT-PT', 'PMS', 'LA'];
+    mkChart('chCmpMtu', {
+      type: 'bar',
+      data: {
+        labels: C_MTUS,
+        datasets: [
+          { label: 'Sama', data: C_MTUS.map(m => matched.filter(a => a.jenis === m && a.cmpStatus === 'Sama').length), backgroundColor: '#10b981' },
+          { label: 'Trend Lebih Buruk', data: C_MTUS.map(m => matched.filter(a => a.jenis === m && a.cmpStatus === 'Trend Lebih Buruk').length), backgroundColor: '#ef4444' },
+          { label: 'PI Lebih Buruk', data: C_MTUS.map(m => matched.filter(a => a.jenis === m && a.cmpStatus === 'PI Lebih Buruk').length), backgroundColor: '#f97316' },
+          { label: 'Hanya di PI', data: C_MTUS.map(m => matched.filter(a => a.jenis === m && a.cmpStatus === 'Hanya di PI').length), backgroundColor: '#facc15' },
+          { label: 'Hanya di Trend', data: C_MTUS.map(m => matched.filter(a => a.jenis === m && a.cmpStatus === 'Hanya di Trend').length), backgroundColor: '#0284c7' }
+        ]
+      },
+      options: { responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } }, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10.5 } } } } }
+    });
+
+    // Rekap Table per Jenis MTU
+    let sumPiS = 0, sumPiN = 0, sumTrS = 0, sumTrN = 0;
+    const recRows = C_MTUS.map(m => {
+      const sub = matched.filter(a => a.jenis === m);
+      let piS = 0, piN = 0, trS = 0, trN = 0;
+      sub.forEach(a => {
+        if (HI_SCORE[a.ahi] != null) { piS += HI_SCORE[a.ahi]; piN++; }
+        if (HI_SCORE[a.trAhi] != null) { trS += HI_SCORE[a.trAhi]; trN++; }
+      });
+      sumPiS += piS; sumPiN += piN; sumTrS += trS; sumTrN += trN;
+      const avgPi = piN ? piS / piN : null;
+      const avgTr = trN ? trS / trN : null;
+      const diff = (avgPi != null && avgTr != null) ? (avgTr - avgPi) : null;
+      return {
+        m, tot: sub.length, avgPi, avgTr, diff,
+        same: sub.filter(a => a.cmpStatus === 'Sama').length,
+        trW: sub.filter(a => a.cmpStatus === 'Trend Lebih Buruk').length,
+        piW: sub.filter(a => a.cmpStatus === 'PI Lebih Buruk').length,
+        piO: sub.filter(a => a.cmpStatus === 'Hanya di PI').length,
+        trO: sub.filter(a => a.cmpStatus === 'Hanya di Trend').length
+      };
+    });
+    const fmtDiff = d => {
+      if (d == null) return '-';
+      const s = (d > 0 ? '+' : '') + d.toFixed(1) + '%';
+      const col = d < -2 ? '#dc2626' : d > 2 ? '#16a34a' : '#475569';
+      return `<strong style="color:${col}">${s}</strong>`;
+    };
+    if (el('tbCmpRekap')) {
+      el('tbCmpRekap').innerHTML = recRows.map(r => `
+        <tr>
+          <td><strong>${esc(r.m)}</strong></td>
+          <td><strong>${fmt(r.tot)}</strong></td>
+          <td>${r.avgPi != null ? '<strong>' + r.avgPi.toFixed(1) + '%</strong>' : '-'}</td>
+          <td>${r.avgTr != null ? '<strong>' + r.avgTr.toFixed(1) + '%</strong>' : '-'}</td>
+          <td>${fmtDiff(r.diff)}</td>
+          <td><span class="pill pill-vg">${fmt(r.same)}</span></td>
+          <td>${r.trW ? `<span class="pill pill-vp">${fmt(r.trW)}</span>` : '0'}</td>
+          <td>${r.piW ? `<span class="pill pill-p">${fmt(r.piW)}</span>` : '0'}</td>
+          <td>${r.piO ? `<span class="pill pill-m">${fmt(r.piO)}</span>` : '0'}</td>
+          <td>${r.trO ? `<span class="pill pill-blue">${fmt(r.trO)}</span>` : '0'}</td>
+        </tr>
+      `).join('');
+    }
+    if (el('tfCmpRekap')) {
+      const totPi = sumPiN ? sumPiS / sumPiN : null;
+      const totTr = sumTrN ? sumTrS / sumTrN : null;
+      el('tfCmpRekap').innerHTML = `
+        <tr style="background:#f1f5f9;font-weight:800;border-top:2px solid #cbd5e1">
+          <td>TOTAL 6 MTU</td>
+          <td>${fmt(matched.length)}</td>
+          <td>${totPi != null ? totPi.toFixed(1) + '%' : '-'}</td>
+          <td>${totTr != null ? totTr.toFixed(1) + '%' : '-'}</td>
+          <td>${fmtDiff(totPi != null && totTr != null ? totTr - totPi : null)}</td>
+          <td>${fmt(cSame)}</td>
+          <td>${fmt(cTrW)}</td>
+          <td>${fmt(cPiW)}</td>
+          <td>${fmt(cPiO)}</td>
+          <td>${fmt(cTrO)}</td>
+        </tr>
+      `;
+    }
+
+    // Detail Compare Table
+    const cf = state.cmpFilter || 'DIFF';
+    let cmpList = matched.filter(a => {
+      if (cf === 'DIFF') return a.cmpStatus === 'Trend Lebih Buruk' || a.cmpStatus === 'PI Lebih Buruk';
+      if (cf === 'ALL') return true;
+      return a.cmpStatus === cf;
+    });
+    const orderMap = { 'Trend Lebih Buruk': 0, 'PI Lebih Buruk': 1, 'Hanya di Trend': 2, 'Hanya di PI': 3, 'Sama': 4 };
+    cmpList.sort((a, b) => (orderMap[a.cmpStatus] ?? 9) - (orderMap[b.cmpStatus] ?? 9) || a.gi.localeCompare(b.gi));
+
+    const totalPages = Math.max(1, Math.ceil(cmpList.length / state.pageSize));
+    if (state.cmpPage > totalPages) state.cmpPage = totalPages;
+    const start = (state.cmpPage - 1) * state.pageSize;
+    const slice = cmpList.slice(start, start + state.pageSize);
+    if (el('cmpCountInfo')) el('cmpCountInfo').textContent = `Menampilkan ${fmt(slice.length)} dari ${fmt(cmpList.length)} unit`;
+    if (el('cmpPageInfo')) el('cmpPageInfo').textContent = `Halaman ${state.cmpPage} / ${totalPages}`;
+    if (el('btnCmpPrev')) el('btnCmpPrev').disabled = state.cmpPage <= 1;
+    if (el('btnCmpNext')) el('btnCmpNext').disabled = state.cmpPage >= totalPages;
+
+    if (el('tbCmpList')) {
+      el('tbCmpList').innerHTML = slice.map((a, i) => `
+        <tr data-cidx="${i}" title="Klik untuk melihat perbandingan komponen PI vs Trend MTU">
+          <td>${start + i + 1}</td>
+          <td>${cmpPill(a.cmpStatus)}</td>
+          <td>${esc(a.ultg)}</td>
+          <td><strong>${esc(a.gi)}</strong></td>
+          <td class="col-wrap">${esc(a.bay)}</td>
+          <td><strong>${esc(a.jenis)}</strong></td>
+          <td>${esc(a.ph)}</td>
+          <td>${ahiPill(a.ahi)}</td>
+          <td>${ahiPill(a.trAhi)}</td>
+          <td style="white-space:nowrap">${esc(a.trDate || '-')}</td>
+          <td class="col-wrap">${a.trig && a.trig !== '-' ? '<span style="color:#c2410c;font-weight:600">' + esc(a.trig) + '</span>' : '<span style="color:#94a3b8">-</span>'}</td>
+          <td class="col-wrap">${a.trTrig && a.trTrig !== '-' ? '<span style="color:#b91c1c;font-weight:600">' + esc(a.trTrig) + '</span>' : '<span style="color:#94a3b8">-</span>'}</td>
+        </tr>
+      `).join('') || '<tr><td colspan="12" style="text-align:center;color:#64748b;padding:24px">Tidak ada data untuk filter ini.</td></tr>';
+      el('tbCmpList').querySelectorAll('tr[data-cidx]').forEach(tr => {
+        tr.addEventListener('click', () => openAssetModal(slice[Number(tr.dataset.cidx)]));
+      });
+    }
+  }
+
   function switchView(v) {
     state.view = v;
     document.querySelectorAll('#mainNav .nav-btn').forEach(b => b.classList.toggle('active', b.dataset.view === v));
     el('viewOverview').classList.toggle('hidden', v !== 'overview');
+    if (el('viewCompare')) el('viewCompare').classList.toggle('hidden', v !== 'compare');
     el('viewBays').classList.toggle('hidden', v !== 'bays');
     el('viewAssets').classList.toggle('hidden', v !== 'assets');
     el('viewKepatuhan').classList.toggle('hidden', v !== 'kepatuhan');
@@ -778,6 +960,18 @@
   el('pageSize').addEventListener('change', e => { state.pageSize = Number(e.target.value); state.page = 1; renderAll(); });
   el('btnPrev').addEventListener('click', () => { if (state.page > 1) { state.page--; renderAll(); } });
   el('btnNext').addEventListener('click', () => { state.page++; renderAll(); });
+  if (el('fCmpFilter')) el('fCmpFilter').addEventListener('change', e => { state.cmpFilter = e.target.value; state.cmpPage = 1; renderAll(); });
+  if (el('btnCmpPrev')) el('btnCmpPrev').addEventListener('click', () => { if (state.cmpPage > 1) { state.cmpPage--; renderAll(); } });
+  if (el('btnCmpNext')) el('btnCmpNext').addEventListener('click', () => { state.cmpPage++; renderAll(); });
+  document.querySelectorAll('.kpi-card[data-cmppick]').forEach(c => {
+    c.addEventListener('click', () => {
+      const k = c.dataset.cmppick;
+      state.cmpFilter = (k === 'all') ? 'ALL' : k;
+      if (el('fCmpFilter')) el('fCmpFilter').value = state.cmpFilter;
+      state.cmpPage = 1;
+      renderAll();
+    });
+  });
   el('btnReset').addEventListener('click', () => {
     state.ultg = state.gi = state.jenis = state.insp = state.match = state.ahi = state.search = '';
     ['fUltg', 'fGi', 'fJenis', 'fInsp', 'fMatch', 'fAhi', 'fSearch'].forEach(id => { if (el(id)) el(id).value = ''; });

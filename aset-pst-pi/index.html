@@ -43,6 +43,7 @@
     <div class="topbar-nav-row">
       <nav class="main-nav" id="mainNav">
         <button class="nav-btn active" data-view="overview">Overview &amp; Pencocokan</button>
+        <button class="nav-btn" data-view="compare">Compare HI (PI vs Trend) <span id="bCmpCnt" style="opacity:.85"></span></button>
         <button class="nav-btn" data-view="bays">Bay Belum Terinspeksi <span id="bBayCnt" style="opacity:.85"></span></button>
         <button class="nav-btn" data-view="assets">Daftar Peralatan <span id="bAssetCnt" style="opacity:.85"></span></button>
         <button class="nav-btn" data-view="kepatuhan">Kepatuhan PI 2026</button>
@@ -315,6 +316,135 @@
       </section>
     </div>
 
+    <!-- VIEW 1B: COMPARE HI POWER INSPECT VS TREND MTU -->
+    <div id="viewCompare" class="hidden">
+      <section class="kpi-grid" style="margin-bottom:18px">
+        <div class="kpi-card kpi-navy" data-cmppick="all">
+          <div class="kpi-label">Tercocokkan (TID)</div>
+          <div class="kpi-value" id="cTotal">0</div>
+          <div class="kpi-sub">6 MTU (TRAFO–LA)</div>
+        </div>
+        <div class="kpi-card kpi-green" data-cmppick="Sama">
+          <div class="kpi-label">HI Sama Persis</div>
+          <div class="kpi-value" id="cSame">0</div>
+          <div class="kpi-sub" id="cSameSub">0% konsisten</div>
+        </div>
+        <div class="kpi-card kpi-red" data-cmppick="Trend Lebih Buruk">
+          <div class="kpi-label">Trend Lebih Buruk</div>
+          <div class="kpi-value" id="cTrWorse">0</div>
+          <div class="kpi-sub">Prioritas update ke PI</div>
+        </div>
+        <div class="kpi-card kpi-orange" data-cmppick="PI Lebih Buruk">
+          <div class="kpi-label">PI Lebih Buruk</div>
+          <div class="kpi-value" id="cPiWorse">0</div>
+          <div class="kpi-sub">Cek verifikasi / update PI</div>
+        </div>
+        <div class="kpi-card kpi-yellow" data-cmppick="Hanya di PI">
+          <div class="kpi-label">Hanya di PI</div>
+          <div class="kpi-value" id="cPiOnly">0</div>
+          <div class="kpi-sub">Trend MTU belum dinilai</div>
+        </div>
+        <div class="kpi-card kpi-pink" data-cmppick="Hanya di Trend">
+          <div class="kpi-label">Hanya di Trend</div>
+          <div class="kpi-value" id="cTrOnly">0</div>
+          <div class="kpi-sub">PI masih 0% (siap input)</div>
+        </div>
+      </section>
+
+      <section class="charts-grid" style="margin-bottom:18px">
+        <div class="chart-card">
+          <div class="card-head">
+            <h3>Perbandingan Distribusi HI: Power Inspect vs Trend MTU</h3>
+            <span class="card-tag">Grouped Bar 5-Tier</span>
+          </div>
+          <div class="chart-wrap"><canvas id="chCmpDist"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="card-head">
+            <h3>Sebaran Selisih Compare HI per Jenis MTU</h3>
+            <span class="card-tag">Sama vs Beda</span>
+          </div>
+          <div class="chart-wrap"><canvas id="chCmpMtu"></canvas></div>
+        </div>
+      </section>
+
+      <section class="table-card" style="margin-bottom:18px">
+        <div class="table-head">
+          <div>
+            <h3>Rekapitulasi Perbandingan Skor HI (%) &amp; Selisih: Power Inspect vs Trend MTU</h3>
+            <p class="table-sub">Membandingkan skor rata-rata HI Power Inspect vs Trend Pengujian MTU (Norm AHI 2024) per jenis peralatan.</p>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>Jenis MTU</th>
+                <th>Tercocokkan</th>
+                <th>Skor HI PI (%)</th>
+                <th>Skor HI Trend (%)</th>
+                <th>Selisih (Trend&minus;PI)</th>
+                <th>Sama</th>
+                <th>Trend Lebih Buruk</th>
+                <th>PI Lebih Buruk</th>
+                <th>Hanya di PI</th>
+                <th>Hanya di Trend</th>
+              </tr>
+            </thead>
+            <tbody id="tbCmpRekap"></tbody>
+            <tfoot id="tfCmpRekap"></tfoot>
+          </table>
+        </div>
+      </section>
+
+      <section class="table-card">
+        <div class="table-head">
+          <div>
+            <h3>Daftar Detail Perbandingan HI (Power Inspect vs Trend MTU)</h3>
+            <p class="table-sub">Klik baris peralatan untuk membandingkan langsung <strong>Komponen Pemicu Power Inspect</strong> vs <strong>Parameter Pemicu Trend MTU</strong>.</p>
+          </div>
+          <div class="table-controls">
+            <select id="fCmpFilter">
+              <option value="DIFF" selected>Hanya yang Beda (Trend &ne; PI)</option>
+              <option value="Trend Lebih Buruk">Trend Lebih Buruk (Prioritas Update PI)</option>
+              <option value="PI Lebih Buruk">PI Lebih Buruk (Cek Verifikasi PI)</option>
+              <option value="Hanya di Trend">Hanya di Trend (PI masih 0%)</option>
+              <option value="Hanya di PI">Hanya di PI (Trend Belum Dinilai)</option>
+              <option value="Sama">HI Sama Persis</option>
+              <option value="ALL">Semua Tercocokkan</option>
+            </select>
+            <span id="cmpCountInfo" class="row-info">0 unit</span>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:44px">#</th>
+                <th>Status Compare</th>
+                <th>ULTG</th>
+                <th>Gardu Induk</th>
+                <th>Bay / Penempatan</th>
+                <th>Jenis</th>
+                <th>Fasa</th>
+                <th>HI Power Inspect</th>
+                <th>HI Trend MTU</th>
+                <th>Tgl Uji P1</th>
+                <th>Pemicu PI</th>
+                <th>Pemicu Trend MTU</th>
+              </tr>
+            </thead>
+            <tbody id="tbCmpList"></tbody>
+          </table>
+        </div>
+        <div class="pagination">
+          <button id="btnCmpPrev" class="btn btn-outline btn-sm">&larr; Sebelumnya</button>
+          <span id="cmpPageInfo">Halaman 1 / 1</span>
+          <button id="btnCmpNext" class="btn btn-outline btn-sm">Berikutnya &rarr;</button>
+        </div>
+      </section>
+    </div>
+
     <!-- VIEW 2: BAY BELUM TERINSPEKSI -->
     <div id="viewBays" class="hidden">
       <section class="table-card">
@@ -510,12 +640,13 @@
             <tbody id="tbAssetTrig"></tbody>
           </table>
         </div>
+        <div id="mAssetTrendBox" style="margin-bottom:12px"></div>
         <div id="mAssetMeta" style="font-size:12px;color:#475569;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px"></div>
       </div>
     </div>
   </div>
 
-  <script src="data.js?v=20261216_13"></script>
-  <script src="app.js?v=20261216_14"></script>
+  <script src="data.js?v=20261216_15"></script>
+  <script src="app.js?v=20261216_15"></script>
 </body>
 </html>
