@@ -1321,6 +1321,8 @@
     if (vSld) vSld.classList.toggle('hidden', view !== 'sld');
     const vPstPi = el('viewPstPi');
     if (vPstPi) vPstPi.classList.toggle('hidden', view !== 'pst-pi');
+    const vPd = el('viewPdOnline');
+    if (vPd) vPd.classList.toggle('hidden', view !== 'pd-online');
     if (view === 'per-mtu') renderPerMtuView();
     if (view === 'roadmap' && window.renderRoadmapView) window.renderRoadmapView();
     if (view === 'riwayat' && window.renderRiwayatView) window.renderRiwayatView();
@@ -1329,6 +1331,13 @@
       const fr = el('iframePstPi');
       if (fr && !fr.dataset.loaded) {
         fr.src = './aset-pst-pi/index.html?embed=1&v=20261216_14';
+        fr.dataset.loaded = '1';
+      }
+    }
+    if (view === 'pd-online') {
+      const fr = el('iframePdOnline');
+      if (fr && !fr.dataset.loaded) {
+        fr.src = './pd-online/index.html?embed=1&v=20261216_1';
         fr.dataset.loaded = '1';
       }
     }
