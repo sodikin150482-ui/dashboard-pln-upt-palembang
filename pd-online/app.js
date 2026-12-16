@@ -69,9 +69,22 @@
 
   const state = {
     view: 'overview',
-    ultg: '', gi: '', prio: '', comp: '', trend: '', month: '', search: '',
+    ultg: '', gi: '', jenis: '', bay: '', prio: '', comp: '', trend: '', month: '', search: '',
     page: 1, pageSize: 50
   };
+
+  function classifyKubikel(a) {
+    const k = String(a.kub || '').toUpperCase().trim();
+    const b = String(a.bay || '').toUpperCase().trim();
+    if (/^KABEL\b|KABEL\s*(INCOMING|POWER|OUTGOING|PHASA|TD)/i.test(k) || /^KABEL\b/i.test(b)) return 'KABEL';
+    if (/\bINCOMING\b|^INC\b|\bINC\s*(TRAFO|TRF|TF|SL|SEWA|#)/i.test(k)) return 'INCOMING';
+    if (/\bKOPEL\b|\bKOPLING\b|\bCOUPLER\b|\bBUS\s*SECTION\b|\bDISCONNECTING\b/i.test(k) || /^KOPEL\b/i.test(b)) return 'KOPEL';
+    if (/\bBBVT\b|\bBUSBAR\s*VT\b|\bBUS\s*VT\b|\bMETERING\b|^BUSBAR$/i.test(k)) return 'BBVT';
+    if (/\bBUS\s*RISER\b|\bBUSRISER\b/i.test(k)) return 'BUSRISER';
+    if (/\bPS\s*GI\b|\bTRAFO\s*PS\b|\bTRF\s*PS\b|\bAUX\b|\bUAT\b|\bPS\s*SCADA\b|\bPS\s*TD\b/i.test(k)) return 'PSGI';
+    if (/\bSPARE\b|\bEKS\b|\bEXS\b|\bINTERFACE\b/i.test(k)) return 'SPARE';
+    return 'PENYULANG';
+  }
   const charts = {};
 
   const $ = id => document.getElementById(id);
@@ -100,6 +113,7 @@
     ultgs.forEach(u => $('fUltg').insertAdjacentHTML('beforeend', `<option value="${esc(u)}">${esc(u)}</option>`));
 
     populateGiDropdown('');
+    populateBayDropdown();
     (DATA.monthLabels || []).slice().reverse().forEach(m => {
       $('fMonth').insertAdjacentHTML('beforeend', `<option value="${esc(m)}">${esc(m)}</option>`);
     });
@@ -115,11 +129,30 @@
     else state.gi = '';
   }
 
+  function populateBayDropdown() {
+    const sel = $('fBay');
+    if (!sel) return;
+    const cur = sel.value;
+    sel.innerHTML = '<option value="">Semua Bay / Penyulang</option>';
+    const subset = DATA.assets.filter(a => {
+      if (state.ultg && a.ultg !== state.ultg) return false;
+      if (state.gi && a.gi !== state.gi) return false;
+      if (state.jenis && classifyKubikel(a) !== state.jenis) return false;
+      return true;
+    });
+    const kubs = [...new Set(subset.map(a => a.kub).filter(Boolean))].sort((x, y) => x.localeCompare(y));
+    kubs.forEach(k => sel.insertAdjacentHTML('beforeend', `<option value="${esc(k)}">${esc(k)}</option>`));
+    if (kubs.includes(cur)) sel.value = cur;
+    else state.bay = '';
+  }
+
   function getFiltered() {
     const q = state.search.toLowerCase().trim();
     return DATA.assets.filter(a => {
       if (state.ultg && a.ultg !== state.ultg) return false;
       if (state.gi && a.gi !== state.gi) return false;
+      if (state.jenis && classifyKubikel(a) !== state.jenis) return false;
+      if (state.bay && a.kub !== state.bay) return false;
       if (state.prio && a.prio !== state.prio) return false;
       if (state.comp && !(a.comps || []).includes(state.comp)) return false;
       if (state.trend && a.trend !== state.trend) return false;
@@ -478,17 +511,20 @@
 
   // Bindings
   document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => switchView(b.dataset.view)));
-  $('fUltg').addEventListener('change', e => { state.ultg = e.target.value; populateGiDropdown(state.ultg); state.page = 1; renderAll(); });
-  $('fGi').addEventListener('change', e => { state.gi = e.target.value; state.page = 1; renderAll(); });
+  $('fUltg').addEventListener('change', e => { state.ultg = e.target.value; populateGiDropdown(state.ultg); populateBayDropdown(); state.page = 1; renderAll(); });
+  $('fGi').addEventListener('change', e => { state.gi = e.target.value; populateBayDropdown(); state.page = 1; renderAll(); });
+  $('fJenis').addEventListener('change', e => { state.jenis = e.target.value; populateBayDropdown(); state.page = 1; renderAll(); });
+  $('fBay').addEventListener('change', e => { state.bay = e.target.value; state.page = 1; renderAll(); });
   $('fPrio').addEventListener('change', e => { state.prio = e.target.value; state.page = 1; renderAll(); });
   $('fComp').addEventListener('change', e => { state.comp = e.target.value; state.page = 1; renderAll(); });
   $('fTrend').addEventListener('change', e => { state.trend = e.target.value; state.page = 1; renderAll(); });
   $('fMonth').addEventListener('change', e => { state.month = e.target.value; state.page = 1; renderAll(); });
   $('fSearch').addEventListener('input', e => { state.search = e.target.value; state.page = 1; renderAll(); });
   $('btnReset').addEventListener('click', () => {
-    state.ultg = state.gi = state.prio = state.comp = state.trend = state.month = state.search = '';
-    ['fUltg','fGi','fPrio','fComp','fTrend','fMonth','fSearch'].forEach(id => $(id).value = '');
+    state.ultg = state.gi = state.jenis = state.bay = state.prio = state.comp = state.trend = state.month = state.search = '';
+    ['fUltg','fGi','fJenis','fBay','fPrio','fComp','fTrend','fMonth','fSearch'].forEach(id => $(id).value = '');
     populateGiDropdown('');
+    populateBayDropdown();
     state.page = 1; renderAll();
   });
   document.querySelectorAll('.kpi-card[data-quick-prio]').forEach(c => {
