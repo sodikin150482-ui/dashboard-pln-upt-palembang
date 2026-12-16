@@ -430,7 +430,7 @@
     if (el('tbUltgRekap')) {
       let uHtml = '';
       uRows.forEach(r => {
-        const isOpen = expandedUltgs.has(r.ultg);
+        const isOpen = expandedUltgs.has(r.ultg) || uRows.length === 1;
         const pNum = r.tot ? ((r.insp / r.tot) * 100) : 0;
         const p = pNum.toFixed(1);
         const col = pNum >= 95 ? '#16a34a' : pNum >= 80 ? '#eab308' : '#dc2626';
