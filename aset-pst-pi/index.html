@@ -177,12 +177,12 @@
         </div>
       </section>
 
-      <!-- Rekap per Jenis -->
+      <!-- Rekap per 9 MTU Utama (Jumlah MTU, Target Inspeksi, Realisasi, Belum, %) -->
       <section class="table-card" style="margin-bottom:18px">
         <div class="table-head">
           <div>
-            <h3>Rekapitulasi Terinspeksi vs Belum Terinspeksi per 9 MTU Utama</h3>
-            <p class="table-sub">Menampilkan perbandingan utuh <strong>Sudah Terinspeksi vs Belum Terinspeksi</strong> per MTU. Klik baris MTU untuk langsung memfilter daftar di bawahnya.</p>
+            <h3>Rekapitulasi Jumlah MTU Utama, Inspeksi, Realisasi &amp; Persentase (9 MTU Utama)</h3>
+            <p class="table-sub">Menampilkan jumlah aset Primary Operasi, target inspeksi, realisasi terinspeksi (&gt;0%), belum terinspeksi (0%), dan persentase realisasi. Klik baris MTU untuk memfilter daftar di bawah.</p>
           </div>
         </div>
         <div class="table-responsive">
@@ -190,15 +190,44 @@
             <thead>
               <tr>
                 <th>Jenis MTU Utama</th>
-                <th>Total Primary Operasi</th>
+                <th>Jumlah MTU Utama</th>
                 <th>Palembang (PST &amp; PI)</th>
                 <th>Babel (Basis PI)</th>
-                <th>Sudah Inspeksi (&gt;0%)</th>
+                <th>Jumlah Inspeksi (Target)</th>
+                <th>Realisasi Inspeksi (&gt;0%)</th>
                 <th>Belum Inspeksi (0%)</th>
-                <th>% Terinspeksi</th>
+                <th>Persentase (%)</th>
               </tr>
             </thead>
             <tbody id="tbJenisRekap"></tbody>
+            <tfoot id="tfJenisRekap"></tfoot>
+          </table>
+        </div>
+      </section>
+
+      <!-- Rekap per ULTG (Jumlah MTU, Target Inspeksi, Realisasi, Belum, %) -->
+      <section class="table-card" style="margin-bottom:18px">
+        <div class="table-head">
+          <div>
+            <h3>Rekapitulasi Realisasi Inspeksi 9 MTU Utama per ULTG</h3>
+            <p class="table-sub">Klik baris ULTG untuk memfilter grafik &amp; daftar peralatan belum terinspeksi pada ULTG tersebut.</p>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>ULTG</th>
+                <th>Basis Evaluasi</th>
+                <th>Jumlah MTU Utama</th>
+                <th>Jumlah Inspeksi (Target)</th>
+                <th>Realisasi Inspeksi (&gt;0%)</th>
+                <th>Belum Inspeksi (0%)</th>
+                <th>Persentase (%)</th>
+              </tr>
+            </thead>
+            <tbody id="tbUltgRekap"></tbody>
+            <tfoot id="tfUltgRekap"></tfoot>
           </table>
         </div>
       </section>
@@ -403,6 +432,6 @@
   </div>
 
   <script src="data.js?v=20261216_6"></script>
-  <script src="app.js?v=20261216_6"></script>
+  <script src="app.js?v=20261216_7"></script>
 </body>
 </html>

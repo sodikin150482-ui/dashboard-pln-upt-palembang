@@ -251,31 +251,55 @@
       options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, scales: { x: { beginAtZero: true } }, plugins: { legend: { display: false } } }
     });
 
-    // Rekap per Jenis Table
+    // Rekap per 9 MTU Utama Table (urutan tetap + baris TOTAL)
+    const MTU_ORDER = ['TRAFO', 'REAKTOR', 'CAPACITOR', 'LA', 'PMT', 'CT', 'CVT-PT', 'PMS', 'NGR'];
     const jRekap = new Map();
+    MTU_ORDER.forEach(m => jRekap.set(m, { jenis: m, tot: 0, match: 0, babel: 0, insp: 0, un: 0 }));
     for (const a of list) {
-      if (!jRekap.has(a.jenis)) jRekap.set(a.jenis, { jenis: a.jenis, tot: 0, match: 0, gap: 0, insp: 0, un: 0 });
+      if (!jRekap.has(a.jenis)) jRekap.set(a.jenis, { jenis: a.jenis, tot: 0, match: 0, babel: 0, insp: 0, un: 0 });
       const r = jRekap.get(a.jenis);
       r.tot++;
-      if (a.matchStatus === 'Cocok PST & PI') r.match++; else r.gap++;
+      if (a.matchStatus === 'Cocok PST & PI') r.match++; else r.babel++;
       if (a.inspStatus === 'Sudah Terinspeksi') r.insp++; else r.un++;
     }
-    const rows = [...jRekap.values()].sort((a, b) => (b.un - a.un) || (b.tot - a.tot));
+    const rows = [...jRekap.values()].filter(r => !state.jenis || r.tot > 0);
+    const sumJ = rows.reduce((acc, r) => ({
+      tot: acc.tot + r.tot, match: acc.match + r.match, babel: acc.babel + r.babel, insp: acc.insp + r.insp, un: acc.un + r.un
+    }), { tot: 0, match: 0, babel: 0, insp: 0, un: 0 });
+
     el('tbJenisRekap').innerHTML = rows.map(r => {
-      const p = r.tot ? ((r.insp / r.tot) * 100).toFixed(1) : '0.0';
-      const col = p >= 90 ? '#16a34a' : p >= 70 ? '#eab308' : '#dc2626';
+      const pNum = r.tot ? ((r.insp / r.tot) * 100) : 0;
+      const p = pNum.toFixed(1);
+      const col = pNum >= 95 ? '#16a34a' : pNum >= 80 ? '#eab308' : '#dc2626';
       return `
         <tr data-pick-jenis="${esc(r.jenis)}">
           <td><strong>${esc(r.jenis)}</strong></td>
-          <td>${fmt(r.tot)}</td>
+          <td><strong>${fmt(r.tot)}</strong></td>
           <td>${fmt(r.match)}</td>
-          <td>${fmt(r.gap)}</td>
+          <td>${fmt(r.babel)}</td>
+          <td>${fmt(r.tot)}</td>
           <td><span class="pill pill-vg">${fmt(r.insp)}</span></td>
-          <td>${r.un ? `<span class="pill pill-vp">${fmt(r.un)}</span>` : '0'}</td>
+          <td>${r.un ? `<span class="pill pill-vp">${fmt(r.un)}</span>` : '<span class="pill pill-g">0</span>'}</td>
           <td><span class="pct-bar-wrap"><span class="pct-bar-fill" style="width:${p}%;background:${col}"></span></span><strong>${p}%</strong></td>
         </tr>
       `;
     }).join('');
+    if (el('tfJenisRekap')) {
+      const pTot = sumJ.tot ? ((sumJ.insp / sumJ.tot) * 100).toFixed(1) : '0.0';
+      const cTot = Number(pTot) >= 95 ? '#16a34a' : Number(pTot) >= 80 ? '#eab308' : '#dc2626';
+      el('tfJenisRekap').innerHTML = `
+        <tr style="background:#f1f5f9;font-weight:800;border-top:2px solid #cbd5e1">
+          <td>TOTAL 9 MTU UTAMA</td>
+          <td>${fmt(sumJ.tot)}</td>
+          <td>${fmt(sumJ.match)}</td>
+          <td>${fmt(sumJ.babel)}</td>
+          <td>${fmt(sumJ.tot)}</td>
+          <td><span class="pill pill-vg">${fmt(sumJ.insp)}</span></td>
+          <td><span class="pill pill-vp">${fmt(sumJ.un)}</span></td>
+          <td><span class="pct-bar-wrap"><span class="pct-bar-fill" style="width:${pTot}%;background:${cTot}"></span></span><strong>${pTot}%</strong></td>
+        </tr>
+      `;
+    }
     el('tbJenisRekap').querySelectorAll('tr[data-pick-jenis]').forEach(tr => {
       tr.addEventListener('click', () => {
         const j = tr.dataset.pickJenis;
@@ -284,6 +308,58 @@
         renderAll();
       });
     });
+
+    // Rekap per ULTG Table
+    const uRekap = new Map();
+    for (const a of list) {
+      if (!uRekap.has(a.ultg)) uRekap.set(a.ultg, { ultg: a.ultg, basis: a.matchStatus, tot: 0, insp: 0, un: 0 });
+      const r = uRekap.get(a.ultg);
+      r.tot++;
+      if (a.inspStatus === 'Sudah Terinspeksi') r.insp++; else r.un++;
+    }
+    const uRows = [...uRekap.values()].sort((a, b) => (b.un - a.un) || a.ultg.localeCompare(b.ultg));
+    if (el('tbUltgRekap')) {
+      el('tbUltgRekap').innerHTML = uRows.map(r => {
+        const pNum = r.tot ? ((r.insp / r.tot) * 100) : 0;
+        const p = pNum.toFixed(1);
+        const col = pNum >= 95 ? '#16a34a' : pNum >= 80 ? '#eab308' : '#dc2626';
+        return `
+          <tr data-pick-ultg="${esc(r.ultg)}">
+            <td><strong>${esc(r.ultg)}</strong></td>
+            <td>${matchPill(r.basis)}</td>
+            <td><strong>${fmt(r.tot)}</strong></td>
+            <td>${fmt(r.tot)}</td>
+            <td><span class="pill pill-vg">${fmt(r.insp)}</span></td>
+            <td>${r.un ? `<span class="pill pill-vp">${fmt(r.un)}</span>` : '<span class="pill pill-g">0</span>'}</td>
+            <td><span class="pct-bar-wrap"><span class="pct-bar-fill" style="width:${p}%;background:${col}"></span></span><strong>${p}%</strong></td>
+          </tr>
+        `;
+      }).join('');
+      el('tbUltgRekap').querySelectorAll('tr[data-pick-ultg]').forEach(tr => {
+        tr.addEventListener('click', () => {
+          const u = tr.dataset.pickUltg;
+          state.ultg = (state.ultg === u) ? '' : u;
+          el('fUltg').value = state.ultg;
+          updateGiDropdown();
+          renderAll();
+        });
+      });
+    }
+    if (el('tfUltgRekap')) {
+      const pTot = sumJ.tot ? ((sumJ.insp / sumJ.tot) * 100).toFixed(1) : '0.0';
+      const cTot = Number(pTot) >= 95 ? '#16a34a' : Number(pTot) >= 80 ? '#eab308' : '#dc2626';
+      el('tfUltgRekap').innerHTML = `
+        <tr style="background:#f1f5f9;font-weight:800;border-top:2px solid #cbd5e1">
+          <td>TOTAL UPT PALEMBANG</td>
+          <td>PST &amp; PI + Basis PI Babel</td>
+          <td>${fmt(sumJ.tot)}</td>
+          <td>${fmt(sumJ.tot)}</td>
+          <td><span class="pill pill-vg">${fmt(sumJ.insp)}</span></td>
+          <td><span class="pill pill-vp">${fmt(sumJ.un)}</span></td>
+          <td><span class="pct-bar-wrap"><span class="pct-bar-fill" style="width:${pTot}%;background:${cTot}"></span></span><strong>${pTot}%</strong></td>
+        </tr>
+      `;
+    }
 
     // Daftar langsung MTU yang Belum Terinspeksi di halaman Overview
     const uninspList = list.filter(a => a.inspStatus === 'Belum Terinspeksi');
