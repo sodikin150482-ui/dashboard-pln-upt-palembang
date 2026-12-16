@@ -93,6 +93,11 @@
 
   el('genTime').textContent = DATA.meta.generatedAt;
 
+  function assetStatusPill(a) {
+    const st = a.assetStatus || 'Operasi';
+    const pstTag = a.pstKode && a.pstKode !== '-' ? ` (PST ${a.pstKode})` : '';
+    return `<span class="pill pill-g">${esc(st)}${esc(pstTag)}</span>`;
+  }
   function inspPill(st) {
     return st === 'Belum Terinspeksi'
       ? '<span class="pill pill-vp">Belum Terinspeksi</span>'
@@ -537,6 +542,7 @@
         <tr>
           <td>${i + 1}</td>
           <td><strong>${esc(a.jenis)}</strong></td>
+          <td>${assetStatusPill(a)}</td>
           <td>${matchPill(a.matchStatus)}</td>
           <td>${esc(a.ultg)}</td>
           <td><strong>${esc(a.gi)}</strong></td>
@@ -545,7 +551,7 @@
           <td style="font-family:monospace;font-size:11px">${esc(a.tid)}</td>
           <td>${esc(a.merk)} ${a.tipe !== '-' ? '/ ' + esc(a.tipe) : ''}</td>
         </tr>
-      `).join('') || '<tr><td colspan="9" style="text-align:center;color:#15803d;font-weight:600;padding:20px">Seluruh MTU Utama pada filter ini sudah terinspeksi 100%!</td></tr>';
+      `).join('') || '<tr><td colspan="10" style="text-align:center;color:#15803d;font-weight:600;padding:20px">Seluruh MTU Utama pada filter ini sudah terinspeksi 100%!</td></tr>';
     }
   }
 
@@ -650,7 +656,7 @@
     } else {
       el('tbAssetTrig').innerHTML = '<tr><td colspan="4" style="text-align:center;color:#15803d;font-weight:600;padding:16px">Tidak ada parameter pemicu anomali — seluruh komponen uji berada dalam batas normal (' + esc(a.ahi) + ').</td></tr>';
     }
-    el('mAssetMeta').innerHTML = `<strong>Techidentno:</strong> <code>${esc(a.tid)}</code> &nbsp;&bull;&nbsp; <strong>Merk / Tipe:</strong> ${esc(a.merk)} / ${esc(a.tipe)} &nbsp;&bull;&nbsp; <strong>Serial ID:</strong> ${esc(a.sn)} &nbsp;&bull;&nbsp; <strong>Tahun:</strong> ${esc(a.thn)}`;
+    el('mAssetMeta').innerHTML = `<strong>Status Aset:</strong> ${esc(a.assetStatus || 'Operasi')}${a.pstKode && a.pstKode !== '-' ? ' (PST KD ' + esc(a.pstKode) + ')' : ''} &nbsp;&bull;&nbsp; <strong>Techidentno:</strong> <code>${esc(a.tid)}</code> &nbsp;&bull;&nbsp; <strong>Merk / Tipe:</strong> ${esc(a.merk)} / ${esc(a.tipe)} &nbsp;&bull;&nbsp; <strong>Serial ID:</strong> ${esc(a.sn)} &nbsp;&bull;&nbsp; <strong>Tahun:</strong> ${esc(a.thn)}`;
     el('assetModal').classList.remove('hidden');
   }
 
@@ -668,6 +674,7 @@
       <tr data-aidx="${i}" title="Klik untuk melihat komponen pembentuk AHI">
         <td>${start + i + 1}</td>
         <td>${inspPill(a.inspStatus)}</td>
+        <td>${assetStatusPill(a)}</td>
         <td>${matchPill(a.matchStatus)}</td>
         <td>${esc(a.ultg)}</td>
         <td><strong>${esc(a.gi)}</strong></td>
@@ -681,7 +688,7 @@
         <td>${a.kdPct}%</td>
         <td class="col-wrap">${a.trig && a.trig !== '-' ? `<span style="color:#b91c1c;font-weight:600">${esc(a.trig)}</span>` : '<span style="color:#94a3b8">-</span>'}</td>
       </tr>
-    `).join('') || '<tr><td colspan="14" style="text-align:center;color:#64748b;padding:24px">Tidak ada peralatan yang cocok.</td></tr>';
+    `).join('') || '<tr><td colspan="15" style="text-align:center;color:#64748b;padding:24px">Tidak ada peralatan yang cocok.</td></tr>';
 
     el('tbAssetList').querySelectorAll('tr[data-aidx]').forEach(tr => {
       tr.addEventListener('click', () => openAssetModal(slice[Number(tr.dataset.aidx)]));
@@ -820,9 +827,9 @@
 
   el('btnExportCsv').addEventListener('click', () => {
     const list = getFilteredAssets();
-    const hdr = ['Status Inspeksi', 'Pencocokan PST', 'ULTG', 'Gardu Induk', 'Bay', 'Jenis', 'Techidentno', 'Merk', 'Tipe', 'Serial ID', 'Fasa', 'Tegangan', 'AHI PI', 'Kualitas Data (%)'];
+    const hdr = ['Status Inspeksi', 'Status Aset', 'Kode PST', 'Pencocokan PST', 'ULTG', 'Gardu Induk', 'Bay', 'Jenis', 'Techidentno', 'Merk', 'Tipe', 'Serial ID', 'Fasa', 'Tegangan', 'AHI PI', 'Kualitas Data (%)', 'Komponen Pemicu AHI'];
     const lines = [hdr.join(',')].concat(list.map(a => [
-      a.inspStatus, a.matchStatus, a.ultg, a.gi, a.bay, a.jenis, a.tid, a.merk, a.tipe, a.sn, a.ph, a.teg, a.ahi, a.kdPct
+      a.inspStatus, a.assetStatus || 'Operasi', a.pstKode || '-', a.matchStatus, a.ultg, a.gi, a.bay, a.jenis, a.tid, a.merk, a.tipe, a.sn, a.ph, a.teg, a.ahi, a.kdPct, a.trig || '-'
     ].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')));
     const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
     const a = document.createElement('a');
