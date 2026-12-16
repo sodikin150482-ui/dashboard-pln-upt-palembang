@@ -127,14 +127,28 @@
     const baySel = el('fBay');
     if (!baySel) return;
     const pJobs = (window.PENYALURAN_2026_DATA?.jobs || []);
-    const allBays = [
-      ...TRAFOS.filter(x => (!state.ultg || x.ultg === state.ultg) && (!state.gi || normGiMatch(x.gi, state.gi))).map(x => x.trafo),
-      ...LINES.filter(x => (!state.ultg || x.ultg === state.ultg) && (!state.gi || normGiMatch(x.gi, state.gi))).map(x => x.line),
-      ...SF6.filter(x => (!state.ultg || x.ultg === state.ultg) && (!state.gi || normGiMatch(x.gi, state.gi))).map(x => x.bay),
-      ...OLTC.filter(x => (!state.ultg || x.ultg === state.ultg) && (!state.gi || normGiMatch(x.gi, state.gi))).map(x => x.bay),
-      ...pJobs.filter(x => (!state.ultg || x.ultg === state.ultg) && (!state.gi || normGiMatch(x.lok, state.gi))).map(x => x.bay)
-    ].map(b => String(b || '').trim()).filter(b => b && b !== '-');
-    const uniq = [...new Set(allBays)].sort();
+    const filt = (arr, giFn) => arr.filter(x => (!state.ultg || String(x.ultg || '').toUpperCase() === state.ultg.toUpperCase()) && (!state.gi || normGiMatch(giFn(x), state.gi)));
+    let srcBays = [];
+    if (state.view === 'lines') {
+      srcBays = filt(LINES, x => x.gi).map(x => x.line);
+    } else if (state.view === 'load' || state.view === 'temp' || state.view === 'monthly') {
+      srcBays = filt(TRAFOS, x => x.gi).map(x => x.trafo);
+    } else if (state.view === 'sf6') {
+      srcBays = filt(SF6, x => x.gi).map(x => x.bay);
+    } else if (state.view === 'oltc') {
+      srcBays = filt(OLTC, x => x.gi).map(x => x.bay);
+    } else if (state.view === 'penyaluran' || state.view === 'deviasi') {
+      srcBays = filt(pJobs, x => x.lok).map(x => x.bay);
+    } else {
+      srcBays = [
+        ...filt(TRAFOS, x => x.gi).map(x => x.trafo),
+        ...filt(LINES, x => x.gi).map(x => x.line),
+        ...filt(SF6, x => x.gi).map(x => x.bay),
+        ...filt(OLTC, x => x.gi).map(x => x.bay),
+        ...filt(pJobs, x => x.lok).map(x => x.bay)
+      ];
+    }
+    const uniq = [...new Set(srcBays.map(b => String(b || '').trim()).filter(b => b && b !== '-'))].sort();
     const cur = state.bay;
     baySel.innerHTML = '<option value="">Semua Bay</option>' + uniq.map(b => `<option value="${esc(b)}">${esc(b)}</option>`).join('');
     if (uniq.includes(cur)) baySel.value = cur; else { state.bay = ''; baySel.value = ''; }
@@ -923,6 +937,7 @@
       btn.classList.add('active');
       state.view = btn.dataset.view;
       el(`view-${state.view}`).classList.add('active');
+      updateBay();
       if (state.view === 'sld' && window.renderSldView) window.renderSldView();
       else renderCurrent();
     });
