@@ -83,6 +83,7 @@
     'Belum Dinilai': '#cbd5e1'
   };
   const HI_SCORE = { '1 - Very Good': 100, '2 - Good': 80, '3 - Fair': 60, '4 - Poor': 40, '5 - Critical': 20 };
+  const collapsedPivotUltgs = new Set();
   const charts = {};
   const mkChart = (id, cfg) => {
     if (charts[id]) charts[id].destroy();
@@ -478,6 +479,107 @@
       `;
     }
 
+    // Pivot Matriks AHI per ULTG x Jenis MTU Utama (persis format Pivot Excel + klik sel drill-down)
+    const tbPivot = el('tbPivotUltgMtu');
+    const tfPivot = el('tfPivotUltgMtu');
+    if (tbPivot) {
+      const pUltgs = [...new Set(list.map(a => a.ultg))].sort();
+      const mkCell = (val, u, j, tier, cls) => {
+        if (!val) return '<td style="color:#cbd5e1">-</td>';
+        return `<td><span class="pill ${cls}" data-pu="${esc(u)}" data-pj="${esc(j)}" data-pt="${esc(tier)}" style="cursor:pointer" title="Klik lihat ${val} unit (${esc(u)}${j ? ' • ' + esc(j) : ''} • ${esc(tier || 'Semua AHI')})">${fmt(val)}</span></td>`;
+      };
+      let html = '';
+      pUltgs.forEach(u => {
+        const uItems = list.filter(a => a.ultg === u);
+        const isCol = collapsedPivotUltgs.has(u);
+        const uSum = initHiObj();
+        const byM = new Map();
+        MTU_ORDER.forEach(m => byM.set(m, initHiObj()));
+        uItems.forEach(a => {
+          addHi(uSum, a);
+          if (!byM.has(a.jenis)) byM.set(a.jenis, initHiObj());
+          addHi(byM.get(a.jenis), a);
+        });
+        const mRows = [...byM.entries()].filter(([, r]) => r.tot > 0);
+        mRows.forEach(([m, r], idx) => {
+          const pNum = r.tot ? ((r.insp / r.tot) * 100) : 0;
+          const ultgCell = idx === 0
+            ? `<td style="font-weight:800;color:var(--navy);white-space:nowrap"><button type="button" data-pcol="${esc(u)}" style="border:1px solid #94a3b8;background:#fff;width:18px;height:18px;border-radius:4px;font-weight:800;line-height:14px;cursor:pointer;margin-right:6px">${isCol ? '+' : '−'}</button>${esc(u)}</td>`
+            : '<td></td>';
+          html += `
+            <tr class="${isCol ? 'hidden' : ''}" data-prow="${esc(u)}">
+              ${ultgCell}
+              <td><strong>${esc(m)}</strong></td>
+              ${mkCell(r.un, u, m, 'Belum Dinilai', 'pill-u')}
+              ${mkCell(r.vg, u, m, '1 - Very Good', 'pill-vg')}
+              ${mkCell(r.g,  u, m, '2 - Good',      'pill-g')}
+              ${mkCell(r.f,  u, m, '3 - Fair',      'pill-m')}
+              ${mkCell(r.p,  u, m, '4 - Poor',      'pill-p')}
+              ${mkCell(r.c,  u, m, '5 - Critical',  'pill-vp')}
+              ${mkCell(r.tot, u, m, '', 'pill-blue')}
+              <td><strong>${pNum.toFixed(1)}%</strong></td>
+            </tr>
+          `;
+        });
+        const uPct = uSum.tot ? ((uSum.insp / uSum.tot) * 100).toFixed(1) : '0.0';
+        html += `
+          <tr style="background:#e2e8f0;font-weight:800;border-bottom:2px solid #94a3b8">
+            <td colspan="2" style="color:var(--navy)">
+              ${isCol ? `<button type="button" data-pcol="${esc(u)}" style="border:1px solid #64748b;background:#fff;width:18px;height:18px;border-radius:4px;font-weight:800;line-height:14px;cursor:pointer;margin-right:6px">+</button>` : ''}
+              ${esc(u)} Total
+            </td>
+            ${mkCell(uSum.un,  u, '', 'Belum Dinilai', 'pill-u')}
+            ${mkCell(uSum.vg,  u, '', '1 - Very Good', 'pill-vg')}
+            ${mkCell(uSum.g,   u, '', '2 - Good',      'pill-g')}
+            ${mkCell(uSum.f,   u, '', '3 - Fair',      'pill-m')}
+            ${mkCell(uSum.p,   u, '', '4 - Poor',      'pill-p')}
+            ${mkCell(uSum.c,   u, '', '5 - Critical',  'pill-vp')}
+            ${mkCell(uSum.tot, u, '', '', 'pill-blue')}
+            <td><strong>${uPct}%</strong></td>
+          </tr>
+        `;
+      });
+      tbPivot.innerHTML = html || '<tr><td colspan="10" style="text-align:center;color:#64748b;padding:20px">Tidak ada data.</td></tr>';
+      tbPivot.querySelectorAll('[data-pcol]').forEach(btn => {
+        btn.addEventListener('click', e => {
+          e.stopPropagation();
+          const u = btn.dataset.pcol;
+          if (collapsedPivotUltgs.has(u)) collapsedPivotUltgs.delete(u);
+          else collapsedPivotUltgs.add(u);
+          renderAll();
+        });
+      });
+      tbPivot.querySelectorAll('[data-pu]').forEach(cell => {
+        cell.addEventListener('click', () => {
+          state.ultg = cell.dataset.pu;
+          state.jenis = cell.dataset.pj;
+          state.ahi = cell.dataset.pt;
+          el('fUltg').value = state.ultg;
+          updateGiDropdown();
+          el('fJenis').value = state.jenis;
+          if (el('fAhi')) el('fAhi').value = state.ahi;
+          state.page = 1;
+          switchView('assets');
+        });
+      });
+      if (tfPivot) {
+        const gPct = sumJ.tot ? ((sumJ.insp / sumJ.tot) * 100).toFixed(1) : '0.0';
+        tfPivot.innerHTML = `
+          <tr style="background:#0f2942;color:#fff;font-weight:800">
+            <td colspan="2">GRAND TOTAL UPT PALEMBANG</td>
+            <td>${fmt(sumJ.un)}</td>
+            <td>${fmt(sumJ.vg)}</td>
+            <td>${fmt(sumJ.g)}</td>
+            <td>${fmt(sumJ.f)}</td>
+            <td>${fmt(sumJ.p)}</td>
+            <td>${fmt(sumJ.c)}</td>
+            <td>${fmt(sumJ.tot)}</td>
+            <td>${gPct}%</td>
+          </tr>
+        `;
+      }
+    }
+
     // Daftar langsung MTU yang Belum Terinspeksi di halaman Overview
     const uninspList = list.filter(a => a.inspStatus === 'Belum Terinspeksi');
     if (el('ovUninspCnt')) el('ovUninspCnt').textContent = fmt(uninspList.length);
@@ -748,6 +850,14 @@
       state.match = (state.match === 'Basis PI (Babel)') ? '' : 'Basis PI (Babel)';
       el('fMatch').value = state.match;
       state.page = 1;
+      renderAll();
+    });
+  }
+  if (el('btnToggleAllPivot')) {
+    el('btnToggleAllPivot').addEventListener('click', () => {
+      const allU = [...new Set(ASSETS.map(a => a.ultg))];
+      if (collapsedPivotUltgs.size < allU.length) allU.forEach(u => collapsedPivotUltgs.add(u));
+      else collapsedPivotUltgs.clear();
       renderAll();
     });
   }
