@@ -69,10 +69,20 @@
 
   const state = {
     view: 'overview',
-    ultg: '', gi: '', jenis: '', insp: '', match: '', search: '',
+    ultg: '', gi: '', jenis: '', insp: '', match: '', ahi: '', search: '',
     onlyUninspBay: true,
     page: 1, pageSize: 25
   };
+  const AHI_ORDER = ['1 - Very Good', '2 - Good', '3 - Fair', '4 - Poor', '5 - Critical', 'Belum Dinilai'];
+  const AHI_COLORS = {
+    '1 - Very Good': '#10b981',
+    '2 - Good': '#84cc16',
+    '3 - Fair': '#facc15',
+    '4 - Poor': '#f97316',
+    '5 - Critical': '#ef4444',
+    'Belum Dinilai': '#cbd5e1'
+  };
+  const HI_SCORE = { '1 - Very Good': 100, '2 - Good': 80, '3 - Fair': 60, '4 - Poor': 40, '5 - Critical': 20 };
   const charts = {};
   const mkChart = (id, cfg) => {
     if (charts[id]) charts[id].destroy();
@@ -123,6 +133,7 @@
       if (state.gi && a.gi !== state.gi) return false;
       if (state.jenis && a.jenis !== state.jenis) return false;
       if (!ignoreInsp && state.insp && a.inspStatus !== state.insp) return false;
+      if (!ignoreInsp && state.ahi && a.ahi !== state.ahi) return false;
       if (state.match) {
         if (state.match === 'Beda' && !a.matchStatus.startsWith('Beda')) return false;
         else if (state.match === 'Hanya di PST' && !a.matchStatus.startsWith('Hanya di PST')) return false;
@@ -251,21 +262,81 @@
       options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, scales: { x: { beginAtZero: true } }, plugins: { legend: { display: false } } }
     });
 
-    // Rekap per 9 MTU Utama Table (urutan tetap + baris TOTAL)
+    // 5. Grafik HI / AHI Keseluruhan (Donut 5-Tier)
+    const ahiCounts = AHI_ORDER.map(k => list.filter(a => a.ahi === k).length);
+    let hiSum = 0, hiN = 0;
+    list.forEach(a => { if (HI_SCORE[a.ahi] != null) { hiSum += HI_SCORE[a.ahi]; hiN++; } });
+    const avgHiAll = hiN ? (hiSum / hiN).toFixed(1) : '0.0';
+    if (el('hiAvgTag')) el('hiAvgTag').textContent = `Skor HI Rata-rata: ${avgHiAll}%`;
+    mkChart('chHiDonut', {
+      type: 'doughnut',
+      data: {
+        labels: AHI_ORDER,
+        datasets: [{ data: ahiCounts, backgroundColor: AHI_ORDER.map(k => AHI_COLORS[k]), borderWidth: 2, borderColor: '#fff' }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false, cutout: '55%',
+        onClick: (evt, elems) => {
+          if (!elems.length) return;
+          const picked = AHI_ORDER[elems[0].index];
+          state.ahi = (state.ahi === picked) ? '' : picked;
+          if (el('fAhi')) el('fAhi').value = state.ahi;
+          switchView('assets');
+        },
+        plugins: { legend: { position: 'right', labels: { boxWidth: 11, font: { size: 11 } } } }
+      }
+    });
+
+    // 6. Grafik HI / AHI per 9 MTU Utama (Stacked Bar)
     const MTU_ORDER = ['TRAFO', 'REAKTOR', 'CAPACITOR', 'LA', 'PMT', 'CT', 'CVT-PT', 'PMS', 'NGR'];
-    const jRekap = new Map();
-    MTU_ORDER.forEach(m => jRekap.set(m, { jenis: m, tot: 0, match: 0, babel: 0, insp: 0, un: 0 }));
-    for (const a of list) {
-      if (!jRekap.has(a.jenis)) jRekap.set(a.jenis, { jenis: a.jenis, tot: 0, match: 0, babel: 0, insp: 0, un: 0 });
-      const r = jRekap.get(a.jenis);
+    mkChart('chHiMtuStack', {
+      type: 'bar',
+      data: {
+        labels: MTU_ORDER,
+        datasets: AHI_ORDER.map(k => ({
+          label: k,
+          backgroundColor: AHI_COLORS[k],
+          data: MTU_ORDER.map(m => list.filter(a => a.jenis === m && a.ahi === k).length)
+        }))
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } },
+        plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10.5 } } } }
+      }
+    });
+
+    // Rekap per 9 MTU Utama Table (urutan tetap + HI 5-tier + Skor HI % + baris TOTAL)
+    const initHiObj = () => ({ tot: 0, insp: 0, un: 0, vg: 0, g: 0, f: 0, p: 0, c: 0, hiSum: 0, hiN: 0 });
+    const addHi = (r, a) => {
       r.tot++;
-      if (a.matchStatus === 'Cocok PST & PI') r.match++; else r.babel++;
       if (a.inspStatus === 'Sudah Terinspeksi') r.insp++; else r.un++;
+      if (a.ahi === '1 - Very Good') r.vg++;
+      else if (a.ahi === '2 - Good') r.g++;
+      else if (a.ahi === '3 - Fair') r.f++;
+      else if (a.ahi === '4 - Poor') r.p++;
+      else if (a.ahi === '5 - Critical') r.c++;
+      if (HI_SCORE[a.ahi] != null) { r.hiSum += HI_SCORE[a.ahi]; r.hiN++; }
+    };
+    const hiBadge = (hiSum, hiN) => {
+      if (!hiN) return '<span class="pill pill-u">-</span>';
+      const v = hiSum / hiN;
+      const cls = v >= 75 ? 'pill-vg' : v >= 60 ? 'pill-m' : 'pill-vp';
+      return `<span class="pill ${cls}">${v.toFixed(1)}%</span>`;
+    };
+
+    const jRekap = new Map();
+    MTU_ORDER.forEach(m => jRekap.set(m, { jenis: m, ...initHiObj() }));
+    for (const a of list) {
+      if (!jRekap.has(a.jenis)) jRekap.set(a.jenis, { jenis: a.jenis, ...initHiObj() });
+      addHi(jRekap.get(a.jenis), a);
     }
     const rows = [...jRekap.values()].filter(r => !state.jenis || r.tot > 0);
     const sumJ = rows.reduce((acc, r) => ({
-      tot: acc.tot + r.tot, match: acc.match + r.match, babel: acc.babel + r.babel, insp: acc.insp + r.insp, un: acc.un + r.un
-    }), { tot: 0, match: 0, babel: 0, insp: 0, un: 0 });
+      tot: acc.tot + r.tot, insp: acc.insp + r.insp, un: acc.un + r.un,
+      vg: acc.vg + r.vg, g: acc.g + r.g, f: acc.f + r.f, p: acc.p + r.p, c: acc.c + r.c,
+      hiSum: acc.hiSum + r.hiSum, hiN: acc.hiN + r.hiN
+    }), initHiObj());
 
     el('tbJenisRekap').innerHTML = rows.map(r => {
       const pNum = r.tot ? ((r.insp / r.tot) * 100) : 0;
@@ -275,12 +346,15 @@
         <tr data-pick-jenis="${esc(r.jenis)}">
           <td><strong>${esc(r.jenis)}</strong></td>
           <td><strong>${fmt(r.tot)}</strong></td>
-          <td>${fmt(r.match)}</td>
-          <td>${fmt(r.babel)}</td>
-          <td>${fmt(r.tot)}</td>
           <td><span class="pill pill-vg">${fmt(r.insp)}</span></td>
           <td>${r.un ? `<span class="pill pill-vp">${fmt(r.un)}</span>` : '<span class="pill pill-g">0</span>'}</td>
           <td><span class="pct-bar-wrap"><span class="pct-bar-fill" style="width:${p}%;background:${col}"></span></span><strong>${p}%</strong></td>
+          <td>${r.vg ? `<span class="pill pill-vg">${fmt(r.vg)}</span>` : '0'}</td>
+          <td>${r.g ? `<span class="pill pill-g">${fmt(r.g)}</span>` : '0'}</td>
+          <td>${r.f ? `<span class="pill pill-m">${fmt(r.f)}</span>` : '0'}</td>
+          <td>${r.p ? `<span class="pill pill-p">${fmt(r.p)}</span>` : '0'}</td>
+          <td>${r.c ? `<span class="pill pill-vp">${fmt(r.c)}</span>` : '0'}</td>
+          <td>${hiBadge(r.hiSum, r.hiN)}</td>
         </tr>
       `;
     }).join('');
@@ -291,12 +365,15 @@
         <tr style="background:#f1f5f9;font-weight:800;border-top:2px solid #cbd5e1">
           <td>TOTAL 9 MTU UTAMA</td>
           <td>${fmt(sumJ.tot)}</td>
-          <td>${fmt(sumJ.match)}</td>
-          <td>${fmt(sumJ.babel)}</td>
-          <td>${fmt(sumJ.tot)}</td>
           <td><span class="pill pill-vg">${fmt(sumJ.insp)}</span></td>
           <td><span class="pill pill-vp">${fmt(sumJ.un)}</span></td>
           <td><span class="pct-bar-wrap"><span class="pct-bar-fill" style="width:${pTot}%;background:${cTot}"></span></span><strong>${pTot}%</strong></td>
+          <td>${fmt(sumJ.vg)}</td>
+          <td>${fmt(sumJ.g)}</td>
+          <td>${fmt(sumJ.f)}</td>
+          <td>${fmt(sumJ.p)}</td>
+          <td>${fmt(sumJ.c)}</td>
+          <td>${hiBadge(sumJ.hiSum, sumJ.hiN)}</td>
         </tr>
       `;
     }
@@ -309,13 +386,11 @@
       });
     });
 
-    // Rekap per ULTG Table
+    // Rekap per ULTG Table (termasuk HI 5-Tier & Skor HI %)
     const uRekap = new Map();
     for (const a of list) {
-      if (!uRekap.has(a.ultg)) uRekap.set(a.ultg, { ultg: a.ultg, basis: a.matchStatus, tot: 0, insp: 0, un: 0 });
-      const r = uRekap.get(a.ultg);
-      r.tot++;
-      if (a.inspStatus === 'Sudah Terinspeksi') r.insp++; else r.un++;
+      if (!uRekap.has(a.ultg)) uRekap.set(a.ultg, { ultg: a.ultg, basis: a.matchStatus, ...initHiObj() });
+      addHi(uRekap.get(a.ultg), a);
     }
     const uRows = [...uRekap.values()].sort((a, b) => (b.un - a.un) || a.ultg.localeCompare(b.ultg));
     if (el('tbUltgRekap')) {
@@ -328,10 +403,15 @@
             <td><strong>${esc(r.ultg)}</strong></td>
             <td>${matchPill(r.basis)}</td>
             <td><strong>${fmt(r.tot)}</strong></td>
-            <td>${fmt(r.tot)}</td>
             <td><span class="pill pill-vg">${fmt(r.insp)}</span></td>
             <td>${r.un ? `<span class="pill pill-vp">${fmt(r.un)}</span>` : '<span class="pill pill-g">0</span>'}</td>
             <td><span class="pct-bar-wrap"><span class="pct-bar-fill" style="width:${p}%;background:${col}"></span></span><strong>${p}%</strong></td>
+            <td>${r.vg ? `<span class="pill pill-vg">${fmt(r.vg)}</span>` : '0'}</td>
+            <td>${r.g ? `<span class="pill pill-g">${fmt(r.g)}</span>` : '0'}</td>
+            <td>${r.f ? `<span class="pill pill-m">${fmt(r.f)}</span>` : '0'}</td>
+            <td>${r.p ? `<span class="pill pill-p">${fmt(r.p)}</span>` : '0'}</td>
+            <td>${r.c ? `<span class="pill pill-vp">${fmt(r.c)}</span>` : '0'}</td>
+            <td>${hiBadge(r.hiSum, r.hiN)}</td>
           </tr>
         `;
       }).join('');
@@ -353,10 +433,15 @@
           <td>TOTAL UPT PALEMBANG</td>
           <td>PST &amp; PI + Basis PI Babel</td>
           <td>${fmt(sumJ.tot)}</td>
-          <td>${fmt(sumJ.tot)}</td>
           <td><span class="pill pill-vg">${fmt(sumJ.insp)}</span></td>
           <td><span class="pill pill-vp">${fmt(sumJ.un)}</span></td>
           <td><span class="pct-bar-wrap"><span class="pct-bar-fill" style="width:${pTot}%;background:${cTot}"></span></span><strong>${pTot}%</strong></td>
+          <td>${fmt(sumJ.vg)}</td>
+          <td>${fmt(sumJ.g)}</td>
+          <td>${fmt(sumJ.f)}</td>
+          <td>${fmt(sumJ.p)}</td>
+          <td>${fmt(sumJ.c)}</td>
+          <td>${hiBadge(sumJ.hiSum, sumJ.hiN)}</td>
         </tr>
       `;
     }
@@ -544,14 +629,15 @@
   el('fJenis').addEventListener('change', e => { state.jenis = e.target.value; state.page = 1; renderAll(); });
   el('fInsp').addEventListener('change', e => { state.insp = e.target.value; state.page = 1; renderAll(); });
   el('fMatch').addEventListener('change', e => { state.match = e.target.value; state.page = 1; renderAll(); });
+  if (el('fAhi')) el('fAhi').addEventListener('change', e => { state.ahi = e.target.value; state.page = 1; switchView('assets'); });
   el('fSearch').addEventListener('input', e => { state.search = e.target.value; state.page = 1; renderAll(); });
   el('chkOnlyUninspBay').addEventListener('change', e => { state.onlyUninspBay = e.target.checked; renderAll(); });
   el('pageSize').addEventListener('change', e => { state.pageSize = Number(e.target.value); state.page = 1; renderAll(); });
   el('btnPrev').addEventListener('click', () => { if (state.page > 1) { state.page--; renderAll(); } });
   el('btnNext').addEventListener('click', () => { state.page++; renderAll(); });
   el('btnReset').addEventListener('click', () => {
-    state.ultg = state.gi = state.jenis = state.insp = state.match = state.search = '';
-    ['fUltg', 'fGi', 'fJenis', 'fInsp', 'fMatch', 'fSearch'].forEach(id => el(id).value = '');
+    state.ultg = state.gi = state.jenis = state.insp = state.match = state.ahi = state.search = '';
+    ['fUltg', 'fGi', 'fJenis', 'fInsp', 'fMatch', 'fAhi', 'fSearch'].forEach(id => { if (el(id)) el(id).value = ''; });
     updateGiDropdown(); state.page = 1; renderAll();
   });
   if (el('btnOnlyPstMatch')) {

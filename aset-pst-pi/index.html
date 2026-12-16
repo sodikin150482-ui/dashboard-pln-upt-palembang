@@ -96,6 +96,18 @@
           </select>
         </div>
         <div class="field">
+          <label for="fAhi">Klasifikasi HI / AHI</label>
+          <select id="fAhi">
+            <option value="">Semua HI / AHI</option>
+            <option value="5 - Critical">5 - Critical</option>
+            <option value="4 - Poor">4 - Poor</option>
+            <option value="3 - Fair">3 - Fair</option>
+            <option value="2 - Good">2 - Good</option>
+            <option value="1 - Very Good">1 - Very Good</option>
+            <option value="Belum Dinilai">Belum Dinilai (0%)</option>
+          </select>
+        </div>
+        <div class="field">
           <label for="fSearch">Pencarian Cepat</label>
           <input id="fSearch" type="text" placeholder="Cari Techidentno, GI, Bay, Merk, Serial..." />
         </div>
@@ -177,6 +189,28 @@
         </div>
       </section>
 
+      <!-- Grafik Health Index (HI / AHI Power Inspect) -->
+      <div class="section-toolbar">
+        <span class="section-lbl">Grafik Health Index (HI / AHI Power Inspect) — 9 MTU Utama Primary Operasi</span>
+        <button type="button" class="btn-mini" onclick="var g=document.getElementById('hiChartsGrid');g.classList.toggle('is-collapsed');this.textContent=g.classList.contains('is-collapsed')?'Tampilkan Grafik HI':'Sembunyikan Grafik HI'">Sembunyikan Grafik HI</button>
+      </div>
+      <section class="charts-grid" id="hiChartsGrid">
+        <div class="chart-card">
+          <div class="card-head">
+            <h3>Distribusi Klasifikasi HI / AHI (Power Inspect)</h3>
+            <span class="card-tag" id="hiAvgTag">Skor HI: -</span>
+          </div>
+          <div class="chart-wrap"><canvas id="chHiDonut"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="card-head">
+            <h3>Sebaran HI / AHI per 9 MTU Utama</h3>
+            <span class="card-tag">5-Tier PLN AHI</span>
+          </div>
+          <div class="chart-wrap"><canvas id="chHiMtuStack"></canvas></div>
+        </div>
+      </section>
+
       <!-- Rekap per 9 MTU Utama (Jumlah MTU, Target Inspeksi, Realisasi, Belum, %) -->
       <section class="table-card" style="margin-bottom:18px">
         <div class="table-head">
@@ -190,13 +224,16 @@
             <thead>
               <tr>
                 <th>Jenis MTU Utama</th>
-                <th>Jumlah MTU Utama</th>
-                <th>Palembang (PST &amp; PI)</th>
-                <th>Babel (Basis PI)</th>
-                <th>Jumlah Inspeksi (Target)</th>
-                <th>Realisasi Inspeksi (&gt;0%)</th>
-                <th>Belum Inspeksi (0%)</th>
-                <th>Persentase (%)</th>
+                <th>Jumlah MTU</th>
+                <th>Realisasi (&gt;0%)</th>
+                <th>Belum (0%)</th>
+                <th>% Inspeksi</th>
+                <th>1-VG</th>
+                <th>2-Good</th>
+                <th>3-Fair</th>
+                <th>4-Poor</th>
+                <th>5-Crit</th>
+                <th>Skor HI (%)</th>
               </tr>
             </thead>
             <tbody id="tbJenisRekap"></tbody>
@@ -219,11 +256,16 @@
               <tr>
                 <th>ULTG</th>
                 <th>Basis Evaluasi</th>
-                <th>Jumlah MTU Utama</th>
-                <th>Jumlah Inspeksi (Target)</th>
-                <th>Realisasi Inspeksi (&gt;0%)</th>
-                <th>Belum Inspeksi (0%)</th>
-                <th>Persentase (%)</th>
+                <th>Jumlah MTU</th>
+                <th>Realisasi (&gt;0%)</th>
+                <th>Belum (0%)</th>
+                <th>% Inspeksi</th>
+                <th>1-VG</th>
+                <th>2-Good</th>
+                <th>3-Fair</th>
+                <th>4-Poor</th>
+                <th>5-Crit</th>
+                <th>Skor HI (%)</th>
               </tr>
             </thead>
             <tbody id="tbUltgRekap"></tbody>
@@ -432,6 +474,6 @@
   </div>
 
   <script src="data.js?v=20261216_8"></script>
-  <script src="app.js?v=20261216_7"></script>
+  <script src="app.js?v=20261216_9"></script>
 </body>
 </html>
