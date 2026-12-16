@@ -83,7 +83,7 @@
     'Belum Dinilai': '#cbd5e1'
   };
   const HI_SCORE = { '1 - Very Good': 100, '2 - Good': 80, '3 - Fair': 60, '4 - Poor': 40, '5 - Critical': 20 };
-  const collapsedPivotUltgs = new Set();
+  const expandedUltgs = new Set();
   const charts = {};
   const mkChart = (id, cfg) => {
     if (charts[id]) charts[id].destroy();
@@ -408,55 +408,95 @@
       });
     });
 
-    // Rekap per ULTG Table (termasuk HI 5-Tier & Skor HI %)
+    // Rekap per ULTG Terpadu (Klik baris ULTG untuk expand rincian 9 Jenis MTU + klik angka AHI untuk drill-down)
     const uRekap = new Map();
     for (const a of list) {
-      if (!uRekap.has(a.ultg)) uRekap.set(a.ultg, { ultg: a.ultg, basis: a.matchStatus, ...initHiObj() });
-      addHi(uRekap.get(a.ultg), a);
+      if (!uRekap.has(a.ultg)) uRekap.set(a.ultg, { ultg: a.ultg, basis: a.matchStatus, ...initHiObj(), byJenis: new Map() });
+      const ur = uRekap.get(a.ultg);
+      addHi(ur, a);
+      if (!ur.byJenis.has(a.jenis)) ur.byJenis.set(a.jenis, { jenis: a.jenis, ...initHiObj() });
+      addHi(ur.byJenis.get(a.jenis), a);
     }
     const uRows = [...uRekap.values()].sort((a, b) => (b.un - a.un) || a.ultg.localeCompare(b.ultg));
+    const mkTierPill = (val, u, j, tier, cls) => {
+      if (!val) return '<span style="color:#cbd5e1">0</span>';
+      return `<span class="pill ${cls}" data-pu="${esc(u)}" data-pj="${esc(j)}" data-pt="${esc(tier)}" style="cursor:pointer" title="Klik lihat ${val} unit (${esc(u)}${j ? ' • ' + esc(j) : ''} • ${esc(tier || 'Semua')})">${fmt(val)}</span>`;
+    };
     if (el('tbUltgRekap')) {
-      el('tbUltgRekap').innerHTML = uRows.map(r => {
+      let uHtml = '';
+      uRows.forEach(r => {
+        const isOpen = expandedUltgs.has(r.ultg);
         const pNum = r.tot ? ((r.insp / r.tot) * 100) : 0;
         const p = pNum.toFixed(1);
         const col = pNum >= 95 ? '#16a34a' : pNum >= 80 ? '#eab308' : '#dc2626';
-        return `
-          <tr data-pick-ultg="${esc(r.ultg)}">
-            <td><strong>${esc(r.ultg)}</strong></td>
+        uHtml += `
+          <tr data-toggle-ultg="${esc(r.ultg)}" style="cursor:pointer;${isOpen ? 'background:#f0f9ff;' : ''}">
+            <td style="white-space:nowrap"><span style="display:inline-block;width:18px;font-weight:800;color:var(--cyan)">${isOpen ? '▾' : '▸'}</span><strong>${esc(r.ultg)}</strong></td>
             <td>${matchPill(r.basis)}</td>
             <td><strong>${fmt(r.tot)}</strong></td>
             <td><span class="pill pill-vg">${fmt(r.insp)}</span></td>
-            <td>${r.un ? `<span class="pill pill-vp">${fmt(r.un)}</span>` : '<span class="pill pill-g">0</span>'}</td>
+            <td>${mkTierPill(r.un, r.ultg, '', 'Belum Dinilai', 'pill-vp')}</td>
             <td><span class="pct-bar-wrap"><span class="pct-bar-fill" style="width:${p}%;background:${col}"></span></span><strong>${p}%</strong></td>
-            <td>${r.vg ? `<span class="pill pill-vg">${fmt(r.vg)}</span>` : '0'}</td>
-            <td>${r.g ? `<span class="pill pill-g">${fmt(r.g)}</span>` : '0'}</td>
-            <td>${r.f ? `<span class="pill pill-m">${fmt(r.f)}</span>` : '0'}</td>
-            <td>${r.p ? `<span class="pill pill-p">${fmt(r.p)}</span>` : '0'}</td>
-            <td>${r.c ? `<span class="pill pill-vp">${fmt(r.c)}</span>` : '0'}</td>
+            <td>${mkTierPill(r.vg, r.ultg, '', '1 - Very Good', 'pill-vg')}</td>
+            <td>${mkTierPill(r.g,  r.ultg, '', '2 - Good',      'pill-g')}</td>
+            <td>${mkTierPill(r.f,  r.ultg, '', '3 - Fair',      'pill-m')}</td>
+            <td>${mkTierPill(r.p,  r.ultg, '', '4 - Poor',      'pill-p')}</td>
+            <td>${mkTierPill(r.c,  r.ultg, '', '5 - Critical',  'pill-vp')}</td>
             <td>${hiBadge(r.hiSum, r.hiN)}</td>
           </tr>
         `;
-      }).join('');
-      el('tbUltgRekap').querySelectorAll('tr[data-pick-ultg]').forEach(tr => {
+        if (isOpen) {
+          const jList = MTU_ORDER.map(m => r.byJenis.get(m)).filter(x => x && x.tot > 0);
+          jList.forEach(jr => {
+            const jpNum = jr.tot ? ((jr.insp / jr.tot) * 100) : 0;
+            const jp = jpNum.toFixed(1);
+            const jcol = jpNum >= 95 ? '#16a34a' : jpNum >= 80 ? '#eab308' : '#dc2626';
+            uHtml += `
+              <tr style="background:#f8fafc;font-size:11.5px">
+                <td style="padding-left:32px;color:#334155">&#8627; <strong>${esc(jr.jenis)}</strong></td>
+                <td style="color:#94a3b8;font-size:11px">Rincian ${esc(r.ultg.replace(/^ULTG\s+/, ''))}</td>
+                <td>${fmt(jr.tot)}</td>
+                <td>${fmt(jr.insp)}</td>
+                <td>${mkTierPill(jr.un, r.ultg, jr.jenis, 'Belum Dinilai', 'pill-vp')}</td>
+                <td><span class="pct-bar-wrap"><span class="pct-bar-fill" style="width:${jp}%;background:${jcol}"></span></span>${jp}%</td>
+                <td>${mkTierPill(jr.vg, r.ultg, jr.jenis, '1 - Very Good', 'pill-vg')}</td>
+                <td>${mkTierPill(jr.g,  r.ultg, jr.jenis, '2 - Good',      'pill-g')}</td>
+                <td>${mkTierPill(jr.f,  r.ultg, jr.jenis, '3 - Fair',      'pill-m')}</td>
+                <td>${mkTierPill(jr.p,  r.ultg, jr.jenis, '4 - Poor',      'pill-p')}</td>
+                <td>${mkTierPill(jr.c,  r.ultg, jr.jenis, '5 - Critical',  'pill-vp')}</td>
+                <td>${hiBadge(jr.hiSum, jr.hiN)}</td>
+              </tr>
+            `;
+          });
+        }
+      });
+      el('tbUltgRekap').innerHTML = uHtml;
+      el('tbUltgRekap').querySelectorAll('tr[data-toggle-ultg]').forEach(tr => {
         tr.addEventListener('click', e => {
-          const u = tr.dataset.pickUltg;
-          const tierEl = e.target.closest('[data-tier]');
-          if (tierEl) {
-            state.ultg = u;
-            state.ahi = tierEl.dataset.tier;
-            el('fUltg').value = u;
-            updateGiDropdown();
-            if (el('fAhi')) el('fAhi').value = state.ahi;
-            state.page = 1;
-            switchView('assets');
-            return;
-          }
-          state.ultg = (state.ultg === u) ? '' : u;
-          el('fUltg').value = state.ultg;
-          updateGiDropdown();
+          if (e.target.closest('[data-pu]')) return;
+          const u = tr.dataset.toggleUltg;
+          if (expandedUltgs.has(u)) expandedUltgs.delete(u);
+          else expandedUltgs.add(u);
           renderAll();
         });
       });
+      el('tbUltgRekap').querySelectorAll('[data-pu]').forEach(pill => {
+        pill.addEventListener('click', e => {
+          e.stopPropagation();
+          state.ultg = pill.dataset.pu;
+          state.jenis = pill.dataset.pj;
+          state.ahi = pill.dataset.pt;
+          el('fUltg').value = state.ultg;
+          updateGiDropdown();
+          el('fJenis').value = state.jenis;
+          if (el('fAhi')) el('fAhi').value = state.ahi;
+          state.page = 1;
+          switchView('assets');
+        });
+      });
+    }
+    if (el('btnToggleAllUltg')) {
+      el('btnToggleAllUltg').textContent = expandedUltgs.size >= uRows.length && uRows.length > 0 ? 'Lipat Semua ULTG' : 'Buka Semua ULTG';
     }
     if (el('tfUltgRekap')) {
       const pTot = sumJ.tot ? ((sumJ.insp / sumJ.tot) * 100).toFixed(1) : '0.0';
@@ -477,107 +517,6 @@
           <td>${hiBadge(sumJ.hiSum, sumJ.hiN)}</td>
         </tr>
       `;
-    }
-
-    // Pivot Matriks AHI per ULTG x Jenis MTU Utama (persis format Pivot Excel + klik sel drill-down)
-    const tbPivot = el('tbPivotUltgMtu');
-    const tfPivot = el('tfPivotUltgMtu');
-    if (tbPivot) {
-      const pUltgs = [...new Set(list.map(a => a.ultg))].sort();
-      const mkCell = (val, u, j, tier, cls) => {
-        if (!val) return '<td style="color:#cbd5e1">-</td>';
-        return `<td><span class="pill ${cls}" data-pu="${esc(u)}" data-pj="${esc(j)}" data-pt="${esc(tier)}" style="cursor:pointer" title="Klik lihat ${val} unit (${esc(u)}${j ? ' • ' + esc(j) : ''} • ${esc(tier || 'Semua AHI')})">${fmt(val)}</span></td>`;
-      };
-      let html = '';
-      pUltgs.forEach(u => {
-        const uItems = list.filter(a => a.ultg === u);
-        const isCol = collapsedPivotUltgs.has(u);
-        const uSum = initHiObj();
-        const byM = new Map();
-        MTU_ORDER.forEach(m => byM.set(m, initHiObj()));
-        uItems.forEach(a => {
-          addHi(uSum, a);
-          if (!byM.has(a.jenis)) byM.set(a.jenis, initHiObj());
-          addHi(byM.get(a.jenis), a);
-        });
-        const mRows = [...byM.entries()].filter(([, r]) => r.tot > 0);
-        mRows.forEach(([m, r], idx) => {
-          const pNum = r.tot ? ((r.insp / r.tot) * 100) : 0;
-          const ultgCell = idx === 0
-            ? `<td style="font-weight:800;color:var(--navy);white-space:nowrap"><button type="button" data-pcol="${esc(u)}" style="border:1px solid #94a3b8;background:#fff;width:18px;height:18px;border-radius:4px;font-weight:800;line-height:14px;cursor:pointer;margin-right:6px">${isCol ? '+' : '−'}</button>${esc(u)}</td>`
-            : '<td></td>';
-          html += `
-            <tr class="${isCol ? 'hidden' : ''}" data-prow="${esc(u)}">
-              ${ultgCell}
-              <td><strong>${esc(m)}</strong></td>
-              ${mkCell(r.un, u, m, 'Belum Dinilai', 'pill-u')}
-              ${mkCell(r.vg, u, m, '1 - Very Good', 'pill-vg')}
-              ${mkCell(r.g,  u, m, '2 - Good',      'pill-g')}
-              ${mkCell(r.f,  u, m, '3 - Fair',      'pill-m')}
-              ${mkCell(r.p,  u, m, '4 - Poor',      'pill-p')}
-              ${mkCell(r.c,  u, m, '5 - Critical',  'pill-vp')}
-              ${mkCell(r.tot, u, m, '', 'pill-blue')}
-              <td><strong>${pNum.toFixed(1)}%</strong></td>
-            </tr>
-          `;
-        });
-        const uPct = uSum.tot ? ((uSum.insp / uSum.tot) * 100).toFixed(1) : '0.0';
-        html += `
-          <tr style="background:#e2e8f0;font-weight:800;border-bottom:2px solid #94a3b8">
-            <td colspan="2" style="color:var(--navy)">
-              ${isCol ? `<button type="button" data-pcol="${esc(u)}" style="border:1px solid #64748b;background:#fff;width:18px;height:18px;border-radius:4px;font-weight:800;line-height:14px;cursor:pointer;margin-right:6px">+</button>` : ''}
-              ${esc(u)} Total
-            </td>
-            ${mkCell(uSum.un,  u, '', 'Belum Dinilai', 'pill-u')}
-            ${mkCell(uSum.vg,  u, '', '1 - Very Good', 'pill-vg')}
-            ${mkCell(uSum.g,   u, '', '2 - Good',      'pill-g')}
-            ${mkCell(uSum.f,   u, '', '3 - Fair',      'pill-m')}
-            ${mkCell(uSum.p,   u, '', '4 - Poor',      'pill-p')}
-            ${mkCell(uSum.c,   u, '', '5 - Critical',  'pill-vp')}
-            ${mkCell(uSum.tot, u, '', '', 'pill-blue')}
-            <td><strong>${uPct}%</strong></td>
-          </tr>
-        `;
-      });
-      tbPivot.innerHTML = html || '<tr><td colspan="10" style="text-align:center;color:#64748b;padding:20px">Tidak ada data.</td></tr>';
-      tbPivot.querySelectorAll('[data-pcol]').forEach(btn => {
-        btn.addEventListener('click', e => {
-          e.stopPropagation();
-          const u = btn.dataset.pcol;
-          if (collapsedPivotUltgs.has(u)) collapsedPivotUltgs.delete(u);
-          else collapsedPivotUltgs.add(u);
-          renderAll();
-        });
-      });
-      tbPivot.querySelectorAll('[data-pu]').forEach(cell => {
-        cell.addEventListener('click', () => {
-          state.ultg = cell.dataset.pu;
-          state.jenis = cell.dataset.pj;
-          state.ahi = cell.dataset.pt;
-          el('fUltg').value = state.ultg;
-          updateGiDropdown();
-          el('fJenis').value = state.jenis;
-          if (el('fAhi')) el('fAhi').value = state.ahi;
-          state.page = 1;
-          switchView('assets');
-        });
-      });
-      if (tfPivot) {
-        const gPct = sumJ.tot ? ((sumJ.insp / sumJ.tot) * 100).toFixed(1) : '0.0';
-        tfPivot.innerHTML = `
-          <tr style="background:#0f2942;color:#fff;font-weight:800">
-            <td colspan="2">GRAND TOTAL UPT PALEMBANG</td>
-            <td>${fmt(sumJ.un)}</td>
-            <td>${fmt(sumJ.vg)}</td>
-            <td>${fmt(sumJ.g)}</td>
-            <td>${fmt(sumJ.f)}</td>
-            <td>${fmt(sumJ.p)}</td>
-            <td>${fmt(sumJ.c)}</td>
-            <td>${fmt(sumJ.tot)}</td>
-            <td>${gPct}%</td>
-          </tr>
-        `;
-      }
     }
 
     // Daftar langsung MTU yang Belum Terinspeksi di halaman Overview
@@ -853,11 +792,11 @@
       renderAll();
     });
   }
-  if (el('btnToggleAllPivot')) {
-    el('btnToggleAllPivot').addEventListener('click', () => {
+  if (el('btnToggleAllUltg')) {
+    el('btnToggleAllUltg').addEventListener('click', () => {
       const allU = [...new Set(ASSETS.map(a => a.ultg))];
-      if (collapsedPivotUltgs.size < allU.length) allU.forEach(u => collapsedPivotUltgs.add(u));
-      else collapsedPivotUltgs.clear();
+      if (expandedUltgs.size < allU.length) allU.forEach(u => expandedUltgs.add(u));
+      else expandedUltgs.clear();
       renderAll();
     });
   }
