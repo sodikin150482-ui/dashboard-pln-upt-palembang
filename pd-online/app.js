@@ -130,10 +130,9 @@
   }
 
   function populateBayDropdown() {
-    const sel = $('fBay');
-    if (!sel) return;
-    const cur = sel.value;
-    sel.innerHTML = '<option value="">Semua Bay / Penyulang</option>';
+    const dl = $('bayList');
+    if (!dl) return;
+    dl.innerHTML = '';
     const subset = DATA.assets.filter(a => {
       if (state.ultg && a.ultg !== state.ultg) return false;
       if (state.gi && a.gi !== state.gi) return false;
@@ -141,18 +140,20 @@
       return true;
     });
     const kubs = [...new Set(subset.map(a => a.kub).filter(Boolean))].sort((x, y) => x.localeCompare(y));
-    kubs.forEach(k => sel.insertAdjacentHTML('beforeend', `<option value="${esc(k)}">${esc(k)}</option>`));
-    if (kubs.includes(cur)) sel.value = cur;
-    else state.bay = '';
+    kubs.forEach(k => dl.insertAdjacentHTML('beforeend', `<option value="${esc(k)}"></option>`));
   }
 
   function getFiltered() {
     const q = state.search.toLowerCase().trim();
+    const bq = state.bay.toLowerCase().trim();
     return DATA.assets.filter(a => {
       if (state.ultg && a.ultg !== state.ultg) return false;
       if (state.gi && a.gi !== state.gi) return false;
       if (state.jenis && classifyKubikel(a) !== state.jenis) return false;
-      if (state.bay && a.kub !== state.bay) return false;
+      if (bq) {
+        const bHay = `${a.bay || ''} ${a.kub || ''}`.toLowerCase();
+        if (!bHay.includes(bq)) return false;
+      }
       if (state.prio && a.prio !== state.prio) return false;
       if (state.comp && !(a.comps || []).includes(state.comp)) return false;
       if (state.trend && a.trend !== state.trend) return false;
@@ -514,6 +515,7 @@
   $('fUltg').addEventListener('change', e => { state.ultg = e.target.value; populateGiDropdown(state.ultg); populateBayDropdown(); state.page = 1; renderAll(); });
   $('fGi').addEventListener('change', e => { state.gi = e.target.value; populateBayDropdown(); state.page = 1; renderAll(); });
   $('fJenis').addEventListener('change', e => { state.jenis = e.target.value; populateBayDropdown(); state.page = 1; renderAll(); });
+  $('fBay').addEventListener('input', e => { state.bay = e.target.value; state.page = 1; renderAll(); });
   $('fBay').addEventListener('change', e => { state.bay = e.target.value; state.page = 1; renderAll(); });
   $('fPrio').addEventListener('change', e => { state.prio = e.target.value; state.page = 1; renderAll(); });
   $('fComp').addEventListener('change', e => { state.comp = e.target.value; state.page = 1; renderAll(); });
