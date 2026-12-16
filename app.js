@@ -1319,10 +1319,19 @@
     if (vRw) vRw.classList.toggle('hidden', view !== 'riwayat');
     const vSld = el('viewSld');
     if (vSld) vSld.classList.toggle('hidden', view !== 'sld');
+    const vPstPi = el('viewPstPi');
+    if (vPstPi) vPstPi.classList.toggle('hidden', view !== 'pst-pi');
     if (view === 'per-mtu') renderPerMtuView();
     if (view === 'roadmap' && window.renderRoadmapView) window.renderRoadmapView();
     if (view === 'riwayat' && window.renderRiwayatView) window.renderRiwayatView();
     if (view === 'sld' && window.renderSldView) window.renderSldView();
+    if (view === 'pst-pi') {
+      const fr = el('iframePstPi');
+      if (fr && !fr.dataset.loaded) {
+        fr.src = './aset-pst-pi/index.html?embed=1&v=20261216_9';
+        fr.dataset.loaded = '1';
+      }
+    }
   }
 
   el('mainNav').querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => switchView(b.dataset.view)));

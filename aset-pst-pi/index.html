@@ -18,7 +18,11 @@
     .filter-grid-5 { display: grid; grid-template-columns: repeat(5, minmax(135px, 1fr)) minmax(190px, 1.4fr) auto; gap: 10px; align-items: end; }
     @media (max-width: 1100px) { .filter-grid-5 { grid-template-columns: repeat(3, 1fr); } }
     @media (max-width: 720px) { .filter-grid-5 { grid-template-columns: 1fr; } }
+    body.is-embed .topbar-brand-row, body.is-embed .sheet-menu { display: none !important; }
+    body.is-embed .topbar { border-radius: 12px; margin-bottom: 12px; }
+    body.is-embed .container { padding-top: 4px; max-width: 100%; }
   </style>
+  <script>if (location.search.indexOf('embed=1') !== -1) document.addEventListener('DOMContentLoaded', function(){ document.body.classList.add('is-embed'); });</script>
 </head>
 <body>
   <header class="topbar topbar-2row">
