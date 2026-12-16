@@ -301,6 +301,17 @@
       },
       options: {
         responsive: true, maintainAspectRatio: false,
+        onClick: (evt, elems) => {
+          if (!elems.length) return;
+          const m = MTU_ORDER[elems[0].index];
+          const k = AHI_ORDER[elems[0].datasetIndex];
+          state.jenis = m;
+          state.ahi = k;
+          if (el('fJenis')) el('fJenis').value = m;
+          if (el('fAhi')) el('fAhi').value = k;
+          state.page = 1;
+          switchView('assets');
+        },
         scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } },
         plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10.5 } } } }
       }
@@ -349,11 +360,11 @@
           <td><span class="pill pill-vg">${fmt(r.insp)}</span></td>
           <td>${r.un ? `<span class="pill pill-vp">${fmt(r.un)}</span>` : '<span class="pill pill-g">0</span>'}</td>
           <td><span class="pct-bar-wrap"><span class="pct-bar-fill" style="width:${p}%;background:${col}"></span></span><strong>${p}%</strong></td>
-          <td>${r.vg ? `<span class="pill pill-vg">${fmt(r.vg)}</span>` : '0'}</td>
-          <td>${r.g ? `<span class="pill pill-g">${fmt(r.g)}</span>` : '0'}</td>
-          <td>${r.f ? `<span class="pill pill-m">${fmt(r.f)}</span>` : '0'}</td>
-          <td>${r.p ? `<span class="pill pill-p">${fmt(r.p)}</span>` : '0'}</td>
-          <td>${r.c ? `<span class="pill pill-vp">${fmt(r.c)}</span>` : '0'}</td>
+          <td>${r.vg ? `<span class="pill pill-vg" data-tier="1 - Very Good" style="cursor:pointer" title="Klik lihat unit 1 - Very Good">${fmt(r.vg)}</span>` : '0'}</td>
+          <td>${r.g ? `<span class="pill pill-g" data-tier="2 - Good" style="cursor:pointer" title="Klik lihat unit 2 - Good">${fmt(r.g)}</span>` : '0'}</td>
+          <td>${r.f ? `<span class="pill pill-m" data-tier="3 - Fair" style="cursor:pointer" title="Klik lihat unit 3 - Fair">${fmt(r.f)}</span>` : '0'}</td>
+          <td>${r.p ? `<span class="pill pill-p" data-tier="4 - Poor" style="cursor:pointer" title="Klik lihat unit 4 - Poor">${fmt(r.p)}</span>` : '0'}</td>
+          <td>${r.c ? `<span class="pill pill-vp" data-tier="5 - Critical" style="cursor:pointer" title="Klik lihat unit 5 - Critical">${fmt(r.c)}</span>` : '0'}</td>
           <td>${hiBadge(r.hiSum, r.hiN)}</td>
         </tr>
       `;
@@ -378,8 +389,18 @@
       `;
     }
     el('tbJenisRekap').querySelectorAll('tr[data-pick-jenis]').forEach(tr => {
-      tr.addEventListener('click', () => {
+      tr.addEventListener('click', e => {
         const j = tr.dataset.pickJenis;
+        const tierEl = e.target.closest('[data-tier]');
+        if (tierEl) {
+          state.jenis = j;
+          state.ahi = tierEl.dataset.tier;
+          el('fJenis').value = j;
+          if (el('fAhi')) el('fAhi').value = state.ahi;
+          state.page = 1;
+          switchView('assets');
+          return;
+        }
         state.jenis = (state.jenis === j) ? '' : j;
         el('fJenis').value = state.jenis;
         renderAll();
@@ -416,8 +437,19 @@
         `;
       }).join('');
       el('tbUltgRekap').querySelectorAll('tr[data-pick-ultg]').forEach(tr => {
-        tr.addEventListener('click', () => {
+        tr.addEventListener('click', e => {
           const u = tr.dataset.pickUltg;
+          const tierEl = e.target.closest('[data-tier]');
+          if (tierEl) {
+            state.ultg = u;
+            state.ahi = tierEl.dataset.tier;
+            el('fUltg').value = u;
+            updateGiDropdown();
+            if (el('fAhi')) el('fAhi').value = state.ahi;
+            state.page = 1;
+            switchView('assets');
+            return;
+          }
           state.ultg = (state.ultg === u) ? '' : u;
           el('fUltg').value = state.ultg;
           updateGiDropdown();
@@ -523,18 +555,76 @@
     el('bayModal').classList.remove('hidden');
   }
 
+  function parseTriggers(trigStr, fallbackAhi) {
+    if (!trigStr || trigStr === '-') return [];
+    // Split on "), " boundary between trigger items
+    const rawParts = String(trigStr).split(/\)\s*,\s*/).map(s => s.trim()).filter(Boolean);
+    return rawParts.map(part => {
+      const clean = part.endsWith(')') ? part.slice(0, -1) : part;
+      const idx = clean.lastIndexOf('(');
+      if (idx === -1) return { param: clean, val: '-', ahi: fallbackAhi };
+      const param = clean.slice(0, idx).trim();
+      const inside = clean.slice(idx + 1).trim();
+      const mAhi = inside.match(/(1 - Very Good|2 - Good|3 - Fair|4 - Poor|5 - Critical)/i);
+      const ahi = mAhi ? mAhi[1] : fallbackAhi;
+      const val = mAhi ? inside.replace(mAhi[0], '').replace(/,\s*$/, '').trim() || '-' : inside;
+      return { param, val, ahi };
+    });
+  }
+
+  function openAssetModal(a) {
+    if (!a) return;
+    el('mAssetTitle').textContent = `${a.gi} — ${a.bay}`;
+    el('mAssetSub').textContent = `${a.ultg} • ${a.jenis} (${a.jenisRaw}) • Fasa: ${a.ph} • Tegangan: ${a.teg}`;
+    const trigs = parseTriggers(a.trig, a.ahi);
+    el('mAssetCards').innerHTML = `
+      <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px">
+        <div style="font-size:10.5px;font-weight:700;color:#64748b;text-transform:uppercase">Klasifikasi HI / AHI</div>
+        <div style="margin-top:6px">${ahiPill(a.ahi)}</div>
+      </div>
+      <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px">
+        <div style="font-size:10.5px;font-weight:700;color:#64748b;text-transform:uppercase">Kualitas Data PI</div>
+        <div style="font-size:18px;font-weight:800;color:var(--navy);margin-top:4px">${a.kdPct}%</div>
+      </div>
+      <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px">
+        <div style="font-size:10.5px;font-weight:700;color:#64748b;text-transform:uppercase">Basis Pencocokan</div>
+        <div style="margin-top:6px">${matchPill(a.matchStatus)}</div>
+      </div>
+      <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px">
+        <div style="font-size:10.5px;font-weight:700;color:#64748b;text-transform:uppercase">Komponen Pemicu</div>
+        <div style="font-size:18px;font-weight:800;color:${trigs.length ? '#dc2626' : '#16a34a'};margin-top:4px">${trigs.length} parameter</div>
+      </div>
+    `;
+    if (trigs.length) {
+      el('tbAssetTrig').innerHTML = trigs.map((t, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td><strong>${esc(t.param)}</strong></td>
+          <td><strong>${esc(t.val)}</strong></td>
+          <td>${ahiPill(t.ahi)}</td>
+        </tr>
+      `).join('');
+    } else if (a.inspStatus === 'Belum Terinspeksi') {
+      el('tbAssetTrig').innerHTML = '<tr><td colspan="4" style="text-align:center;color:#b91c1c;font-weight:600;padding:16px">Peralatan ini belum memiliki data inspeksi pada Power Inspect (Kualitas Data 0% / AHI Belum Dinilai).</td></tr>';
+    } else {
+      el('tbAssetTrig').innerHTML = '<tr><td colspan="4" style="text-align:center;color:#15803d;font-weight:600;padding:16px">Tidak ada parameter pemicu anomali — seluruh komponen uji berada dalam batas normal (' + esc(a.ahi) + ').</td></tr>';
+    }
+    el('mAssetMeta').innerHTML = `<strong>Techidentno:</strong> <code>${esc(a.tid)}</code> &nbsp;&bull;&nbsp; <strong>Merk / Tipe:</strong> ${esc(a.merk)} / ${esc(a.tipe)} &nbsp;&bull;&nbsp; <strong>Serial ID:</strong> ${esc(a.sn)} &nbsp;&bull;&nbsp; <strong>Tahun:</strong> ${esc(a.thn)}`;
+    el('assetModal').classList.remove('hidden');
+  }
+
   function renderAssets(list) {
     const totalPages = Math.max(1, Math.ceil(list.length / state.pageSize));
     if (state.page > totalPages) state.page = totalPages;
     const start = (state.page - 1) * state.pageSize;
     const slice = list.slice(start, start + state.pageSize);
-    el('assetCountInfo').textContent = `Menampilkan ${fmt(slice.length)} dari ${fmt(list.length)} peralatan`;
+    el('assetCountInfo').textContent = `Menampilkan ${fmt(slice.length)} dari ${fmt(list.length)} peralatan (klik baris untuk detail komponen AHI)`;
     el('pageInfo').textContent = `Halaman ${state.page} / ${totalPages}`;
     el('btnPrev').disabled = state.page <= 1;
     el('btnNext').disabled = state.page >= totalPages;
 
     el('tbAssetList').innerHTML = slice.map((a, i) => `
-      <tr>
+      <tr data-aidx="${i}" title="Klik untuk melihat komponen pembentuk AHI">
         <td>${start + i + 1}</td>
         <td>${inspPill(a.inspStatus)}</td>
         <td>${matchPill(a.matchStatus)}</td>
@@ -548,8 +638,13 @@
         <td>${esc(a.ph)} / ${esc(a.teg)}</td>
         <td>${ahiPill(a.ahi)}</td>
         <td>${a.kdPct}%</td>
+        <td class="col-wrap">${a.trig && a.trig !== '-' ? `<span style="color:#b91c1c;font-weight:600">${esc(a.trig)}</span>` : '<span style="color:#94a3b8">-</span>'}</td>
       </tr>
-    `).join('') || '<tr><td colspan="13" style="text-align:center;color:#64748b;padding:24px">Tidak ada peralatan yang cocok.</td></tr>';
+    `).join('') || '<tr><td colspan="14" style="text-align:center;color:#64748b;padding:24px">Tidak ada peralatan yang cocok.</td></tr>';
+
+    el('tbAssetList').querySelectorAll('tr[data-aidx]').forEach(tr => {
+      tr.addEventListener('click', () => openAssetModal(slice[Number(tr.dataset.aidx)]));
+    });
   }
 
   function renderKepatuhan() {
@@ -671,6 +766,8 @@
 
   el('mBayClose').addEventListener('click', () => el('bayModal').classList.add('hidden'));
   el('bayModal').addEventListener('click', e => { if (e.target === el('bayModal')) el('bayModal').classList.add('hidden'); });
+  if (el('mAssetClose')) el('mAssetClose').addEventListener('click', () => el('assetModal').classList.add('hidden'));
+  if (el('assetModal')) el('assetModal').addEventListener('click', e => { if (e.target === el('assetModal')) el('assetModal').classList.add('hidden'); });
 
   el('btnExportCsv').addEventListener('click', () => {
     const list = getFilteredAssets();

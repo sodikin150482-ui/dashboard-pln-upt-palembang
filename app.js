@@ -1328,7 +1328,7 @@
     if (view === 'pst-pi') {
       const fr = el('iframePstPi');
       if (fr && !fr.dataset.loaded) {
-        fr.src = './aset-pst-pi/index.html?embed=1&v=20261216_9';
+        fr.src = './aset-pst-pi/index.html?embed=1&v=20261216_10';
         fr.dataset.loaded = '1';
       }
     }
