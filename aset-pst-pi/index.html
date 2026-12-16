@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard Pencocokan Aset PST vs Power Inspect — PLN UPT Palembang</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="styles.css?v=20261216_1" />
+  <style>
+    .hidden { display: none !important; }
+    .pill-blue { background: #e0f2fe; color: #0369a1; }
+    .pill-purple { background: #f3e8ff; color: #7e22ce; }
+    .pct-bar-wrap { width: 90px; height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden; display: inline-block; vertical-align: middle; margin-right: 6px; }
+    .pct-bar-fill { height: 100%; border-radius: 999px; }
+    .filter-grid-5 { display: grid; grid-template-columns: repeat(5, minmax(135px, 1fr)) minmax(190px, 1.4fr) auto; gap: 10px; align-items: end; }
+    @media (max-width: 1100px) { .filter-grid-5 { grid-template-columns: repeat(3, 1fr); } }
+    @media (max-width: 720px) { .filter-grid-5 { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header class="topbar topbar-2row">
+    <div class="topbar-brand-row">
+      <div class="brand-danantara">
+        <img src="logo-danantara.svg" alt="Danantara Indonesia" class="logo-danantara" />
+      </div>
+      <div class="topbar-title-center">
+        <div class="unit-kicker">PT PLN (PERSERO) UIP3B SUMATERA &bull; UPT PALEMBANG</div>
+        <h1>Dashboard Rekonsiliasi Aset PST &amp; Audit Inspeksi Power Inspect</h1>
+        <p class="subtitle">Pencocokan DATA ASET PST PLM &harr; POWER INSPECT &bull; Identifikasi Bay &amp; Peralatan Belum Terinspeksi (<span id="genTime">-</span>)</p>
+      </div>
+      <div class="brand-pln-right">
+        <img src="logo-pln.svg" alt="PT PLN (Persero)" class="logo-pln-stack" />
+        <div class="brand-pln-label">PLN UPT PALEMBANG</div>
+      </div>
+    </div>
+    <div class="topbar-nav-row">
+      <nav class="main-nav" id="mainNav">
+        <button class="nav-btn active" data-view="overview">Overview &amp; Pencocokan</button>
+        <button class="nav-btn" data-view="bays">Bay Belum Terinspeksi <span id="bBayCnt" style="opacity:.85"></span></button>
+        <button class="nav-btn" data-view="assets">Daftar Peralatan <span id="bAssetCnt" style="opacity:.85"></span></button>
+        <button class="nav-btn" data-view="kepatuhan">Kepatuhan PI 2026</button>
+      </nav>
+      <div class="topbar-actions">
+        <details class="sheet-menu">
+          <summary class="btn btn-outline">Sumber &amp; Dashboard &#9662;</summary>
+          <div class="sheet-dropdown">
+            <div class="sd-group">Google Sheets Sumber</div>
+            <a href="https://docs.google.com/spreadsheets/d/1KQBF0fYn1On3PHGU9b3P1h-uPgrQeh8YTBhahwiO-KE/edit" target="_blank" rel="noopener">DATA ASET PST PLM &#8599;</a>
+            <a href="https://docs.google.com/spreadsheets/d/10F_ATGgzj95Pq9OaeKeCt0eqho3ltivqAMA8DCWzNZA/edit" target="_blank" rel="noopener">POWER INSPECT (HI &amp; Kepatuhan) &#8599;</a>
+            <div class="sd-group">Dashboard Online Terkait</div>
+            <a href="https://sodikin150482-ui.github.io/dashboard-pln-upt-palembang/" target="_blank" rel="noopener">Dashboard Trend &amp; AHI MTU &#8599;</a>
+            <a href="https://sodikin150482-ui.github.io/dashboard-pln-upt-palembang/kubikel-20kv/" target="_blank" rel="noopener">Dashboard Trend &amp; HI Kubikel 20 kV &#8599;</a>
+            <a href="https://sodikin150482-ui.github.io/dashboard-pln-upt-palembang/minyak-trafo/" target="_blank" rel="noopener">Dashboard Minyak Trafo, DGA &amp; OLTC &#8599;</a>
+            <a href="https://sodikin150482-ui.github.io/dashboard-pln-upt-palembang/pd-online/" target="_blank" rel="noopener">Dashboard PD Online Kubikel 20 kV &#8599;</a>
+            <a href="https://sodikin150482-ui.github.io/dashboard-pln-upt-palembang/logsheet-2026/" target="_blank" rel="noopener">Dashboard Penyaluran, Logsheet &amp; SLD 2026 &#8599;</a>
+          </div>
+        </details>
+        <button id="btnExportCsv" class="btn btn-primary">Ekspor CSV</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Global Filter Bar -->
+    <section class="filter-card">
+      <div class="filter-grid-5">
+        <div class="field">
+          <label for="fUltg">ULTG</label>
+          <select id="fUltg"><option value="">Semua ULTG</option></select>
+        </div>
+        <div class="field">
+          <label for="fGi">Gardu Induk (GI)</label>
+          <select id="fGi"><option value="">Semua GI</option></select>
+        </div>
+        <div class="field">
+          <label for="fJenis">Jenis Peralatan</label>
+          <select id="fJenis"><option value="">Semua Jenis</option></select>
+        </div>
+        <div class="field">
+          <label for="fInsp">Status Inspeksi</label>
+          <select id="fInsp">
+            <option value="">Semua Status</option>
+            <option value="Belum Terinspeksi">Belum Terinspeksi (AHI = -)</option>
+            <option value="Sudah Terinspeksi">Sudah Terinspeksi (Ada AHI)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="fMatch">Pencocokan PST &harr; PI</label>
+          <select id="fMatch">
+            <option value="">Semua Pencocokan</option>
+            <option value="Cocok PST & PI">Cocok PST &amp; PI</option>
+            <option value="Hanya di PI">Hanya di PI (Belum di PST)</option>
+            <option value="Beda">Beda Status PST vs PI</option>
+            <option value="Hanya di PST">Hanya di PST (Belum di PI)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="fSearch">Pencarian Cepat</label>
+          <input id="fSearch" type="text" placeholder="Cari Techidentno, GI, Bay, Merk, Serial..." />
+        </div>
+        <div class="field">
+          <label>&nbsp;</label>
+          <button id="btnReset" class="btn btn-ghost">Reset</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- KPI Cards -->
+    <section class="kpi-grid">
+      <div class="kpi-card kpi-navy" data-kpick="all">
+        <div class="kpi-label">Total Aset Aktif</div>
+        <div class="kpi-value" id="kTotal">0</div>
+        <div class="kpi-sub" id="kTotalSub">Unik per Techidentno</div>
+      </div>
+      <div class="kpi-card kpi-green" data-kpick="inspected">
+        <div class="kpi-label">Sudah Terinspeksi</div>
+        <div class="kpi-value" id="kInsp">0</div>
+        <div class="kpi-sub" id="kInspSub">0% memiliki AHI</div>
+      </div>
+      <div class="kpi-card kpi-red" data-kpick="uninspected">
+        <div class="kpi-label">Belum Terinspeksi</div>
+        <div class="kpi-value" id="kUninsp">0</div>
+        <div class="kpi-sub" id="kUninspSub">AHI kosong / 0% &bull; Klik filter</div>
+      </div>
+      <div class="kpi-card kpi-yellow" data-kpick="match">
+        <div class="kpi-label">Cocok PST &amp; PI</div>
+        <div class="kpi-value" id="kMatch">0</div>
+        <div class="kpi-sub" id="kMatchSub">0 belum terinspeksi</div>
+      </div>
+      <div class="kpi-card kpi-orange" data-kpick="onlypi">
+        <div class="kpi-label">Hanya di PI / Beda Status</div>
+        <div class="kpi-value" id="kGap">0</div>
+        <div class="kpi-sub" id="kGapSub">Butuh sinkronisasi PST</div>
+      </div>
+      <div class="kpi-card kpi-pink" data-kpick="bays">
+        <div class="kpi-label">Bay Belum Lengkap</div>
+        <div class="kpi-value" id="kBayUn">0</div>
+        <div class="kpi-sub" id="kBaySub">dari 0 bay &bull; Klik lihat Bay</div>
+      </div>
+    </section>
+
+    <!-- VIEW 1: OVERVIEW & PENCOCOKAN -->
+    <div id="viewOverview">
+      <div class="section-toolbar">
+        <span class="section-lbl">Grafik Pencocokan Aset PST &harr; Power Inspect &amp; Cakupan Inspeksi</span>
+        <button type="button" class="btn-mini" onclick="var g=document.getElementById('ovChartsGrid');g.classList.toggle('is-collapsed');this.textContent=g.classList.contains('is-collapsed')?'Tampilkan Grafik':'Sembunyikan Grafik'">Sembunyikan Grafik</button>
+      </div>
+      <section class="charts-grid" id="ovChartsGrid">
+        <div class="chart-card">
+          <div class="card-head">
+            <h3>Status Pencocokan &amp; Inspeksi Aset</h3>
+            <span class="card-tag">PST &harr; Power Inspect</span>
+          </div>
+          <div class="chart-wrap"><canvas id="chMatchDonut"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="card-head">
+            <h3>Terinspeksi vs Belum Terinspeksi per ULTG</h3>
+            <span class="card-tag">Stacked Count</span>
+          </div>
+          <div class="chart-wrap"><canvas id="chUltgStack"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="card-head">
+            <h3>Top 10 Jenis Peralatan Belum Terinspeksi</h3>
+            <span class="card-tag">Action Focus</span>
+          </div>
+          <div class="chart-wrap"><canvas id="chJenisUninsp"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="card-head">
+            <h3>Top 12 Gardu Induk Aset Belum Terinspeksi</h3>
+            <span class="card-tag">Prioritas Inspeksi</span>
+          </div>
+          <div class="chart-wrap"><canvas id="chGiUninsp"></canvas></div>
+        </div>
+      </section>
+
+      <!-- Rekap per ULTG & Jenis -->
+      <section class="table-card">
+        <div class="table-head">
+          <div>
+            <h3>Rekapitulasi Pencocokan &amp; Status Inspeksi per Jenis Peralatan</h3>
+            <p class="table-sub">Klik baris jenis peralatan untuk langsung memfilter daftar Bay &amp; peralatan belum terinspeksi.</p>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>Jenis Peralatan</th>
+                <th>Total Aset Aktif</th>
+                <th>Cocok PST &amp; PI</th>
+                <th>Hanya di PI / Beda Status</th>
+                <th>Sudah Terinspeksi</th>
+                <th>Belum Terinspeksi</th>
+                <th>% Terinspeksi</th>
+              </tr>
+            </thead>
+            <tbody id="tbJenisRekap"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- VIEW 2: BAY BELUM TERINSPEKSI -->
+    <div id="viewBays" class="hidden">
+      <section class="table-card">
+        <div class="table-head">
+          <div>
+            <h3>Daftar Bay / Lokasi dengan Peralatan Belum Terinspeksi</h3>
+            <p class="table-sub">Diurutkan dari jumlah peralatan belum terinspeksi terbanyak. <strong>Klik baris Bay</strong> untuk melihat rincian peralatan &amp; Techidentno di Bay tersebut.</p>
+          </div>
+          <div class="table-controls">
+            <label style="font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px;cursor:pointer">
+              <input type="checkbox" id="chkOnlyUninspBay" checked /> Hanya tampilkan Bay yang ada aset belum terinspeksi
+            </label>
+            <span id="bayCountInfo" class="row-info">0 bay</span>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:44px">#</th>
+                <th>ULTG</th>
+                <th>Gardu Induk</th>
+                <th>Bay / Penempatan</th>
+                <th>Total Aset</th>
+                <th>Sudah Inspeksi</th>
+                <th>Belum Inspeksi</th>
+                <th>Cakupan (%)</th>
+                <th>Rincian Peralatan Belum Terinspeksi</th>
+              </tr>
+            </thead>
+            <tbody id="tbBayList"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- VIEW 3: DAFTAR PERALATAN DETAIL -->
+    <div id="viewAssets" class="hidden">
+      <section class="table-card">
+        <div class="table-head">
+          <div>
+            <h3>Daftar Detail Peralatan (Rekonsiliasi DATA ASET PST PLM &harr; POWER INSPECT)</h3>
+            <p class="table-sub">Menampilkan seluruh peralatan aktif lengkap dengan Techidentno, Status Pencocokan PST, dan Status Inspeksi Power Inspect.</p>
+          </div>
+          <div class="table-controls">
+            <span id="assetCountInfo" class="row-info">0 aset</span>
+            <select id="pageSize">
+              <option value="25" selected>25 / halaman</option>
+              <option value="50">50 / halaman</option>
+              <option value="100">100 / halaman</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:44px">#</th>
+                <th>Status Inspeksi</th>
+                <th>Pencocokan PST &harr; PI</th>
+                <th>ULTG</th>
+                <th>Gardu Induk</th>
+                <th>Bay / Penempatan</th>
+                <th>Jenis</th>
+                <th>Techidentno</th>
+                <th>Merk / Tipe</th>
+                <th>Serial ID</th>
+                <th>Fasa / Teg</th>
+                <th>AHI PI</th>
+                <th>Kualitas Data</th>
+              </tr>
+            </thead>
+            <tbody id="tbAssetList"></tbody>
+          </table>
+        </div>
+        <div class="pagination">
+          <button id="btnPrev" class="btn btn-outline btn-sm">&larr; Sebelumnya</button>
+          <span id="pageInfo">Halaman 1 / 1</span>
+          <button id="btnNext" class="btn btn-outline btn-sm">Berikutnya &rarr;</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- VIEW 4: KEPATUHAN INSPEKSI PI 2026 -->
+    <div id="viewKepatuhan" class="hidden">
+      <section class="charts-grid" style="margin-bottom:18px">
+        <div class="chart-card">
+          <div class="card-head">
+            <h3>Kepatuhan Inspeksi &amp; Verifikasi per ULTG (2026)</h3>
+            <span class="card-tag">Sudah Inspeksi vs V1 vs V2</span>
+          </div>
+          <div class="chart-wrap"><canvas id="chKepUltg"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="card-head">
+            <h3>Top 12 GI dengan Jadwal Belum Selesai / Kedaluwarsa</h3>
+            <span class="card-tag">Audit Kepatuhan PI</span>
+          </div>
+          <div class="chart-wrap"><canvas id="chKepGi"></canvas></div>
+        </div>
+      </section>
+      <section class="table-card">
+        <div class="table-head">
+          <div>
+            <h3>Rekap Kinerja Kepatuhan Inspeksi Power Inspect 2026</h3>
+            <p class="table-sub">Sumber: Tab <code>KINERJA KEPATUHAN PI 2026</code> (Level Inspeksi, Periode, Realisasi, Verifikasi SPV GI &amp; MAN ULTG, Kedaluwarsa).</p>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>ULTG</th>
+                <th>Gardu Induk</th>
+                <th>Level Inspeksi</th>
+                <th>Periode</th>
+                <th>Jadwal</th>
+                <th>Sudah Inspeksi</th>
+                <th>% Inspeksi</th>
+                <th>Verif 1 (SPV GI)</th>
+                <th>Verif 2 (MAN ULTG)</th>
+                <th>Kedaluwarsa</th>
+              </tr>
+            </thead>
+            <tbody id="tbKepList"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Bay Detail Modal -->
+  <div id="bayModal" class="modal-backdrop hidden">
+    <div class="modal-box" style="max-width:1050px;width:96%;background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 24px 60px rgba(15,23,42,.35);max-height:88vh;display:flex;flex-direction:column">
+      <div style="background:var(--navy);color:#fff;padding:16px 20px;display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <h3 id="mBayTitle" style="font-size:16px;margin:0">-</h3>
+          <div id="mBaySub" style="font-size:12px;opacity:.85;margin-top:2px">-</div>
+        </div>
+        <button id="mBayClose" style="background:rgba(255,255,255,.18);color:#fff;border:none;width:32px;height:32px;border-radius:8px;font-size:20px;cursor:pointer">&times;</button>
+      </div>
+      <div style="padding:16px 20px;overflow-y:auto">
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Status Inspeksi</th>
+                <th>Pencocokan PST</th>
+                <th>Jenis</th>
+                <th>Techidentno</th>
+                <th>Merk / Tipe</th>
+                <th>Serial ID</th>
+                <th>Fasa</th>
+                <th>AHI PI</th>
+                <th>Kualitas Data</th>
+              </tr>
+            </thead>
+            <tbody id="tbModalBay"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="data.js?v=20261216_1"></script>
+  <script src="app.js?v=20261216_1"></script>
+</body>
+</html>

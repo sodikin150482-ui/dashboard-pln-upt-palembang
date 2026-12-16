@@ -1,0 +1,480 @@
+(function () {
+  // Global numeric data labels on all charts (PLN standard)
+  if (typeof Chart !== 'undefined' && !window.__plnDataLabelsRegistered) {
+    window.__plnDataLabelsRegistered = true;
+    const fmtVal = v => {
+      if (v == null || isNaN(v)) return '';
+      const n = Number(v);
+      if (n === 0) return '';
+      if (Number.isInteger(n)) return n.toLocaleString('id-ID');
+      return Math.abs(n) >= 100 ? Math.round(n).toLocaleString('id-ID') : n.toFixed(1).replace(/\.0$/, '');
+    };
+    Chart.register({
+      id: 'plnDataLabels',
+      afterDatasetsDraw(chart) {
+        const { ctx, config } = chart;
+        const type = config.type;
+        const isHoriz = config.options?.indexAxis === 'y';
+        const isStacked = Boolean(config.options?.scales?.x?.stacked || config.options?.scales?.y?.stacked);
+        ctx.save();
+        ctx.font = '700 10.5px "Segoe UI", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        chart.data.datasets.forEach((ds, di) => {
+          const meta = chart.getDatasetMeta(di);
+          if (meta.hidden) return;
+          const dsType = meta.type || type;
+          meta.data.forEach((el, idx) => {
+            const raw = ds.data[idx];
+            const val = (raw && typeof raw === 'object') ? (raw.y ?? raw.x) : raw;
+            const txt = fmtVal(val);
+            if (!txt) return;
+            if (dsType === 'doughnut' || dsType === 'pie') {
+              const span = (el.endAngle || 0) - (el.startAngle || 0);
+              if (span < 0.2) return;
+              const pos = el.tooltipPosition();
+              ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(15,23,42,.55)'; ctx.fillStyle = '#ffffff';
+              ctx.strokeText(txt, pos.x, pos.y); ctx.fillText(txt, pos.x, pos.y);
+            } else if (dsType === 'bar') {
+              const props = el.getProps(['x', 'y', 'base'], true);
+              if (isStacked) {
+                const sz = isHoriz ? Math.abs(props.x - props.base) : Math.abs(props.base - props.y);
+                if (sz < 15) return;
+                const cx = isHoriz ? (props.x + props.base) / 2 : props.x;
+                const cy = isHoriz ? props.y : (props.y + props.base) / 2;
+                ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(15,23,42,.55)'; ctx.fillStyle = '#ffffff';
+                ctx.strokeText(txt, cx, cy); ctx.fillText(txt, cx, cy);
+              } else if (isHoriz) {
+                ctx.textAlign = 'left'; ctx.fillStyle = '#0f172a';
+                ctx.fillText(txt, props.x + 5, props.y);
+                ctx.textAlign = 'center';
+              } else {
+                ctx.fillStyle = '#0f172a';
+                ctx.fillText(txt, props.x, Math.max(10, props.y - 8));
+              }
+            }
+          });
+        });
+        ctx.restore();
+      }
+    });
+  }
+
+  const DATA = window.ASET_PST_PI_DATA;
+  const ASSETS = DATA.assets || [];
+  const KEP = DATA.kepatuhan || [];
+  const el = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const fmt = n => Number(n || 0).toLocaleString('id-ID');
+
+  const state = {
+    view: 'overview',
+    ultg: '', gi: '', jenis: '', insp: '', match: '', search: '',
+    onlyUninspBay: true,
+    page: 1, pageSize: 25
+  };
+  const charts = {};
+  const mkChart = (id, cfg) => {
+    if (charts[id]) charts[id].destroy();
+    const ctx = el(id);
+    if (ctx) charts[id] = new Chart(ctx, cfg);
+  };
+
+  el('genTime').textContent = DATA.meta.generatedAt;
+
+  function inspPill(st) {
+    return st === 'Belum Terinspeksi'
+      ? '<span class="pill pill-vp">Belum Terinspeksi</span>'
+      : '<span class="pill pill-vg">Sudah Terinspeksi</span>';
+  }
+  function matchPill(st) {
+    if (st === 'Cocok PST & PI') return '<span class="pill pill-g">Cocok PST &amp; PI</span>';
+    if (st.startsWith('Beda')) return `<span class="pill pill-p">${esc(st)}</span>`;
+    if (st.startsWith('Hanya di PST')) return '<span class="pill pill-vp">Hanya di PST</span>';
+    return '<span class="pill pill-blue">Hanya di PI</span>';
+  }
+  function ahiPill(a) {
+    if (a === '1 - Very Good') return '<span class="pill pill-vg">1 - Very Good</span>';
+    if (a === '2 - Good') return '<span class="pill pill-g">2 - Good</span>';
+    if (a === '3 - Fair') return '<span class="pill pill-m">3 - Fair</span>';
+    if (a === '4 - Poor') return '<span class="pill pill-p">4 - Poor</span>';
+    if (a === '5 - Critical') return '<span class="pill pill-vp">5 - Critical</span>';
+    return '<span class="pill pill-u">Belum Dinilai</span>';
+  }
+
+  function initDropdowns() {
+    const ultgs = [...new Set(ASSETS.map(a => a.ultg).filter(Boolean))].sort();
+    el('fUltg').innerHTML = '<option value="">Semua ULTG</option>' + ultgs.map(u => `<option value="${esc(u)}">${esc(u)}</option>`).join('');
+    const jenises = [...new Set(ASSETS.map(a => a.jenis).filter(Boolean))].sort();
+    el('fJenis').innerHTML = '<option value="">Semua Jenis</option>' + jenises.map(j => `<option value="${esc(j)}">${esc(j)}</option>`).join('');
+    updateGiDropdown();
+  }
+  function updateGiDropdown() {
+    const gis = [...new Set(ASSETS.filter(a => !state.ultg || a.ultg === state.ultg).map(a => a.gi).filter(Boolean))].sort();
+    const cur = state.gi;
+    el('fGi').innerHTML = '<option value="">Semua GI</option>' + gis.map(g => `<option value="${esc(g)}">${esc(g)}</option>`).join('');
+    if (gis.includes(cur)) el('fGi').value = cur; else { state.gi = ''; el('fGi').value = ''; }
+  }
+
+  function getFilteredAssets() {
+    const q = state.search.trim().toLowerCase();
+    return ASSETS.filter(a => {
+      if (state.ultg && a.ultg !== state.ultg) return false;
+      if (state.gi && a.gi !== state.gi) return false;
+      if (state.jenis && a.jenis !== state.jenis) return false;
+      if (state.insp && a.inspStatus !== state.insp) return false;
+      if (state.match) {
+        if (state.match === 'Beda' && !a.matchStatus.startsWith('Beda')) return false;
+        else if (state.match === 'Hanya di PST' && !a.matchStatus.startsWith('Hanya di PST')) return false;
+        else if (state.match !== 'Beda' && state.match !== 'Hanya di PST' && a.matchStatus !== state.match) return false;
+      }
+      if (q) {
+        const hay = `${a.tid} ${a.ultg} ${a.gi} ${a.bay} ${a.jenis} ${a.jenisRaw} ${a.merk} ${a.tipe} ${a.sn} ${a.ahi} ${a.matchStatus}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }
+
+  function buildBaysFrom(list) {
+    const map = new Map();
+    for (const a of list) {
+      const k = `${a.ultg}|${a.gi}|${a.bay}`;
+      if (!map.has(k)) {
+        map.set(k, { ultg: a.ultg, gi: a.gi, bay: a.bay, total: 0, inspected: 0, uninspected: 0, uninspJenis: {}, items: [] });
+      }
+      const b = map.get(k);
+      b.total++;
+      b.items.push(a);
+      if (a.inspStatus === 'Sudah Terinspeksi') b.inspected++;
+      else {
+        b.uninspected++;
+        b.uninspJenis[a.jenis] = (b.uninspJenis[a.jenis] || 0) + 1;
+      }
+    }
+    return [...map.values()].map(b => ({
+      ...b,
+      pct: b.total ? +((b.inspected / b.total) * 100).toFixed(1) : 0,
+      uninspList: Object.entries(b.uninspJenis).sort((x, y) => y[1] - x[1]).map(([k, v]) => `${k} (${v})`).join(', ') || '-'
+    })).sort((a, b) => (b.uninspected - a.uninspected) || (a.pct - b.pct) || a.gi.localeCompare(b.gi));
+  }
+
+  function renderAll() {
+    const list = getFilteredAssets();
+    const bays = buildBaysFrom(list);
+    const bayWithUn = bays.filter(b => b.uninspected > 0);
+
+    // KPIs
+    const tot = list.length;
+    const insp = list.filter(a => a.inspStatus === 'Sudah Terinspeksi').length;
+    const uninsp = tot - insp;
+    const match = list.filter(a => a.matchStatus === 'Cocok PST & PI').length;
+    const matchUn = list.filter(a => a.matchStatus === 'Cocok PST & PI' && a.inspStatus === 'Belum Terinspeksi').length;
+    const gap = tot - match;
+    const pct = n => tot ? ((n / tot) * 100).toFixed(1) + '%' : '0%';
+
+    el('kTotal').textContent = fmt(tot);
+    el('kTotalSub').textContent = `PST aktif: ${fmt(DATA.meta.pstActive)} • PI total: ${fmt(DATA.meta.piTotalAll)}`;
+    el('kInsp').textContent = fmt(insp);
+    el('kInspSub').textContent = `${pct(insp)} memiliki AHI`;
+    el('kUninsp').textContent = fmt(uninsp);
+    el('kUninspSub').textContent = `${pct(uninsp)} belum terinspeksi`;
+    el('kMatch').textContent = fmt(match);
+    el('kMatchSub').textContent = `${fmt(matchUn)} di antaranya belum inspeksi`;
+    el('kGap').textContent = fmt(gap);
+    el('kGapSub').textContent = `${pct(gap)} belum sinkron di PST`;
+    el('kBayUn').textContent = fmt(bayWithUn.length);
+    el('kBaySub').textContent = `dari ${fmt(bays.length)} bay terpantau`;
+    el('bBayCnt').textContent = `(${fmt(bayWithUn.length)})`;
+    el('bAssetCnt').textContent = `(${fmt(tot)})`;
+
+    if (state.view === 'overview') renderOverview(list);
+    else if (state.view === 'bays') renderBays(bays);
+    else if (state.view === 'assets') renderAssets(list);
+    else if (state.view === 'kepatuhan') renderKepatuhan();
+  }
+
+  function renderOverview(list) {
+    // 1. Donut Status Pencocokan & Inspeksi
+    const c1 = list.filter(a => a.matchStatus === 'Cocok PST & PI' && a.inspStatus === 'Sudah Terinspeksi').length;
+    const c2 = list.filter(a => a.matchStatus === 'Cocok PST & PI' && a.inspStatus === 'Belum Terinspeksi').length;
+    const c3 = list.filter(a => a.matchStatus !== 'Cocok PST & PI' && a.inspStatus === 'Sudah Terinspeksi').length;
+    const c4 = list.filter(a => a.matchStatus !== 'Cocok PST & PI' && a.inspStatus === 'Belum Terinspeksi').length;
+    mkChart('chMatchDonut', {
+      type: 'doughnut',
+      data: {
+        labels: ['Cocok PST & PI (Sudah Inspeksi)', 'Cocok PST & PI (Belum Inspeksi)', 'Hanya PI/Beda (Sudah Inspeksi)', 'Hanya PI/Beda (Belum Inspeksi)'],
+        datasets: [{ data: [c1, c2, c3, c4], backgroundColor: ['#10b981', '#ef4444', '#0284c7', '#f97316'], borderWidth: 2, borderColor: '#fff' }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, cutout: '55%', plugins: { legend: { position: 'right', labels: { boxWidth: 11, font: { size: 11 } } } } }
+    });
+
+    // 2. Stacked Bar per ULTG
+    const ultgs = [...new Set(list.map(a => a.ultg))].sort();
+    mkChart('chUltgStack', {
+      type: 'bar',
+      data: {
+        labels: ultgs.map(u => u.replace(/^ULTG\s+/, '')),
+        datasets: [
+          { label: 'Sudah Terinspeksi', data: ultgs.map(u => list.filter(a => a.ultg === u && a.inspStatus === 'Sudah Terinspeksi').length), backgroundColor: '#10b981' },
+          { label: 'Belum Terinspeksi', data: ultgs.map(u => list.filter(a => a.ultg === u && a.inspStatus === 'Belum Terinspeksi').length), backgroundColor: '#ef4444' }
+        ]
+      },
+      options: { responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } }, plugins: { legend: { position: 'bottom', labels: { boxWidth: 11 } } } }
+    });
+
+    // 3. Top 10 Jenis Peralatan Belum Terinspeksi
+    const jMap = {};
+    list.filter(a => a.inspStatus === 'Belum Terinspeksi').forEach(a => jMap[a.jenis] = (jMap[a.jenis] || 0) + 1);
+    const topJ = Object.entries(jMap).sort((a, b) => b[1] - a[1]).slice(0, 10);
+    mkChart('chJenisUninsp', {
+      type: 'bar',
+      data: {
+        labels: topJ.map(x => x[0]),
+        datasets: [{ label: 'Belum Terinspeksi', data: topJ.map(x => x[1]), backgroundColor: '#f97316', borderRadius: 4 }]
+      },
+      options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, scales: { x: { beginAtZero: true } }, plugins: { legend: { display: false } } }
+    });
+
+    // 4. Top 12 GI Belum Terinspeksi
+    const gMap = {};
+    list.filter(a => a.inspStatus === 'Belum Terinspeksi').forEach(a => gMap[a.gi] = (gMap[a.gi] || 0) + 1);
+    const topG = Object.entries(gMap).sort((a, b) => b[1] - a[1]).slice(0, 12);
+    mkChart('chGiUninsp', {
+      type: 'bar',
+      data: {
+        labels: topG.map(x => x[0].replace(/^GI[ST]?(ET)?\s+/i, '')),
+        datasets: [{ label: 'Belum Terinspeksi', data: topG.map(x => x[1]), backgroundColor: '#dc2626', borderRadius: 4 }]
+      },
+      options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, scales: { x: { beginAtZero: true } }, plugins: { legend: { display: false } } }
+    });
+
+    // Rekap per Jenis Table
+    const jRekap = new Map();
+    for (const a of list) {
+      if (!jRekap.has(a.jenis)) jRekap.set(a.jenis, { jenis: a.jenis, tot: 0, match: 0, gap: 0, insp: 0, un: 0 });
+      const r = jRekap.get(a.jenis);
+      r.tot++;
+      if (a.matchStatus === 'Cocok PST & PI') r.match++; else r.gap++;
+      if (a.inspStatus === 'Sudah Terinspeksi') r.insp++; else r.un++;
+    }
+    const rows = [...jRekap.values()].sort((a, b) => (b.un - a.un) || (b.tot - a.tot));
+    el('tbJenisRekap').innerHTML = rows.map(r => {
+      const p = r.tot ? ((r.insp / r.tot) * 100).toFixed(1) : '0.0';
+      const col = p >= 90 ? '#16a34a' : p >= 70 ? '#eab308' : '#dc2626';
+      return `
+        <tr data-pick-jenis="${esc(r.jenis)}">
+          <td><strong>${esc(r.jenis)}</strong></td>
+          <td>${fmt(r.tot)}</td>
+          <td>${fmt(r.match)}</td>
+          <td>${fmt(r.gap)}</td>
+          <td><span class="pill pill-vg">${fmt(r.insp)}</span></td>
+          <td>${r.un ? `<span class="pill pill-vp">${fmt(r.un)}</span>` : '0'}</td>
+          <td><span class="pct-bar-wrap"><span class="pct-bar-fill" style="width:${p}%;background:${col}"></span></span><strong>${p}%</strong></td>
+        </tr>
+      `;
+    }).join('');
+    el('tbJenisRekap').querySelectorAll('tr[data-pick-jenis]').forEach(tr => {
+      tr.addEventListener('click', () => {
+        state.jenis = tr.dataset.pickJenis;
+        el('fJenis').value = state.jenis;
+        switchView('bays');
+      });
+    });
+  }
+
+  function renderBays(bays) {
+    const shown = state.onlyUninspBay ? bays.filter(b => b.uninspected > 0) : bays;
+    el('bayCountInfo').textContent = `Menampilkan ${fmt(shown.length)} bay`;
+    el('tbBayList').innerHTML = shown.map((b, i) => {
+      const col = b.pct >= 90 ? '#16a34a' : b.pct >= 60 ? '#eab308' : '#dc2626';
+      return `
+        <tr data-bidx="${i}">
+          <td>${i + 1}</td>
+          <td>${esc(b.ultg)}</td>
+          <td><strong>${esc(b.gi)}</strong></td>
+          <td><strong>${esc(b.bay)}</strong></td>
+          <td>${fmt(b.total)}</td>
+          <td>${fmt(b.inspected)}</td>
+          <td>${b.uninspected ? `<span class="pill pill-vp">${fmt(b.uninspected)}</span>` : '<span class="pill pill-vg">0</span>'}</td>
+          <td><span class="pct-bar-wrap"><span class="pct-bar-fill" style="width:${b.pct}%;background:${col}"></span></span><strong>${b.pct}%</strong></td>
+          <td class="col-wrap">${esc(b.uninspList)}</td>
+        </tr>
+      `;
+    }).join('') || '<tr><td colspan="9" style="text-align:center;color:#64748b;padding:24px">Tidak ada bay yang cocok dengan filter.</td></tr>';
+
+    el('tbBayList').querySelectorAll('tr[data-bidx]').forEach(tr => {
+      tr.addEventListener('click', () => openBayModal(shown[Number(tr.dataset.bidx)]));
+    });
+  }
+
+  function openBayModal(b) {
+    if (!b) return;
+    el('mBayTitle').textContent = `${b.gi} — ${b.bay}`;
+    el('mBaySub').textContent = `${b.ultg} • Total: ${fmt(b.total)} aset • Sudah Inspeksi: ${fmt(b.inspected)} • Belum Terinspeksi: ${fmt(b.uninspected)} (${b.pct}%)`;
+    const items = [...b.items].sort((a, x) => (a.inspStatus === 'Belum Terinspeksi' ? 0 : 1) - (x.inspStatus === 'Belum Terinspeksi' ? 0 : 1));
+    el('tbModalBay').innerHTML = items.map((a, i) => `
+      <tr>
+        <td>${i + 1}</td>
+        <td>${inspPill(a.inspStatus)}</td>
+        <td>${matchPill(a.matchStatus)}</td>
+        <td><strong>${esc(a.jenis)}</strong></td>
+        <td style="font-family:monospace;font-size:11px">${esc(a.tid)}</td>
+        <td>${esc(a.merk)} ${a.tipe !== '-' ? '/ ' + esc(a.tipe) : ''}</td>
+        <td>${esc(a.sn)}</td>
+        <td>${esc(a.ph)}</td>
+        <td>${ahiPill(a.ahi)}</td>
+        <td>${a.kdPct}%</td>
+      </tr>
+    `).join('');
+    el('bayModal').classList.remove('hidden');
+  }
+
+  function renderAssets(list) {
+    const totalPages = Math.max(1, Math.ceil(list.length / state.pageSize));
+    if (state.page > totalPages) state.page = totalPages;
+    const start = (state.page - 1) * state.pageSize;
+    const slice = list.slice(start, start + state.pageSize);
+    el('assetCountInfo').textContent = `Menampilkan ${fmt(slice.length)} dari ${fmt(list.length)} peralatan`;
+    el('pageInfo').textContent = `Halaman ${state.page} / ${totalPages}`;
+    el('btnPrev').disabled = state.page <= 1;
+    el('btnNext').disabled = state.page >= totalPages;
+
+    el('tbAssetList').innerHTML = slice.map((a, i) => `
+      <tr>
+        <td>${start + i + 1}</td>
+        <td>${inspPill(a.inspStatus)}</td>
+        <td>${matchPill(a.matchStatus)}</td>
+        <td>${esc(a.ultg)}</td>
+        <td><strong>${esc(a.gi)}</strong></td>
+        <td class="col-wrap">${esc(a.bay)}</td>
+        <td><strong>${esc(a.jenis)}</strong></td>
+        <td style="font-family:monospace;font-size:11px">${esc(a.tid)}</td>
+        <td>${esc(a.merk)} ${a.tipe !== '-' ? '/ ' + esc(a.tipe) : ''}</td>
+        <td>${esc(a.sn)}</td>
+        <td>${esc(a.ph)} / ${esc(a.teg)}</td>
+        <td>${ahiPill(a.ahi)}</td>
+        <td>${a.kdPct}%</td>
+      </tr>
+    `).join('') || '<tr><td colspan="13" style="text-align:center;color:#64748b;padding:24px">Tidak ada peralatan yang cocok.</td></tr>';
+  }
+
+  function renderKepatuhan() {
+    const q = state.search.trim().toLowerCase();
+    const rows = KEP.filter(r => {
+      if (state.ultg && r.ultg !== state.ultg) return false;
+      if (state.gi && r.gi.toUpperCase() !== state.gi.toUpperCase()) return false;
+      if (q && !`${r.ultg} ${r.gi} ${r.level} ${r.periode}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
+
+    const uMap = {};
+    rows.forEach(r => {
+      if (!uMap[r.ultg]) uMap[r.ultg] = { j: 0, s: 0, v1: 0, v2: 0 };
+      uMap[r.ultg].j += r.jadwal; uMap[r.ultg].s += r.sudah; uMap[r.ultg].v1 += r.v1; uMap[r.ultg].v2 += r.v2;
+    });
+    const ultgs = Object.keys(uMap).sort();
+    mkChart('chKepUltg', {
+      type: 'bar',
+      data: {
+        labels: ultgs.map(u => u.replace(/^ULTG\s+/, '')),
+        datasets: [
+          { label: '% Sudah Inspeksi', data: ultgs.map(u => uMap[u].j ? +((uMap[u].s / uMap[u].j) * 100).toFixed(1) : 0), backgroundColor: '#10b981' },
+          { label: '% Verif 1 (SPV GI)', data: ultgs.map(u => uMap[u].j ? +((uMap[u].v1 / uMap[u].j) * 100).toFixed(1) : 0), backgroundColor: '#0284c7' },
+          { label: '% Verif 2 (MAN ULTG)', data: ultgs.map(u => uMap[u].j ? +((uMap[u].v2 / uMap[u].j) * 100).toFixed(1) : 0), backgroundColor: '#7c3aed' }
+        ]
+      },
+      options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: 110 } }, plugins: { legend: { position: 'bottom' } } }
+    });
+
+    const gGap = {};
+    rows.forEach(r => {
+      const belum = Math.max(0, r.jadwal - r.sudah) + r.exp;
+      if (belum > 0) gGap[r.gi] = (gGap[r.gi] || 0) + belum;
+    });
+    const topG = Object.entries(gGap).sort((a, b) => b[1] - a[1]).slice(0, 12);
+    mkChart('chKepGi', {
+      type: 'bar',
+      data: {
+        labels: topG.map(x => x[0].replace(/^GI[ST]?(ET)?\s+/i, '')),
+        datasets: [{ label: 'Belum Selesai / Kedaluwarsa', data: topG.map(x => x[1]), backgroundColor: '#ef4444', borderRadius: 4 }]
+      },
+      options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, scales: { x: { beginAtZero: true } }, plugins: { legend: { display: false } } }
+    });
+
+    el('tbKepList').innerHTML = rows.map((r, i) => `
+      <tr>
+        <td>${i + 1}</td>
+        <td>${esc(r.ultg)}</td>
+        <td><strong>${esc(r.gi)}</strong></td>
+        <td>${esc(r.level)}</td>
+        <td>${esc(r.periode)}</td>
+        <td>${fmt(r.jadwal)}</td>
+        <td>${fmt(r.sudah)}</td>
+        <td><strong>${r.pctSudah}%</strong></td>
+        <td>${fmt(r.v1)} (${r.pctV1}%)</td>
+        <td>${fmt(r.v2)} (${r.pctV2}%)</td>
+        <td>${r.exp ? `<span class="pill pill-vp">${fmt(r.exp)}</span>` : '0'}</td>
+      </tr>
+    `).join('') || '<tr><td colspan="11" style="text-align:center;color:#64748b;padding:20px">Tidak ada data kepatuhan untuk filter ini.</td></tr>';
+  }
+
+  function switchView(v) {
+    state.view = v;
+    document.querySelectorAll('#mainNav .nav-btn').forEach(b => b.classList.toggle('active', b.dataset.view === v));
+    el('viewOverview').classList.toggle('hidden', v !== 'overview');
+    el('viewBays').classList.toggle('hidden', v !== 'bays');
+    el('viewAssets').classList.toggle('hidden', v !== 'assets');
+    el('viewKepatuhan').classList.toggle('hidden', v !== 'kepatuhan');
+    renderAll();
+  }
+
+  // Events
+  document.querySelectorAll('#mainNav .nav-btn').forEach(b => b.addEventListener('click', () => switchView(b.dataset.view)));
+  el('fUltg').addEventListener('change', e => { state.ultg = e.target.value; updateGiDropdown(); state.page = 1; renderAll(); });
+  el('fGi').addEventListener('change', e => { state.gi = e.target.value; state.page = 1; renderAll(); });
+  el('fJenis').addEventListener('change', e => { state.jenis = e.target.value; state.page = 1; renderAll(); });
+  el('fInsp').addEventListener('change', e => { state.insp = e.target.value; state.page = 1; renderAll(); });
+  el('fMatch').addEventListener('change', e => { state.match = e.target.value; state.page = 1; renderAll(); });
+  el('fSearch').addEventListener('input', e => { state.search = e.target.value; state.page = 1; renderAll(); });
+  el('chkOnlyUninspBay').addEventListener('change', e => { state.onlyUninspBay = e.target.checked; renderAll(); });
+  el('pageSize').addEventListener('change', e => { state.pageSize = Number(e.target.value); state.page = 1; renderAll(); });
+  el('btnPrev').addEventListener('click', () => { if (state.page > 1) { state.page--; renderAll(); } });
+  el('btnNext').addEventListener('click', () => { state.page++; renderAll(); });
+  el('btnReset').addEventListener('click', () => {
+    state.ultg = state.gi = state.jenis = state.insp = state.match = state.search = '';
+    ['fUltg', 'fGi', 'fJenis', 'fInsp', 'fMatch', 'fSearch'].forEach(id => el(id).value = '');
+    updateGiDropdown(); state.page = 1; renderAll();
+  });
+
+  document.querySelectorAll('.kpi-card[data-kpick]').forEach(c => {
+    c.addEventListener('click', () => {
+      const k = c.dataset.kpick;
+      if (k === 'bays') { switchView('bays'); return; }
+      if (k === 'uninspected') { state.insp = 'Belum Terinspeksi'; el('fInsp').value = state.insp; switchView('assets'); return; }
+      if (k === 'inspected') { state.insp = 'Sudah Terinspeksi'; el('fInsp').value = state.insp; switchView('assets'); return; }
+      if (k === 'match') { state.match = 'Cocok PST & PI'; el('fMatch').value = state.match; switchView('assets'); return; }
+      if (k === 'onlypi') { state.match = 'Hanya di PI'; el('fMatch').value = state.match; switchView('assets'); return; }
+      state.insp = state.match = ''; el('fInsp').value = el('fMatch').value = ''; renderAll();
+    });
+  });
+
+  el('mBayClose').addEventListener('click', () => el('bayModal').classList.add('hidden'));
+  el('bayModal').addEventListener('click', e => { if (e.target === el('bayModal')) el('bayModal').classList.add('hidden'); });
+
+  el('btnExportCsv').addEventListener('click', () => {
+    const list = getFilteredAssets();
+    const hdr = ['Status Inspeksi', 'Pencocokan PST', 'ULTG', 'Gardu Induk', 'Bay', 'Jenis', 'Techidentno', 'Merk', 'Tipe', 'Serial ID', 'Fasa', 'Tegangan', 'AHI PI', 'Kualitas Data (%)'];
+    const lines = [hdr.join(',')].concat(list.map(a => [
+      a.inspStatus, a.matchStatus, a.ultg, a.gi, a.bay, a.jenis, a.tid, a.merk, a.tipe, a.sn, a.ph, a.teg, a.ahi, a.kdPct
+    ].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')));
+    const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'Rekonsiliasi_Aset_PST_vs_PowerInspect_UPT_Palembang.csv';
+    a.click();
+  });
+
+  initDropdowns();
+  renderAll();
+})();
