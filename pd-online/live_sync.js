@@ -27,6 +27,25 @@
     return rows;
   }
 
+  const normDate = (raw, tabLabel) => {
+    const s = String(raw || '').trim();
+    if (!s || s === '-') return s;
+    if (/^282026-07-28$/.test(s)) return '2026-07-28';
+    if (/^20\d{2}-\d{2}-\d{2}$/.test(s)) return s;
+    const m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](20\d{2})$/);
+    if (m) {
+      const a = Number(m[1]), b = Number(m[2]), y = m[3];
+      const tabM = /Des/i.test(tabLabel) ? 12 : /Nov/i.test(tabLabel) ? 11 : 0;
+      let mo, dy;
+      if (a > 12) { dy = a; mo = b; }
+      else if (b > 12) { mo = a; dy = b; }
+      else if (tabM && a === tabM && b !== tabM) { mo = a; dy = b; }
+      else if (tabM && b === tabM && a !== tabM) { dy = a; mo = b; }
+      else { dy = a; mo = b; }
+      return `${y}-${String(mo).padStart(2, '0')}-${String(dy).padStart(2, '0')}`;
+    }
+    return s;
+  };
   const cell = (r, i) => (r && i < r.length && r[i] != null ? String(r[i]).trim() : '');
   const parseNum = (s) => {
     if (!s) return null;
@@ -223,8 +242,9 @@
               a.sevHist[mIdx] = p.maxSev || 0;
               a.rfctHist[mIdx] = p.maxRfct;
             }
+            const cleanTgl = normDate(p.tgl, tab.label) || '-';
             const mRec = {
-              m: tab.label, tgl: p.tgl || '-', p: p.prio, t: p.maxTev, u: p.maxUs, s: p.maxSev || 0, r: p.maxRfct, st: p.status,
+              m: tab.label, tgl: cleanTgl, p: p.prio, t: p.maxTev, u: p.maxUs, s: p.maxSev || 0, r: p.maxRfct, st: p.status,
               d: p.comps.filter(c => c.tevDb != null || c.tevPpc != null || c.usVal != null || c.rfct != null)
                 .map(c => ({ n: c.name, tev: c.tevDb, ppc: c.tevPpc, sev: c.sev, tpp: c.tevPp, us: c.usVal, uk: c.usKlas, uss: c.usSuara, rf: c.rfct }))
             };
