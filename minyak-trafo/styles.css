@@ -329,7 +329,7 @@ body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background
 .chart-box { height: 225px; }
 .card { padding: 14px; border-radius: 10px; margin-bottom: 14px; }
 
-/* Mode Ringkas Overview Table: sembunyikan kolom sekunder (ULTG=2, Teg=5, Pabrikan=6, Air=11, BDV OLTC=13, Prio OLTC=14, Skor Max=15) */
+/* Mode Ringkas Overview Table: sembunyikan kolom sekunder (ULTG=2, Teg=5, Pabrikan=6, Air=11) — BDV OLTC(13), Prio OLTC(14), HI Gabungan(15) selalu tampil */
 .data-table.compact-ov th:nth-child(2),
 .data-table.compact-ov td:nth-child(2),
 .data-table.compact-ov th:nth-child(5),
@@ -337,12 +337,6 @@ body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background
 .data-table.compact-ov th:nth-child(6),
 .data-table.compact-ov td:nth-child(6),
 .data-table.compact-ov th:nth-child(11),
-.data-table.compact-ov td:nth-child(11),
-.data-table.compact-ov th:nth-child(13),
-.data-table.compact-ov td:nth-child(13),
-.data-table.compact-ov th:nth-child(14),
-.data-table.compact-ov td:nth-child(14),
-.data-table.compact-ov th:nth-child(15),
-.data-table.compact-ov td:nth-child(15) {
+.data-table.compact-ov td:nth-child(11) {
   display: none;
 }
