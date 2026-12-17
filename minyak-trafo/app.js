@@ -72,7 +72,7 @@
     'Very Good': '#10b981', 'Good': '#84cc16', 'Fair': '#facc15', 'Poor': '#f97316', 'Critical': '#ef4444', 'Belum Dinilai': '#cbd5e1'
   };
 
-  const state = { view: 'overview', ultg: '', gi: '', bay: '', prio: '', dga: '', oil: '', search: '', onlyMulti: false, spFilter: '', hiBasis: 'comb', hiPick: '', oltcPick: '' };
+  const state = { view: 'overview', ultg: '', gi: '', bay: '', prio: '', dga: '', oil: '', search: '', onlyMulti: false, hiOv: '', spFilter: '', hiBasis: 'comb', hiPick: '', oltcPick: '' };
   let filtered = [];
   const charts = {};
 
@@ -167,6 +167,7 @@
       if (state.dga && t.dgaAhi !== state.dga) return false;
       if (state.oil && t.oilAhi !== state.oil) return false;
       if (state.onlyMulti && !t.multiDom) return false;
+      if (state.hiOv && getTrafoHi(t, 'comb') !== state.hiOv) return false;
       if (q) {
         const dL = latestOf(t.dga);
         const hay = `${t.ultg} ${t.gi} ${t.bay} ${t.pab} ${t.sn} ${t.combPrio} ${dL ? dL.keyGas + ' ' + dL.duval : ''}`.toLowerCase();
@@ -249,11 +250,11 @@
   function renderByHi() {
     const basis = state.hiBasis;
     const order = [
-      { key: 'Critical',      title: '5 - CRITICAL (Skor 100) — Tindakan Segera (< 1–3 Bulan)', cls: 'hi-sec-crit' },
-      { key: 'Poor',          title: '4 - POOR (Skor 30) — Deteriorasi Progresif (Prioritas Outage)', cls: 'hi-sec-poor' },
-      { key: 'Fair',          title: '3 - FAIR (Skor 10) — Deteriorasi Awal (Monitoring Berkala)', cls: 'hi-sec-fair' },
-      { key: 'Good',          title: '2 - GOOD (Skor 3) — Normal Operasi (Pengawasan Rutin)', cls: 'hi-sec-good' },
       { key: 'Very Good',     title: '1 - VERY GOOD (Skor 1) — Kondisi Prima (As New)', cls: 'hi-sec-vg' },
+      { key: 'Good',          title: '2 - GOOD (Skor 3) — Normal Operasi (Pengawasan Rutin)', cls: 'hi-sec-good' },
+      { key: 'Fair',          title: '3 - FAIR (Skor 10) — Deteriorasi Awal (Monitoring Berkala)', cls: 'hi-sec-fair' },
+      { key: 'Poor',          title: '4 - POOR (Skor 30) — Deteriorasi Progresif (Prioritas Outage)', cls: 'hi-sec-poor' },
+      { key: 'Critical',      title: '5 - CRITICAL (Skor 100) — Tindakan Segera (< 1–3 Bulan)', cls: 'hi-sec-crit' },
       { key: 'Belum Dinilai', title: 'BELUM DINILAI — Belum Ada Data Uji Lengkap', cls: 'hi-sec-na' }
     ];
     const groups = {};
@@ -395,20 +396,20 @@
   // ==================== VIEW 1: OVERVIEW ====================
   function renderOverview() {
     const n = filtered.length;
-    const cP0 = filtered.filter(t => t.combPrio === 'P0 - Emergency').length;
-    const cP1 = filtered.filter(t => t.combPrio === 'P1 - Urgent').length;
-    const cP2 = filtered.filter(t => t.combPrio === 'P2 - Waspada').length;
-    const cP4 = filtered.filter(t => t.combPrio === 'P4 - Normal').length;
-    const cMu = filtered.filter(t => t.multiDom).length;
+    const cVg   = filtered.filter(t => getTrafoHi(t, 'comb') === 'Very Good').length;
+    const cGood = filtered.filter(t => getTrafoHi(t, 'comb') === 'Good').length;
+    const cFair = filtered.filter(t => getTrafoHi(t, 'comb') === 'Fair').length;
+    const cPoor = filtered.filter(t => getTrafoHi(t, 'comb') === 'Poor').length;
+    const cCrit = filtered.filter(t => getTrafoHi(t, 'comb') === 'Critical').length;
     const pct = x => n ? ((x / n) * 100).toFixed(1) + '%' : '0%';
 
     el('kTotal').textContent = n;
     el('kTotalSub').textContent = `${filtered.filter(t => latestOf(t.dga)).length} ada data DGA`;
-    el('kP0').textContent = cP0; el('kP0Sub').textContent = `${pct(cP0)} • Tindakan < 1 bln`;
-    el('kP1').textContent = cP1; el('kP1Sub').textContent = `${pct(cP1)} • Jadwal outage < 3 bln`;
-    el('kP2').textContent = cP2; el('kP2Sub').textContent = `${pct(cP2)} • Uji ulang 3–6 bln`;
-    el('kP4').textContent = cP4; el('kP4Sub').textContent = `${pct(cP4)} • Kondisi prima`;
-    el('kMulti').textContent = cMu;
+    el('kVg').textContent   = cVg;   el('kVgSub').textContent   = `${pct(cVg)} • Kondisi prima (as new)`;
+    el('kGood').textContent = cGood; el('kGoodSub').textContent = `${pct(cGood)} • Normal operasi`;
+    el('kFair').textContent = cFair; el('kFairSub').textContent = `${pct(cFair)} • Monitoring 3–6 bln`;
+    el('kPoor').textContent = cPoor; el('kPoorSub').textContent = `${pct(cPoor)} • Jadwal outage < 3 bln`;
+    el('kCrit').textContent = cCrit; el('kCritSub').textContent = `${pct(cCrit)} • Tindakan < 1 bln`;
 
     // Chart 1: DGA AHI Evolution 2024->2026 (2026 uses latest test including Uji Ulang!)
     const yrs = ['2024', '2025', '2026'];
@@ -438,17 +439,15 @@
       options: { responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } } }
     });
 
-    // Chart 3: Priority per ULTG
+    // Chart 3: Combined HI per ULTG (Very Good -> Critical)
     const ultgs = [...new Set(filtered.map(t => t.ultg || 'LAINNYA'))].sort();
-    const prios = ['P0 - Emergency', 'P1 - Urgent', 'P2 - Waspada', 'P4 - Normal'];
-    const pCol = { 'P0 - Emergency': '#ef4444', 'P1 - Urgent': '#f97316', 'P2 - Waspada': '#facc15', 'P4 - Normal': '#10b981' };
     mkChart('chUltgPrio', {
       type: 'bar',
       data: {
         labels: ultgs.map(u => u.replace(/^ULTG\s+/,'')),
-        datasets: prios.map(p => ({
-          label: p, backgroundColor: pCol[p],
-          data: ultgs.map(u => filtered.filter(t => (t.ultg || 'LAINNYA') === u && t.combPrio === p).length)
+        datasets: AHI_CLASSES.map(cls => ({
+          label: cls, backgroundColor: AHI_COLORS[cls],
+          data: ultgs.map(u => filtered.filter(t => (t.ultg || 'LAINNYA') === u && getTrafoHi(t, 'comb') === cls).length)
         }))
       },
       options: { responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } } }
@@ -995,7 +994,7 @@
   el('fOil').addEventListener('change', e => { state.oil = e.target.value; applyFilters(); });
   el('fSearch').addEventListener('input', e => { state.search = e.target.value; applyFilters(); });
   el('btnReset').addEventListener('click', () => {
-    state.ultg = state.gi = state.bay = state.prio = state.dga = state.oil = state.search = state.oltcPick = ''; state.onlyMulti = false;
+    state.ultg = state.gi = state.bay = state.prio = state.dga = state.oil = state.search = state.hiOv = state.oltcPick = ''; state.onlyMulti = false;
     el('fUltg').value = el('fPrio').value = el('fDga').value = el('fOil').value = el('fSearch').value = '';
     if (el('fBay')) el('fBay').value = '';
     updateGi(); applyFilters();
@@ -1036,13 +1035,13 @@
   document.querySelectorAll('.kpi-card[data-sp-dom]').forEach(c => {
     c.addEventListener('click', () => { state.spFilter = c.dataset.spDom; renderSpecial(); });
   });
-  document.querySelectorAll('.kpi-card[data-quick-prio]').forEach(c => {
+  document.querySelectorAll('.kpi-card[data-quick-hi]').forEach(c => {
     c.addEventListener('click', () => {
-      state.prio = c.dataset.quickPrio; state.onlyMulti = false; el('fPrio').value = state.prio; applyFilters();
+      const pick = c.dataset.quickHi;
+      state.hiOv = (state.hiOv === pick) ? '' : pick;
+      state.onlyMulti = false;
+      applyFilters();
     });
-  });
-  el('cardMulti').addEventListener('click', () => {
-    state.onlyMulti = !state.onlyMulti; state.prio = ''; el('fPrio').value = ''; applyFilters();
   });
 
   el('mClose').addEventListener('click', () => el('detailModal').classList.add('hidden'));
