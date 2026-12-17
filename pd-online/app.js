@@ -709,6 +709,7 @@
   $('btnCloseModal').addEventListener('click', () => $('detailModal').classList.add('hidden'));
   $('modalBackdrop').addEventListener('click', () => $('detailModal').classList.add('hidden'));
 
+  window.__pdRenderAll = () => { populateGiDropdown(state.ultg); populateBayDropdown(); renderAll(); };
   initMeta();
   renderAll();
 })();
