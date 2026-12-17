@@ -69,10 +69,29 @@
 
   const state = {
     view: 'overview',
-    ultg: '', gi: '', jenis: '', bay: '', prio: '', comp: '', trend: '', month: '', search: '',
+    ultg: '', gi: '', jenis: '', bay: '', pdClass: '', prio: '', comp: '', trend: '', month: '', search: '',
     activeEqGroup: '',
     page: 1, pageSize: 50
   };
+
+  function getPdCategory(a) {
+    if (!a || a.prio === 'Belum Diukur') return 'UNMEASURED';
+    if (a.prio === 'P4 - Normal') return 'NORMAL_NOISE';
+    if (a.prio === 'P2 - Waspada' && /Noise Eksternal/i.test(a.status || '')) return 'NOISE_EXT';
+    return 'SUSPECT_PD';
+  }
+
+  function matchesPdClass(a, cls) {
+    if (!cls) return true;
+    const cat = getPdCategory(a);
+    if (cls === 'SUSPECT_PD') return cat === 'SUSPECT_PD';
+    if (cls === 'SUSPECT_HIGH') return a.prio === 'P0 - Kritis' || a.prio === 'P1 - Urgent';
+    if (cls === 'NOISE_EXT') return cat === 'NOISE_EXT';
+    if (cls === 'NORMAL_NOISE') return cat === 'NORMAL_NOISE';
+    if (cls === 'ALL_NOISE') return cat === 'NOISE_EXT' || cat === 'NORMAL_NOISE';
+    if (cls === 'UNMEASURED') return cat === 'UNMEASURED';
+    return true;
+  }
 
   const EQ_GROUPS = [
     { key: 'INCOMING_KUB',   label: 'Kubikel Incoming' },
@@ -112,11 +131,14 @@
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 
-  function prioPill(p) {
+  function prioPill(p, st) {
     if (p === 'P0 - Kritis') return '<span class="pill p-crit">P0 - Kritis (5-Crit)</span>';
     if (p === 'P1 - Urgent') return '<span class="pill p-poor">P1 - Urgent (4-Poor)</span>';
-    if (p === 'P2 - Waspada') return '<span class="pill p-fair">P2 - Waspada (3-Fair)</span>';
-    if (p === 'P4 - Normal') return '<span class="pill p-good">P4 - Normal (2-Good)</span>';
+    if (p === 'P2 - Waspada') {
+      if (st && /Noise Eksternal/i.test(st)) return '<span class="pill" style="background:#e0e7ff;color:#3730a3">Noise Eksternal (PPC&gt;30)</span>';
+      return '<span class="pill p-fair">P2 - Suspect Low PD (3-Fair)</span>';
+    }
+    if (p === 'P4 - Normal') return '<span class="pill p-good">P4 - Normal / Noise (2-Good)</span>';
     return '<span class="pill p-na">Belum Diukur</span>';
   }
   function trendPill(t) {
@@ -165,7 +187,7 @@
     kubs.forEach(k => dl.insertAdjacentHTML('beforeend', `<option value="${esc(k)}"></option>`));
   }
 
-  function getFiltered(ignorePrio = false) {
+  function getFiltered(ignorePrio = false, ignorePdClass = false) {
     const q = state.search.toLowerCase().trim();
     const bq = state.bay.toLowerCase().trim();
     return DATA.assets.filter(a => {
@@ -176,6 +198,7 @@
         const bHay = `${a.bay || ''} ${a.kub || ''}`.toLowerCase();
         if (!bHay.includes(bq)) return false;
       }
+      if (!ignorePdClass && state.pdClass && !matchesPdClass(a, state.pdClass)) return false;
       if (!ignorePrio && state.prio && a.prio !== state.prio) return false;
       if (state.comp && !(a.comps || []).includes(state.comp)) return false;
       if (state.trend && a.trend !== state.trend) return false;
@@ -193,8 +216,31 @@
   }
 
   function renderAll() {
-    const kpiBase = getFiltered(true);
-    const rows = getFiltered(false);
+    const stripBase = getFiltered(true, true);
+    const kpiBase = getFiltered(true, false);
+    const rows = getFiltered(false, false);
+
+    // Update Suspect PD vs Noise strip
+    const nSusp = stripBase.filter(r => getPdCategory(r) === 'SUSPECT_PD').length;
+    const nNoiseE = stripBase.filter(r => getPdCategory(r) === 'NOISE_EXT').length;
+    const nNorm = stripBase.filter(r => getPdCategory(r) === 'NORMAL_NOISE').length;
+    const nUn = stripBase.filter(r => getPdCategory(r) === 'UNMEASURED').length;
+    const pctS = x => stripBase.length ? Math.round(x * 100 / stripBase.length) + '%' : '0%';
+    if ($('kSuspectPd')) {
+      $('kSuspectPd').textContent = nSusp;
+      $('kSuspectPdSub').textContent = `${pctS(nSusp)} • P0 + P1 + Low PD (bukan noise)`;
+      $('kNoiseExt').textContent = nNoiseE;
+      $('kNoiseExtSub').textContent = `${pctS(nNoiseE)} • High PPC >30 tanpa PRPD`;
+      $('kNormalNoise').textContent = nNorm;
+      $('kNormalNoiseSub').textContent = `${pctS(nNorm)} • No TEV / Noise rendah`;
+      $('kUnmeas').textContent = nUn;
+      $('kUnmeasSub').textContent = `${pctS(nUn)} • Belum ada data uji`;
+      document.querySelectorAll('#pdNoiseStrip .kpi-card[data-pd-class]').forEach(c => {
+        const act = state.pdClass && c.dataset.pdClass === state.pdClass;
+        c.style.outline = act ? '2.5px solid #0f2942' : '';
+      });
+    }
+
     const p0 = kpiBase.filter(r => r.prio === 'P0 - Kritis').length;
     const p1 = kpiBase.filter(r => r.prio === 'P1 - Urgent').length;
     const p2 = kpiBase.filter(r => r.prio === 'P2 - Waspada').length;
@@ -238,11 +284,12 @@
       const items = base.filter(a => matchesJenis(a, g.key));
       const p0 = items.filter(a => a.prio === 'P0 - Kritis').length;
       const p1 = items.filter(a => a.prio === 'P1 - Urgent').length;
-      const p2 = items.filter(a => a.prio === 'P2 - Waspada').length;
+      const p2Pd = items.filter(a => a.prio === 'P2 - Waspada' && getPdCategory(a) === 'SUSPECT_PD').length;
+      const noiseExt = items.filter(a => getPdCategory(a) === 'NOISE_EXT').length;
       const p4 = items.filter(a => a.prio === 'P4 - Normal').length;
       const meas = items.filter(a => a.prio !== 'Belum Diukur').length;
       const naik = items.filter(a => a.trend === 'NAIK').length;
-      return { ...g, items, total: items.length, meas, p0, p1, p2, p4, anom: p0 + p1 + p2, naik };
+      return { ...g, items, total: items.length, meas, p0, p1, p2Pd, noiseExt, p4, suspectPd: p0 + p1 + p2Pd, naik };
     }).filter(g => g.total > 0);
 
     tb.innerHTML = summaryRows.map(g => {
@@ -254,10 +301,11 @@
           <td><strong>${g.total}</strong></td>
           <td>${g.meas} (${g.total ? Math.round(g.meas * 100 / g.total) : 0}%)</td>
           <td>${g.p4 ? '<span class="pill p-good">' + g.p4 + '</span>' : '0'}</td>
-          <td>${g.p2 ? '<span class="pill p-fair">' + g.p2 + '</span>' : '0'}</td>
+          <td>${g.noiseExt ? '<span class="pill" style="background:#e0e7ff;color:#3730a3">' + g.noiseExt + '</span>' : '0'}</td>
+          <td>${g.p2Pd ? '<span class="pill p-fair">' + g.p2Pd + '</span>' : '0'}</td>
           <td>${g.p1 ? '<span class="pill p-poor">' + g.p1 + '</span>' : '0'}</td>
           <td>${g.p0 ? '<span class="pill p-crit">' + g.p0 + '</span>' : '0'}</td>
-          <td><strong>${g.anom}</strong></td>
+          <td><strong style="color:#b91c1c">${g.suspectPd}</strong></td>
           <td>${g.naik ? '<span class="pill t-up">&#9650; ' + g.naik + '</span>' : '0'}</td>
         </tr>
       `;
@@ -283,8 +331,8 @@
   function renderEqDetailPanel(group) {
     const panel = $('eqDetailPanel');
     panel.style.display = 'block';
-    $('eqDetailTitle').textContent = `${group.label} — ${group.total} Aset (${group.anom} Anomali)`;
-    $('eqDetailSub').textContent = `P0-Kritis: ${group.p0} • P1-Urgent: ${group.p1} • P2-Waspada: ${group.p2} • P4-Normal: ${group.p4} • Tren NAIK: ${group.naik}`;
+    $('eqDetailTitle').textContent = `${group.label} — ${group.total} Aset (${group.suspectPd} Suspect PD • ${group.noiseExt} Noise Eksternal)`;
+    $('eqDetailSub').textContent = `Suspect PD → P0: ${group.p0} • P1: ${group.p1} • Low PD: ${group.p2Pd} | Bukan PD → Noise Eksternal (PPC>30): ${group.noiseExt} • Normal: ${group.p4}`;
 
     // 1. Monthly trend chart for this equipment group
     const labels = DATA.monthLabels || [];
@@ -320,9 +368,9 @@
       }
     });
 
-    // 2. All anomalous assets (P0, P1, P2) in this group
+    // 2. All Suspect PD assets (P0, P1, P2 Low PD — excluding External Noise!) in this group
     const anoms = group.items
-      .filter(a => a.prio === 'P0 - Kritis' || a.prio === 'P1 - Urgent' || a.prio === 'P2 - Waspada')
+      .filter(a => getPdCategory(a) === 'SUSPECT_PD')
       .sort((a, b) => (b.score - a.score) || ((b.maxTev ?? -999) - (a.maxTev ?? -999)) || a.gi.localeCompare(b.gi));
 
     $('eqAnomCount').textContent = anoms.length;
@@ -336,7 +384,7 @@
           <td class="left"><strong>${esc(a.gi)}</strong></td>
           <td class="left" style="font-weight:600;color:#0f2942">${esc(a.bay || '-')}</td>
           <td class="left">${esc(a.kub)}</td>
-          <td>${prioPill(a.prio)}</td>
+          <td>${prioPill(a.prio, a.status)}</td>
           <td><strong>${a.maxTev != null ? a.maxTev : '-'}</strong></td>
           <td>${a.maxUs != null ? a.maxUs : '-'}</td>
           <td>${trendPill(a.trend)}</td>
@@ -386,7 +434,7 @@
           <td>${a.maxUs != null ? a.maxUs : '-'}</td>
           <td>${trendPill(a.trend)}</td>
           <td>${(a.comps || []).length ? esc(a.comps.join(', ')) : '-'}</td>
-          <td>${prioPill(a.prio)}</td>
+          <td>${prioPill(a.prio, a.status)}</td>
           <td class="wrap">${esc(a.analisa)}</td>
         </tr>
       `).join('');
@@ -461,7 +509,7 @@
           <td class="left"><strong>${esc(a.gi)}</strong></td>
           <td class="left" style="font-weight:600;color:#0f2942">${esc(a.bay || '-')}</td>
           <td class="left">${esc(a.kub)}</td>
-          <td>${prioPill(a.prio)}</td>
+          <td>${prioPill(a.prio, a.status)}</td>
           <td><strong>${a.maxTev != null ? a.maxTev + ' dB' : '-'}</strong></td>
           <td>${a.maxUs != null ? a.maxUs + ' dBµV' : '-'}</td>
           <td>${trendPill(a.trend)}</td>
@@ -683,14 +731,23 @@
   $('fJenis').addEventListener('change', e => { state.jenis = e.target.value; populateBayDropdown(); state.page = 1; renderAll(); });
   $('fBay').addEventListener('input', e => { state.bay = e.target.value; state.page = 1; renderAll(); });
   $('fBay').addEventListener('change', e => { state.bay = e.target.value; state.page = 1; renderAll(); });
+  $('fPdClass').addEventListener('change', e => { state.pdClass = e.target.value; state.page = 1; renderAll(); });
+  document.querySelectorAll('#pdNoiseStrip .kpi-card[data-pd-class]').forEach(c => {
+    c.addEventListener('click', () => {
+      const pick = c.dataset.pdClass;
+      state.pdClass = (state.pdClass === pick) ? '' : pick;
+      $('fPdClass').value = state.pdClass;
+      state.page = 1; renderAll();
+    });
+  });
   $('fPrio').addEventListener('change', e => { state.prio = e.target.value; state.page = 1; renderAll(); });
   $('fComp').addEventListener('change', e => { state.comp = e.target.value; state.page = 1; renderAll(); });
   $('fTrend').addEventListener('change', e => { state.trend = e.target.value; state.page = 1; renderAll(); });
   $('fMonth').addEventListener('change', e => { state.month = e.target.value; state.page = 1; renderAll(); });
   $('fSearch').addEventListener('input', e => { state.search = e.target.value; state.page = 1; renderAll(); });
   $('btnReset').addEventListener('click', () => {
-    state.ultg = state.gi = state.jenis = state.bay = state.prio = state.comp = state.trend = state.month = state.search = state.activeEqGroup = '';
-    ['fUltg','fGi','fJenis','fBay','fPrio','fComp','fTrend','fMonth','fSearch'].forEach(id => $(id).value = '');
+    state.ultg = state.gi = state.jenis = state.bay = state.pdClass = state.prio = state.comp = state.trend = state.month = state.search = state.activeEqGroup = '';
+    ['fUltg','fGi','fJenis','fBay','fPdClass','fPrio','fComp','fTrend','fMonth','fSearch'].forEach(id => $(id).value = '');
     populateGiDropdown('');
     populateBayDropdown();
     state.page = 1; renderAll();
