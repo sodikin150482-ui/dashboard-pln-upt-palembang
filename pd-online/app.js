@@ -70,8 +70,19 @@
   const state = {
     view: 'overview',
     ultg: '', gi: '', jenis: '', bay: '', prio: '', comp: '', trend: '', month: '', search: '',
+    activeEqGroup: '',
     page: 1, pageSize: 50
   };
+
+  const EQ_GROUPS = [
+    { key: 'INCOMING_ALL', label: 'Incoming (Kubikel + Kabel Incoming)' },
+    { key: 'PENYULANG',    label: 'Outgoing / Penyulang' },
+    { key: 'KOPEL',        label: 'Kopel / Bus Section' },
+    { key: 'BBVT',         label: 'Busbar VT / Metering' },
+    { key: 'BUSRISER',     label: 'Bus Riser' },
+    { key: 'PSGI',         label: 'PS GI / Trafo PS / Aux' },
+    { key: 'SPARE',        label: 'Spare / Lainnya' },
+  ];
 
   function matchesJenis(a, jenis) {
     if (!jenis) return true;
@@ -202,10 +213,152 @@
       c.classList.toggle('active', c.dataset.quickPrio === state.prio && state.prio !== '');
     });
 
+    renderEqGroupSummary();
     renderMainTable(rows);
     renderOverviewCharts(rows);
     renderAnalysisView(rows);
     renderRealisasiView();
+  }
+
+  function getBaseForGroups() {
+    return DATA.assets.filter(a => {
+      if (state.ultg && a.ultg !== state.ultg) return false;
+      if (state.gi && a.gi !== state.gi) return false;
+      return true;
+    });
+  }
+
+  function renderEqGroupSummary() {
+    const tb = $('tbEqGroup');
+    if (!tb) return;
+    const base = getBaseForGroups();
+    const summaryRows = EQ_GROUPS.map(g => {
+      const items = base.filter(a => matchesJenis(a, g.key));
+      const p0 = items.filter(a => a.prio === 'P0 - Kritis').length;
+      const p1 = items.filter(a => a.prio === 'P1 - Urgent').length;
+      const p2 = items.filter(a => a.prio === 'P2 - Waspada').length;
+      const p4 = items.filter(a => a.prio === 'P4 - Normal').length;
+      const meas = items.filter(a => a.prio !== 'Belum Diukur').length;
+      const naik = items.filter(a => a.trend === 'NAIK').length;
+      return { ...g, items, total: items.length, meas, p0, p1, p2, p4, anom: p0 + p1 + p2, naik };
+    }).filter(g => g.total > 0);
+
+    tb.innerHTML = summaryRows.map(g => {
+      const active = state.activeEqGroup === g.key;
+      const rowStyle = active ? 'background:#e0f2fe;outline:2px solid #0284c7;' : '';
+      return `
+        <tr data-eq-key="${esc(g.key)}" style="cursor:pointer;${rowStyle}">
+          <td class="left"><strong>${esc(g.label)}</strong></td>
+          <td><strong>${g.total}</strong></td>
+          <td>${g.meas} (${g.total ? Math.round(g.meas * 100 / g.total) : 0}%)</td>
+          <td>${g.p0 ? '<span class="pill p-crit">' + g.p0 + '</span>' : '0'}</td>
+          <td>${g.p1 ? '<span class="pill p-poor">' + g.p1 + '</span>' : '0'}</td>
+          <td>${g.p2 ? '<span class="pill p-fair">' + g.p2 + '</span>' : '0'}</td>
+          <td>${g.p4 ? '<span class="pill p-good">' + g.p4 + '</span>' : '0'}</td>
+          <td><strong>${g.anom}</strong></td>
+          <td>${g.naik ? '<span class="pill t-up">&#9650; ' + g.naik + '</span>' : '0'}</td>
+        </tr>
+      `;
+    }).join('');
+
+    tb.querySelectorAll('tr[data-eq-key]').forEach(tr => {
+      tr.addEventListener('click', () => {
+        const k = tr.dataset.eqKey;
+        state.activeEqGroup = (state.activeEqGroup === k) ? '' : k;
+        renderEqGroupSummary();
+      });
+    });
+
+    if (state.activeEqGroup) {
+      const picked = summaryRows.find(g => g.key === state.activeEqGroup);
+      if (picked) renderEqDetailPanel(picked);
+      else $('eqDetailPanel').style.display = 'none';
+    } else {
+      $('eqDetailPanel').style.display = 'none';
+    }
+  }
+
+  function renderEqDetailPanel(group) {
+    const panel = $('eqDetailPanel');
+    panel.style.display = 'block';
+    $('eqDetailTitle').textContent = `${group.label} — ${group.total} Aset (${group.anom} Anomali)`;
+    $('eqDetailSub').textContent = `P0-Kritis: ${group.p0} • P1-Urgent: ${group.p1} • P2-Waspada: ${group.p2} • P4-Normal: ${group.p4} • Tren NAIK: ${group.naik}`;
+
+    // 1. Monthly trend chart for this equipment group
+    const labels = DATA.monthLabels || [];
+    const perM = labels.map(ml => {
+      let p0 = 0, p1 = 0, p2 = 0, p4 = 0;
+      group.items.forEach(a => {
+        const rec = (a.monthly || []).find(x => x.m === ml);
+        if (!rec) return;
+        if (rec.p === 'P0 - Kritis') p0++;
+        else if (rec.p === 'P1 - Urgent') p1++;
+        else if (rec.p === 'P2 - Waspada') p2++;
+        else if (rec.p === 'P4 - Normal') p4++;
+      });
+      return { p0, p1, p2, p4 };
+    });
+
+    destroyChart('chEqTrend');
+    charts.chEqTrend = new Chart($('chEqTrend'), {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [
+          { label: 'P0 - Kritis', data: perM.map(x => x.p0), backgroundColor: '#dc2626' },
+          { label: 'P1 - Urgent', data: perM.map(x => x.p1), backgroundColor: '#ea580c' },
+          { label: 'P2 - Waspada', data: perM.map(x => x.p2), backgroundColor: '#eab308' },
+          { label: 'P4 - Normal', data: perM.map(x => x.p4), backgroundColor: '#16a34a' },
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } },
+        scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } }
+      }
+    });
+
+    // 2. All anomalous assets (P0, P1, P2) in this group
+    const anoms = group.items
+      .filter(a => a.prio === 'P0 - Kritis' || a.prio === 'P1 - Urgent' || a.prio === 'P2 - Waspada')
+      .sort((a, b) => (b.score - a.score) || ((b.maxTev ?? -999) - (a.maxTev ?? -999)) || a.gi.localeCompare(b.gi));
+
+    $('eqAnomCount').textContent = anoms.length;
+    const tbA = $('tbEqAnom');
+    if (!anoms.length) {
+      tbA.innerHTML = '<tr><td colspan="10" style="padding:18px;color:#16a34a;font-weight:600">Tidak ada anomali (P0/P1/P2) pada kelompok peralatan ini.</td></tr>';
+    } else {
+      tbA.innerHTML = anoms.map((a, i) => `
+        <tr data-eq-ai="${i}" style="cursor:pointer;">
+          <td>${i + 1}</td>
+          <td class="left"><strong>${esc(a.gi)}</strong></td>
+          <td class="left" style="font-weight:600;color:#0f2942">${esc(a.bay || '-')}</td>
+          <td class="left">${esc(a.kub)}</td>
+          <td>${prioPill(a.prio)}</td>
+          <td><strong>${a.maxTev != null ? a.maxTev : '-'}</strong></td>
+          <td>${a.maxUs != null ? a.maxUs : '-'}</td>
+          <td>${trendPill(a.trend)}</td>
+          <td>${esc(a.lastMonth)}</td>
+          <td class="wrap">${esc(a.analisa)}</td>
+        </tr>
+      `).join('');
+      tbA.querySelectorAll('tr[data-eq-ai]').forEach(tr => {
+        tr.addEventListener('click', () => openModal(anoms[Number(tr.dataset.eqAi)]));
+      });
+    }
+
+    $('btnEqFilterMain').onclick = () => {
+      state.jenis = group.key;
+      $('fJenis').value = group.key;
+      populateBayDropdown();
+      state.page = 1;
+      renderAll();
+      $('tblMain').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+    $('btnEqClose').onclick = () => {
+      state.activeEqGroup = '';
+      renderEqGroupSummary();
+    };
   }
 
   function renderMainTable(rows) {
@@ -534,7 +687,7 @@
   $('fMonth').addEventListener('change', e => { state.month = e.target.value; state.page = 1; renderAll(); });
   $('fSearch').addEventListener('input', e => { state.search = e.target.value; state.page = 1; renderAll(); });
   $('btnReset').addEventListener('click', () => {
-    state.ultg = state.gi = state.jenis = state.bay = state.prio = state.comp = state.trend = state.month = state.search = '';
+    state.ultg = state.gi = state.jenis = state.bay = state.prio = state.comp = state.trend = state.month = state.search = state.activeEqGroup = '';
     ['fUltg','fGi','fJenis','fBay','fPrio','fComp','fTrend','fMonth','fSearch'].forEach(id => $(id).value = '');
     populateGiDropdown('');
     populateBayDropdown();
