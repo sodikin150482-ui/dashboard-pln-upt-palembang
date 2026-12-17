@@ -66,13 +66,15 @@
       <label for="fJenis">Jenis Kubikel / Bay</label>
       <select id="fJenis">
         <option value="">Semua Jenis</option>
-        <option value="INCOMING">Incoming</option>
+        <option value="INCOMING_ALL">Semua Incoming (Kubikel + Kabel)</option>
+        <option value="INCOMING_KUB">Kubikel Incoming Saja</option>
+        <option value="INCOMING_KABEL">Kabel Incoming Saja</option>
         <option value="PENYULANG">Outgoing / Penyulang</option>
         <option value="KOPEL">Kopel / Bus Section</option>
         <option value="BBVT">Busbar VT / Metering</option>
         <option value="BUSRISER">Bus Riser</option>
         <option value="PSGI">PS GI / Trafo PS / Aux</option>
-        <option value="KABEL">Kabel Power</option>
+        <option value="KABEL">Kabel Power (Semua)</option>
         <option value="SPARE">Spare / Lainnya</option>
       </select>
     </div>
@@ -335,7 +337,7 @@
   </div>
 
   <script src="data.js?v=20261216c"></script>
-  <script src="app.js?v=20261216e"></script>
+  <script src="app.js?v=20261217a"></script>
   <script>window.SYNC_CFG = { localBase: 'http://localhost:8090', title: 'Dashboard PD Online Kubikel 20 kV', desc: 'Menarik data terbaru dari Google Sheets REKAPITULASI PD ONLINE (Jun–Des 2026), menghitung ulang prioritas EA Tech UltraTEV Plus², lalu publish otomatis ke GitHub Pages.' };</script>
   <script src="sync_widget.js?v=20261214_1"></script>
 </body>
