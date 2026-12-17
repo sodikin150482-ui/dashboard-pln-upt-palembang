@@ -512,9 +512,9 @@
         <td>${oL ? fmt(oL.bdv, 1) : '-'}</td>
         <td>${oL ? fmt(oL.air, 1) : '-'}</td>
         <td>${pill(t.oilAhi)} <small style="color:#64748b">${t.oilAdd ? t.oilAdd.toFixed(2) : ''}</small></td>
-        <td>${fmt(oBdv, 1)}</td>
+        <td>${oBdv != null ? `<strong>${fmt(oBdv, 1)}</strong>` : '-'}</td>
         <td>${pill(t.oltcPrio)}</td>
-        <td><strong>${t.maxAdd ? t.maxAdd.toFixed(2) : '-'}</strong></td>
+        <td>${pill(getTrafoHi(t, 'comb'))} <small style="color:#64748b">${t.maxAdd ? t.maxAdd.toFixed(2) : ''}</small></td>
         <td>${pill(t.combPrio)}</td>
         <td class="left" style="white-space:normal;min-width:220px">${renderTrigHtml(buildAllTriggers(t, 'comb'))}</td>
       </tr>`;
