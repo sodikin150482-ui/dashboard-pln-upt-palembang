@@ -131,9 +131,8 @@ body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background
 .data-table tbody tr { cursor: pointer; transition: background .12s; }
 .data-table tbody tr:hover { background: #f0fdfa; }
 
-/* Mode Ringkas default: sembunyikan ULTG(2), Bay Trafo(4), Merk/Thn(6), Ultrasonic(9) */
+/* Mode Ringkas default: sembunyikan ULTG(2), Merk/Thn(6), Ultrasonic(9) — Bay Trafo(4) selalu tampil */
 .data-table.compact-ov th:nth-child(2), .data-table.compact-ov td:nth-child(2),
-.data-table.compact-ov th:nth-child(4), .data-table.compact-ov td:nth-child(4),
 .data-table.compact-ov th:nth-child(6), .data-table.compact-ov td:nth-child(6),
 .data-table.compact-ov th:nth-child(9), .data-table.compact-ov td:nth-child(9) { display: none; }
 
