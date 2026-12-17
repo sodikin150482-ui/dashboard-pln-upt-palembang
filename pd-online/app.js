@@ -223,7 +223,7 @@
           <td>${start + i + 1}</td>
           <td class="left">${esc(a.ultg)}</td>
           <td class="left"><strong>${esc(a.gi)}</strong></td>
-          <td class="left">${esc(a.bay)}</td>
+          <td class="left" style="font-weight:600;color:#0f2942">${esc(a.bay)}</td>
           <td class="left">${esc(a.kub)}</td>
           <td>${esc(a.merk || '-')}${a.thn ? ' (' + esc(a.thn) + ')' : ''}</td>
           <td>${esc(a.lastMonth)}</td>
@@ -303,7 +303,7 @@
       tb.innerHTML = acts.map((a, i) => `
         <tr data-ai="${i}">
           <td>${i + 1}</td>
-          <td class="left"><strong>${esc(a.gi)}</strong></td>
+          <td class="left"><strong>${esc(a.gi)}</strong><div style="font-size:11px;color:#475569;font-weight:600">${esc(a.bay || '-')}</div></td>
           <td class="left">${esc(a.kub)}</td>
           <td>${prioPill(a.prio)}</td>
           <td><strong>${a.maxTev != null ? a.maxTev + ' dB' : '-'}</strong></td>
