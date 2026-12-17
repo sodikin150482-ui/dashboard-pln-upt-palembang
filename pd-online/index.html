@@ -85,6 +85,18 @@
       <datalist id="bayList"></datalist>
     </div>
     <div class="filter-group">
+      <label for="fPdClass">Klasifikasi PD vs Noise</label>
+      <select id="fPdClass">
+        <option value="">Semua (PD &amp; Noise)</option>
+        <option value="SUSPECT_PD">Suspect PD Nyata (P0 + P1 + Low PD)</option>
+        <option value="SUSPECT_HIGH">Suspect PD Prioritas (P0 + P1)</option>
+        <option value="NOISE_EXT">Noise Eksternal (High PPC &gt;30)</option>
+        <option value="NORMAL_NOISE">Normal / Noise Rendah (P4)</option>
+        <option value="ALL_NOISE">Semua Noise &amp; Normal (Bukan PD)</option>
+        <option value="UNMEASURED">Belum Diukur</option>
+      </select>
+    </div>
+    <div class="filter-group">
       <label for="fPrio">Prioritas</label>
       <select id="fPrio">
         <option value="">Semua Prioritas / HI</option>
@@ -132,6 +144,29 @@
   <main class="container">
     <!-- VIEW 1: OVERVIEW & PRIORITAS -->
     <section id="view-overview" class="view active">
+      <div id="pdNoiseStrip" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:12px;">
+        <div class="kpi-card" data-pd-class="SUSPECT_PD" style="border-top:4px solid #dc2626;background:#fff5f5;cursor:pointer;padding:10px 14px;">
+          <div class="kpi-label" style="color:#991b1b;">&#9889; Suspect PD Nyata</div>
+          <div class="kpi-val" id="kSuspectPd" style="color:#b91c1c;font-size:22px;">-</div>
+          <div class="kpi-sub" id="kSuspectPdSub">P0 + P1 + P2 Low PD (bukan noise)</div>
+        </div>
+        <div class="kpi-card" data-pd-class="NOISE_EXT" style="border-top:4px solid #6366f1;background:#eef2ff;cursor:pointer;padding:10px 14px;">
+          <div class="kpi-label" style="color:#3730a3;">&#128225; Noise Eksternal (High PPC &gt;30)</div>
+          <div class="kpi-val" id="kNoiseExt" style="color:#4338ca;font-size:22px;">-</div>
+          <div class="kpi-sub" id="kNoiseExtSub">Interferensi luar tanpa PRPD (bukan PD)</div>
+        </div>
+        <div class="kpi-card" data-pd-class="NORMAL_NOISE" style="border-top:4px solid #16a34a;background:#f0fdf4;cursor:pointer;padding:10px 14px;">
+          <div class="kpi-label" style="color:#166534;">&#9989; Normal / Noise Rendah</div>
+          <div class="kpi-val" id="kNormalNoise" style="color:#15803d;font-size:22px;">-</div>
+          <div class="kpi-sub" id="kNormalNoiseSub">No TEV / PPC &lt;0.5 / Ultrasonic Noise</div>
+        </div>
+        <div class="kpi-card" data-pd-class="UNMEASURED" style="border-top:4px solid #64748b;background:#f8fafc;cursor:pointer;padding:10px 14px;">
+          <div class="kpi-label" style="color:#334155;">Belum Diukur</div>
+          <div class="kpi-val" id="kUnmeas" style="color:#475569;font-size:22px;">-</div>
+          <div class="kpi-sub" id="kUnmeasSub">Menunggu jadwal pengujian</div>
+        </div>
+      </div>
+
       <div class="kpi-grid">
         <div class="kpi-card kpi-blue" data-quick-prio="">
           <div class="kpi-label">Total Kubikel</div>
@@ -189,11 +224,12 @@
                 <th>Kelompok Peralatan</th>
                 <th>Total Aset</th>
                 <th>Terukur</th>
-                <th>P4 - Normal (Good)</th>
-                <th>P2 - Waspada (Fair)</th>
-                <th>P1 - Urgent (Poor)</th>
-                <th>P0 - Kritis (Critical)</th>
-                <th>Total Anomali</th>
+                <th>Normal / Noise (P4)</th>
+                <th>Noise Ekst. (PPC&gt;30)</th>
+                <th>Suspect Low PD (P2)</th>
+                <th>Suspect P1 (Poor)</th>
+                <th>Suspect P0 (Crit)</th>
+                <th>Total Suspect PD</th>
                 <th>Tren NAIK</th>
               </tr>
             </thead>
@@ -399,7 +435,7 @@
   </div>
 
   <script src="data.js?v=20261217b"></script>
-  <script src="app.js?v=20261217h"></script>
+  <script src="app.js?v=20261217i"></script>
   <script src="live_sync.js?v=20261217b"></script>
   <script>window.SYNC_CFG = { localBase: 'http://localhost:8090', title: 'Dashboard PD Online Kubikel 20 kV', desc: 'Menarik data terbaru dari Google Sheets REKAPITULASI PD ONLINE (Jun–Des 2026), menghitung ulang prioritas EA Tech UltraTEV Plus², lalu publish otomatis ke GitHub Pages.' };</script>
   <script src="sync_widget.js?v=20261214_1"></script>
