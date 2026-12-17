@@ -298,12 +298,13 @@
     const acts = rows.filter(r => r.prio === 'P0 - Kritis' || r.prio === 'P1 - Urgent');
     const tb = $('tbAction');
     if (!acts.length) {
-      tb.innerHTML = '<tr><td colspan="10" style="padding:24px;color:#16a34a;font-weight:600">Tidak ada kubikel P0/P1 pada filter saat ini.</td></tr>';
+      tb.innerHTML = '<tr><td colspan="11" style="padding:24px;color:#16a34a;font-weight:600">Tidak ada kubikel P0/P1 pada filter saat ini.</td></tr>';
     } else {
       tb.innerHTML = acts.map((a, i) => `
         <tr data-ai="${i}">
           <td>${i + 1}</td>
-          <td class="left"><strong>${esc(a.gi)}</strong><div style="font-size:11px;color:#475569;font-weight:600">${esc(a.bay || '-')}</div></td>
+          <td class="left"><strong>${esc(a.gi)}</strong></td>
+          <td class="left" style="font-weight:600;color:#0f2942">${esc(a.bay || '-')}</td>
           <td class="left">${esc(a.kub)}</td>
           <td>${prioPill(a.prio)}</td>
           <td><strong>${a.maxTev != null ? a.maxTev + ' dB' : '-'}</strong></td>
