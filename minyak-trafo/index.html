@@ -66,10 +66,10 @@
       <label for="fPrio">Prioritas</label>
       <select id="fPrio">
         <option value="">Semua Prioritas</option>
-        <option value="P0 - Emergency">P0 - Emergency</option>
-        <option value="P1 - Urgent">P1 - Urgent</option>
-        <option value="P2 - Waspada">P2 - Waspada</option>
         <option value="P4 - Normal">P4 - Normal</option>
+        <option value="P2 - Waspada">P2 - Waspada</option>
+        <option value="P1 - Urgent">P1 - Urgent</option>
+        <option value="P0 - Emergency">P0 - Emergency</option>
         <option value="Belum Dinilai">Belum Dinilai</option>
       </select>
     </div>
@@ -88,11 +88,11 @@
         <label for="fDga">AHI DGA</label>
         <select id="fDga">
           <option value="">Semua DGA</option>
-          <option value="Critical">Critical</option>
-          <option value="Poor">Poor</option>
-          <option value="Fair">Fair</option>
-          <option value="Good">Good</option>
-          <option value="Very Good">Very Good</option>
+          <option value="Very Good">1 - Very Good</option>
+          <option value="Good">2 - Good</option>
+          <option value="Fair">3 - Fair</option>
+          <option value="Poor">4 - Poor</option>
+          <option value="Critical">5 - Critical</option>
           <option value="Belum Dinilai">Belum Dinilai</option>
         </select>
       </div>
@@ -100,11 +100,11 @@
         <label for="fOil">AHI Minyak</label>
         <select id="fOil">
           <option value="">Semua Karakteristik</option>
-          <option value="Critical">Critical</option>
-          <option value="Poor">Poor</option>
-          <option value="Fair">Fair</option>
-          <option value="Good">Good</option>
-          <option value="Very Good">Very Good</option>
+          <option value="Very Good">1 - Very Good</option>
+          <option value="Good">2 - Good</option>
+          <option value="Fair">3 - Fair</option>
+          <option value="Poor">4 - Poor</option>
+          <option value="Critical">5 - Critical</option>
           <option value="Belum Dinilai">Belum Dinilai</option>
         </select>
       </div>
@@ -115,35 +115,35 @@
     <!-- VIEW 1: OVERVIEW -->
     <section id="view-overview" class="view active">
       <div class="kpi-grid">
-        <div class="kpi-card kpi-blue" data-quick-prio="">
+        <div class="kpi-card kpi-purple" data-quick-hi="">
           <div class="kpi-label">Total Trafo</div>
           <div class="kpi-val" id="kTotal">-</div>
           <div class="kpi-sub" id="kTotalSub">-</div>
         </div>
-        <div class="kpi-card kpi-red" data-quick-prio="P0 - Emergency">
-          <div class="kpi-label">P0 - Emergency</div>
-          <div class="kpi-val" id="kP0">-</div>
-          <div class="kpi-sub" id="kP0Sub">Tindakan segera (&lt;1 bln)</div>
+        <div class="kpi-card kpi-blue" data-quick-hi="Very Good">
+          <div class="kpi-label">1 - Very Good</div>
+          <div class="kpi-val" id="kVg">-</div>
+          <div class="kpi-sub" id="kVgSub">Kondisi prima (as new)</div>
         </div>
-        <div class="kpi-card kpi-orange" data-quick-prio="P1 - Urgent">
-          <div class="kpi-label">P1 - Urgent</div>
-          <div class="kpi-val" id="kP1">-</div>
-          <div class="kpi-sub" id="kP1Sub">Jadwal outage (&lt;3 bln)</div>
+        <div class="kpi-card kpi-green" data-quick-hi="Good">
+          <div class="kpi-label">2 - Good</div>
+          <div class="kpi-val" id="kGood">-</div>
+          <div class="kpi-sub" id="kGoodSub">Normal operasi</div>
         </div>
-        <div class="kpi-card kpi-yellow" data-quick-prio="P2 - Waspada">
-          <div class="kpi-label">P2 - Waspada</div>
-          <div class="kpi-val" id="kP2">-</div>
-          <div class="kpi-sub" id="kP2Sub">Monitoring &amp; uji ulang</div>
+        <div class="kpi-card kpi-yellow" data-quick-hi="Fair">
+          <div class="kpi-label">3 - Fair</div>
+          <div class="kpi-val" id="kFair">-</div>
+          <div class="kpi-sub" id="kFairSub">Monitoring &amp; uji ulang</div>
         </div>
-        <div class="kpi-card kpi-green" data-quick-prio="P4 - Normal">
-          <div class="kpi-label">P4 - Normal</div>
-          <div class="kpi-val" id="kP4">-</div>
-          <div class="kpi-sub" id="kP4Sub">Kondisi sehat / rutin</div>
+        <div class="kpi-card kpi-orange" data-quick-hi="Poor">
+          <div class="kpi-label">4 - Poor</div>
+          <div class="kpi-val" id="kPoor">-</div>
+          <div class="kpi-sub" id="kPoorSub">Jadwal outage (&lt;3 bln)</div>
         </div>
-        <div class="kpi-card kpi-purple" id="cardMulti">
-          <div class="kpi-label">Multi-Domain Alert</div>
-          <div class="kpi-val" id="kMulti">-</div>
-          <div class="kpi-sub">Kritis/Poor di ≥2 domain</div>
+        <div class="kpi-card kpi-red" data-quick-hi="Critical">
+          <div class="kpi-label">5 - Critical</div>
+          <div class="kpi-val" id="kCrit">-</div>
+          <div class="kpi-sub" id="kCritSub">Tindakan segera (&lt;1 bln)</div>
         </div>
       </div>
 
@@ -161,7 +161,7 @@
           <div class="chart-box"><canvas id="chOilEvo"></canvas></div>
         </div>
         <div class="card">
-          <div class="card-hdr"><h3>Sebaran Prioritas Gabungan per ULTG</h3></div>
+          <div class="card-hdr"><h3>Sebaran HI Gabungan per ULTG (Very Good → Critical)</h3></div>
           <div class="chart-box"><canvas id="chUltgPrio"></canvas></div>
         </div>
         <div class="card">
@@ -207,35 +207,35 @@
       </div>
 
       <div class="kpi-grid">
-        <div class="kpi-card kpi-red" data-hi-pick="Critical">
-          <div class="kpi-label">5 - Critical (Skor 100)</div>
-          <div class="kpi-val" id="hiCrit">-</div>
-          <div class="kpi-sub" id="hiCritSub">Tindakan segera (&lt;1–3 bln)</div>
-        </div>
-        <div class="kpi-card kpi-orange" data-hi-pick="Poor">
-          <div class="kpi-label">4 - Poor (Skor 30)</div>
-          <div class="kpi-val" id="hiPoor">-</div>
-          <div class="kpi-sub" id="hiPoorSub">Deteriorasi progresif</div>
-        </div>
-        <div class="kpi-card kpi-yellow" data-hi-pick="Fair">
-          <div class="kpi-label">3 - Fair (Skor 10)</div>
-          <div class="kpi-val" id="hiFair">-</div>
-          <div class="kpi-sub" id="hiFairSub">Monitoring berkala</div>
-        </div>
-        <div class="kpi-card kpi-green" data-hi-pick="Good">
-          <div class="kpi-label">2 - Good (Skor 3)</div>
-          <div class="kpi-val" id="hiGood">-</div>
-          <div class="kpi-sub" id="hiGoodSub">Normal operasi</div>
+        <div class="kpi-card kpi-purple" data-hi-pick="">
+          <div class="kpi-label">Tampilkan Semua HI</div>
+          <div class="kpi-val" id="hiAll">-</div>
+          <div class="kpi-sub" id="hiUnSub">Reset pilihan kelompok HI</div>
         </div>
         <div class="kpi-card kpi-blue" data-hi-pick="Very Good">
           <div class="kpi-label">1 - Very Good (Skor 1)</div>
           <div class="kpi-val" id="hiVg">-</div>
           <div class="kpi-sub" id="hiVgSub">Kondisi prima (as new)</div>
         </div>
-        <div class="kpi-card kpi-purple" data-hi-pick="">
-          <div class="kpi-label">Tampilkan Semua HI</div>
-          <div class="kpi-val" id="hiAll">-</div>
-          <div class="kpi-sub" id="hiUnSub">Reset pilihan kelompok HI</div>
+        <div class="kpi-card kpi-green" data-hi-pick="Good">
+          <div class="kpi-label">2 - Good (Skor 3)</div>
+          <div class="kpi-val" id="hiGood">-</div>
+          <div class="kpi-sub" id="hiGoodSub">Normal operasi</div>
+        </div>
+        <div class="kpi-card kpi-yellow" data-hi-pick="Fair">
+          <div class="kpi-label">3 - Fair (Skor 10)</div>
+          <div class="kpi-val" id="hiFair">-</div>
+          <div class="kpi-sub" id="hiFairSub">Monitoring berkala</div>
+        </div>
+        <div class="kpi-card kpi-orange" data-hi-pick="Poor">
+          <div class="kpi-label">4 - Poor (Skor 30)</div>
+          <div class="kpi-val" id="hiPoor">-</div>
+          <div class="kpi-sub" id="hiPoorSub">Deteriorasi progresif</div>
+        </div>
+        <div class="kpi-card kpi-red" data-hi-pick="Critical">
+          <div class="kpi-label">5 - Critical (Skor 100)</div>
+          <div class="kpi-val" id="hiCrit">-</div>
+          <div class="kpi-sub" id="hiCritSub">Tindakan segera (&lt;1–3 bln)</div>
         </div>
       </div>
 
@@ -518,7 +518,7 @@
   </div>
 
   <script src="data.js?v=20261217a"></script>
-  <script src="app.js?v=20261208_5"></script>
+  <script src="app.js?v=20261217b"></script>
   <script>window.SYNC_CFG = { localBase: 'http://localhost:8089', title: 'Dashboard Tren Uji Minyak Trafo, DGA & OLTC' };</script>
   <script src="sync_widget.js?v=20261207_6"></script>
 </body>
