@@ -395,21 +395,44 @@
 
   // ==================== VIEW 1: OVERVIEW ====================
   function renderOverview() {
-    const n = filtered.length;
-    const cVg   = filtered.filter(t => getTrafoHi(t, 'comb') === 'Very Good').length;
-    const cGood = filtered.filter(t => getTrafoHi(t, 'comb') === 'Good').length;
-    const cFair = filtered.filter(t => getTrafoHi(t, 'comb') === 'Fair').length;
-    const cPoor = filtered.filter(t => getTrafoHi(t, 'comb') === 'Poor').length;
-    const cCrit = filtered.filter(t => getTrafoHi(t, 'comb') === 'Critical').length;
+    // Compute KPI counts BEFORE state.hiOv so switching/clicking HI cards never zeroes out other cards
+    const q = state.search.trim().toLowerCase();
+    const kpiBase = ALL.filter(t => {
+      if (state.ultg && t.ultg !== state.ultg) return false;
+      if (state.gi && t.gi !== state.gi) return false;
+      if (state.bay && t.bay !== state.bay) return false;
+      if (state.prio && t.combPrio !== state.prio) return false;
+      if (state.dga && t.dgaAhi !== state.dga) return false;
+      if (state.oil && t.oilAhi !== state.oil) return false;
+      if (state.onlyMulti && !t.multiDom) return false;
+      if (q) {
+        const dL = latestOf(t.dga);
+        const hay = `${t.ultg} ${t.gi} ${t.bay} ${t.pab} ${t.sn} ${t.combPrio} ${dL ? dL.keyGas + ' ' + dL.duval : ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+    const n = kpiBase.length;
+    const cVg   = kpiBase.filter(t => getTrafoHi(t, 'comb') === 'Very Good').length;
+    const cGood = kpiBase.filter(t => getTrafoHi(t, 'comb') === 'Good').length;
+    const cFair = kpiBase.filter(t => getTrafoHi(t, 'comb') === 'Fair').length;
+    const cPoor = kpiBase.filter(t => getTrafoHi(t, 'comb') === 'Poor').length;
+    const cCrit = kpiBase.filter(t => getTrafoHi(t, 'comb') === 'Critical').length;
     const pct = x => n ? ((x / n) * 100).toFixed(1) + '%' : '0%';
 
     el('kTotal').textContent = n;
-    el('kTotalSub').textContent = `${filtered.filter(t => latestOf(t.dga)).length} ada data DGA`;
+    el('kTotalSub').textContent = `${kpiBase.filter(t => latestOf(t.dga)).length} ada data DGA`;
     el('kVg').textContent   = cVg;   el('kVgSub').textContent   = `${pct(cVg)} • Kondisi prima (as new)`;
     el('kGood').textContent = cGood; el('kGoodSub').textContent = `${pct(cGood)} • Normal operasi`;
     el('kFair').textContent = cFair; el('kFairSub').textContent = `${pct(cFair)} • Monitoring 3–6 bln`;
     el('kPoor').textContent = cPoor; el('kPoorSub').textContent = `${pct(cPoor)} • Jadwal outage < 3 bln`;
     el('kCrit').textContent = cCrit; el('kCritSub').textContent = `${pct(cCrit)} • Tindakan < 1 bln`;
+
+    document.querySelectorAll('.kpi-card[data-quick-hi]').forEach(c => {
+      const isAct = state.hiOv && c.dataset.quickHi === state.hiOv;
+      c.style.outline = isAct ? '2.5px solid #0f2942' : '';
+      c.style.transform = isAct ? 'translateY(-2px)' : '';
+    });
 
     // Chart 1: DGA AHI Evolution 2024->2026 (2026 uses latest test including Uji Ulang!)
     const yrs = ['2024', '2025', '2026'];
@@ -986,10 +1009,10 @@
     });
   });
 
-  el('fUltg').addEventListener('change', e => { state.ultg = e.target.value; updateGi(); applyFilters(); });
-  el('fGi').addEventListener('change', e => { state.gi = e.target.value; updateBay(); applyFilters(); });
-  if (el('fBay')) el('fBay').addEventListener('change', e => { state.bay = e.target.value; applyFilters(); });
-  el('fPrio').addEventListener('change', e => { state.prio = e.target.value; state.onlyMulti = false; applyFilters(); });
+  el('fUltg').addEventListener('change', e => { state.ultg = e.target.value; state.hiOv = ''; updateGi(); applyFilters(); });
+  el('fGi').addEventListener('change', e => { state.gi = e.target.value; state.hiOv = ''; updateBay(); applyFilters(); });
+  if (el('fBay')) el('fBay').addEventListener('change', e => { state.bay = e.target.value; state.hiOv = ''; applyFilters(); });
+  el('fPrio').addEventListener('change', e => { state.prio = e.target.value; state.hiOv = ''; state.onlyMulti = false; applyFilters(); });
   el('fDga').addEventListener('change', e => { state.dga = e.target.value; applyFilters(); });
   el('fOil').addEventListener('change', e => { state.oil = e.target.value; applyFilters(); });
   el('fSearch').addEventListener('input', e => { state.search = e.target.value; applyFilters(); });
