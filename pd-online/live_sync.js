@@ -93,6 +93,8 @@
     const isPdKlas = /\bPD\b|CORONA|TRACKING|ARCING|DISCHARGE/.test(uK);
     const isPdSuara = (uS === 'ADA' || /\bPD\b|CRACKL|CORONA|DESIS|TRACKING/.test(uS));
     const isPdKes = /SEGERA\s*TINDAKLANJUTI|PERBAIKAN/.test(uKes);
+    const isCheckInput = /CEK\s*KEMBALI\s*KLASIFIKASI/.test(uKes) && !isPdKlas && dbuv == null;
+    if (isCheckInput) return { lvl: 3, tag: 'Verifikasi Ulang Input Ultrasonic (dBuV kosong, Klas=Noise namun PRPD/Suara terisi)' };
     if (isPdKlas || ppFormed || isPdSuara || isPdKes) {
       const cues = [];
       if (isPdKlas) cues.push('Klas=PD');
@@ -136,6 +138,7 @@
       if (c.rfct != null)  { hasAny = true; if (maxRfct == null || c.rfct > maxRfct) maxRfct = c.rfct; }
       if (tRes.lvl >= 0 || uRes.lvl >= 0 || rRes.lvl >= 0) hasAny = true;
       if (uRes.lvl >= 4) { usPd++; lvl4++; triggers.push(`${c.name}: ${uRes.tag}`); }
+      else if (uRes.lvl === 3) { lvl3++; triggers.push(`${c.name}: ${uRes.tag}`); }
       if (tRes.lvl >= 4) { lvl4++; triggers.push(`${c.name}: ${tRes.tag}`); }
       else if (tRes.lvl === 3) { lvl3++; triggers.push(`${c.name}: ${tRes.tag}`); }
       else if (tRes.lvl === 2) { lvl2++; if (tRes.isNoise) noiseChk++; triggers.push(`${c.name}: ${tRes.tag}`); }
@@ -146,10 +149,10 @@
     }
     let prio = 'Belum Diukur', score = 0, status = 'Belum Diukur';
     if (hasAny) {
-      if (usPd > 0 || lvl4 > 0 || lvl3 >= 2) {
+      if (usPd > 0 || lvl4 > 0) {
         prio = 'P0 - Kritis'; score = 100;
-        status = usPd > 0 ? 'Kritis (Ultrasonic Surface PD Aktif)' : 'Kritis (TEV Merah / PRPD Terbentuk)';
-      } else if (lvl3 >= 1) { prio = 'P1 - Urgent'; score = 30; status = 'Urgent (TEV Amber 20-29 dB & PPC 0.5-30)'; }
+        status = usPd > 0 ? 'Kritis (Ultrasonic Surface PD Aktif)' : 'Kritis (TEV Merah ≥30 dB / PRPD Terbentuk)';
+      } else if (lvl3 >= 1) { prio = 'P1 - Urgent'; score = 30; status = lvl3 >= 2 ? 'Urgent (TEV Amber 20–29 dB di ≥2 Kompartemen — Cek Ultrasonic)' : 'Urgent (TEV Amber 20–29 dB & PPC 0.5–30)'; }
       else if (lvl2 >= 1) { prio = 'P2 - Waspada'; score = 10; status = (noiseChk === lvl2) ? 'Waspada (Cek Noise Eksternal PPC>30)' : 'Waspada (TEV Hijau 10-19 dB / Low PD)'; }
       else { prio = 'P4 - Normal'; score = 1; status = 'Normal (No TEV / Noise)'; }
     }
