@@ -87,11 +87,11 @@
     <div class="filter-group">
       <label for="fPrio">Prioritas</label>
       <select id="fPrio">
-        <option value="">Semua Prioritas</option>
-        <option value="P0 - Kritis">P0 - Kritis (&lt;1 Bln)</option>
-        <option value="P1 - Urgent">P1 - Urgent (1–3 Bln)</option>
-        <option value="P2 - Waspada">P2 - Waspada</option>
-        <option value="P4 - Normal">P4 - Normal</option>
+        <option value="">Semua Prioritas / HI</option>
+        <option value="P4 - Normal">P4 - Normal (2 - Good)</option>
+        <option value="P2 - Waspada">P2 - Waspada (3 - Fair)</option>
+        <option value="P1 - Urgent">P1 - Urgent (4 - Poor)</option>
+        <option value="P0 - Kritis">P0 - Kritis (5 - Critical)</option>
         <option value="Belum Diukur">Belum Diukur</option>
       </select>
     </div>
@@ -138,25 +138,25 @@
           <div class="kpi-val" id="kTotal">-</div>
           <div class="kpi-sub" id="kTotalSub">-</div>
         </div>
-        <div class="kpi-card kpi-red" data-quick-prio="P0 - Kritis">
-          <div class="kpi-label">P0 - Kritis</div>
-          <div class="kpi-val" id="kP0">-</div>
-          <div class="kpi-sub">US PD / PRPD / TEV ≥30 &amp; PPC 0.5–30</div>
-        </div>
-        <div class="kpi-card kpi-orange" data-quick-prio="P1 - Urgent">
-          <div class="kpi-label">P1 - Urgent</div>
-          <div class="kpi-val" id="kP1">-</div>
-          <div class="kpi-sub">TEV 20–29 dB &amp; PPC 0.5–30</div>
+        <div class="kpi-card kpi-green" data-quick-prio="P4 - Normal">
+          <div class="kpi-label">P4 - Normal (2 - Good)</div>
+          <div class="kpi-val" id="kP4">-</div>
+          <div class="kpi-sub" id="kP4Sub">No TEV (PPC&lt;0.5) / Noise</div>
         </div>
         <div class="kpi-card kpi-yellow" data-quick-prio="P2 - Waspada">
-          <div class="kpi-label">P2 - Waspada</div>
+          <div class="kpi-label">P2 - Waspada (3 - Fair)</div>
           <div class="kpi-val" id="kP2">-</div>
           <div class="kpi-sub">TEV 10–19 dB / Cek Noise PPC&gt;30</div>
         </div>
-        <div class="kpi-card kpi-green" data-quick-prio="P4 - Normal">
-          <div class="kpi-label">P4 - Normal</div>
-          <div class="kpi-val" id="kP4">-</div>
-          <div class="kpi-sub" id="kP4Sub">No TEV (PPC&lt;0.5) / Noise</div>
+        <div class="kpi-card kpi-orange" data-quick-prio="P1 - Urgent">
+          <div class="kpi-label">P1 - Urgent (4 - Poor)</div>
+          <div class="kpi-val" id="kP1">-</div>
+          <div class="kpi-sub">TEV 20–29 dB &amp; PPC 0.5–30</div>
+        </div>
+        <div class="kpi-card kpi-red" data-quick-prio="P0 - Kritis">
+          <div class="kpi-label">P0 - Kritis (5 - Critical)</div>
+          <div class="kpi-val" id="kP0">-</div>
+          <div class="kpi-sub">US PD / PRPD / TEV ≥30 &amp; PPC 0.5–30</div>
         </div>
       </div>
 
@@ -189,10 +189,10 @@
                 <th>Kelompok Peralatan</th>
                 <th>Total Aset</th>
                 <th>Terukur</th>
-                <th>P0 - Kritis</th>
-                <th>P1 - Urgent</th>
-                <th>P2 - Waspada</th>
-                <th>P4 - Normal</th>
+                <th>P4 - Normal (Good)</th>
+                <th>P2 - Waspada (Fair)</th>
+                <th>P1 - Urgent (Poor)</th>
+                <th>P0 - Kritis (Critical)</th>
                 <th>Total Anomali</th>
                 <th>Tren NAIK</th>
               </tr>
@@ -274,10 +274,10 @@
         <details>
           <summary style="cursor:pointer;font-weight:700;color:#0f2942;font-size:12.5px">Acuan Matriks Penilaian Resmi — EA Technology UltraTEV Plus² (TEV &times; PPC &times; PRPD) &amp; CIRED 2019 &#9662;</summary>
           <div style="margin-top:8px;font-size:12px;color:#334155;line-height:1.5">
-            <strong>1. P0 - Kritis (&lt;1 Bln):</strong> Ultrasonic terkonfirmasi <code>PD</code> / <code>PRPD Terbentuk</code> / <code>Suara=Ada</code> (berapapun dBµV — EA Tech 2008 &amp; CIRED 2019), <em>atau</em> TEV Zona Merah (<code>≥30 dB</code>) dengan <code>PPC 0.5–30</code> (<code>0.5–6</code> = High Risk Internal Void; <code>6–30</code> = Floating Metalwork/Poor Contact), <em>atau</em> <code>PRPD TEV/RFCT Terbentuk</code>, <em>atau</em> ≥2 kompartemen TEV Amber.<br/>
-            <strong>2. P1 - Urgent (1–3 Bln):</strong> TEV Zona Amber (<code>20–29 dB</code>) dengan <code>PPC 0.5–30</code> (<code>0.5–6</code> = Internal PD Menengah; <code>6–30</code> = Surface PD, wajib cek Ultrasonic).<br/>
-            <strong>3. P2 - Waspada:</strong> TEV Zona Hijau (<code>10–19 dB</code>, <code>PPC 0.5–30</code>) atau <code>TEV ≥20 dB</code> dengan <code>PPC &gt;30</code> tanpa PRPD (dugaan <em>External Interference/Noise</em> — perlu verifikasi ulang).<br/>
-            <strong>4. P4 - Normal:</strong> <code>TEV &lt;10 dB</code> atau <code>PPC &lt;0.5</code> (<em>No TEV Detected</em>) dan Ultrasonic <code>Noise</code>. Severity = <code>10^(dB/20) &times; PPC</code> (EA Tech Conversion Table).
+            <strong>1. P0 - Kritis / 5 - Critical (&lt;1 Bln):</strong> Ultrasonic terkonfirmasi <code>PD</code> / <code>PRPD Terbentuk</code> / <code>Suara=Ada</code> (berapapun dBµV — EA Tech 2008 &amp; CIRED 2019), <em>atau</em> TEV Zona Merah (<code>≥30 dB</code>) dengan <code>PPC 0.5–30</code> (<code>0.5–6</code> = High Risk Internal Void; <code>6–30</code> = Floating Metalwork/Poor Contact), <em>atau</em> <code>PRPD TEV/RFCT Terbentuk</code>.<br/>
+            <strong>2. P1 - Urgent / 4 - Poor (1–3 Bln):</strong> TEV Zona Amber (<code>20–29 dB</code>) dengan <code>PPC 0.5–30</code> (<code>0.5–6</code> = Internal PD Menengah; <code>6–30</code> = Surface PD, wajib cek Ultrasonic), atau temuan input Ultrasonic kontradiktif perlu verifikasi.<br/>
+            <strong>3. P2 - Waspada / 3 - Fair:</strong> TEV Zona Hijau (<code>10–19 dB</code>, <code>PPC 0.5–30</code>) atau <code>TEV ≥20 dB</code> dengan <code>PPC &gt;30</code> tanpa PRPD (dugaan <em>External Interference/Noise</em> — perlu verifikasi ulang).<br/>
+            <strong>4. P4 - Normal / 2 - Good:</strong> <code>TEV &lt;10 dB</code> atau <code>PPC &lt;0.5</code> (<em>No TEV Detected</em>) dan Ultrasonic <code>Noise</code>. Severity = <code>10^(dB/20) &times; PPC</code> (EA Tech Conversion Table).
           </div>
         </details>
       </div>
@@ -398,9 +398,9 @@
     </div>
   </div>
 
-  <script src="data.js?v=20261217a"></script>
-  <script src="app.js?v=20261217g"></script>
-  <script src="live_sync.js?v=20261217a"></script>
+  <script src="data.js?v=20261217b"></script>
+  <script src="app.js?v=20261217h"></script>
+  <script src="live_sync.js?v=20261217b"></script>
   <script>window.SYNC_CFG = { localBase: 'http://localhost:8090', title: 'Dashboard PD Online Kubikel 20 kV', desc: 'Menarik data terbaru dari Google Sheets REKAPITULASI PD ONLINE (Jun–Des 2026), menghitung ulang prioritas EA Tech UltraTEV Plus², lalu publish otomatis ke GitHub Pages.' };</script>
   <script src="sync_widget.js?v=20261214_1"></script>
 </body>
