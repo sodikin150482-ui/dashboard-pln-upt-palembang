@@ -1082,6 +1082,7 @@
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'trend_uji_minyak_trafo_upt_palembang.csv'; a.click();
   });
 
+  window.__oilRenderAll = applyFilters;
   initDropdowns();
   applyFilters();
 })();
