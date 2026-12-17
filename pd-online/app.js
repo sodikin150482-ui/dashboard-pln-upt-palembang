@@ -113,10 +113,10 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 
   function prioPill(p) {
-    if (p === 'P0 - Kritis') return '<span class="pill p-crit">P0 - Kritis</span>';
-    if (p === 'P1 - Urgent') return '<span class="pill p-poor">P1 - Urgent</span>';
-    if (p === 'P2 - Waspada') return '<span class="pill p-fair">P2 - Waspada</span>';
-    if (p === 'P4 - Normal') return '<span class="pill p-good">P4 - Normal</span>';
+    if (p === 'P0 - Kritis') return '<span class="pill p-crit">P0 - Kritis (5-Crit)</span>';
+    if (p === 'P1 - Urgent') return '<span class="pill p-poor">P1 - Urgent (4-Poor)</span>';
+    if (p === 'P2 - Waspada') return '<span class="pill p-fair">P2 - Waspada (3-Fair)</span>';
+    if (p === 'P4 - Normal') return '<span class="pill p-good">P4 - Normal (2-Good)</span>';
     return '<span class="pill p-na">Belum Diukur</span>';
   }
   function trendPill(t) {
@@ -253,10 +253,10 @@
           <td class="left"><strong>${esc(g.label)}</strong></td>
           <td><strong>${g.total}</strong></td>
           <td>${g.meas} (${g.total ? Math.round(g.meas * 100 / g.total) : 0}%)</td>
-          <td>${g.p0 ? '<span class="pill p-crit">' + g.p0 + '</span>' : '0'}</td>
-          <td>${g.p1 ? '<span class="pill p-poor">' + g.p1 + '</span>' : '0'}</td>
-          <td>${g.p2 ? '<span class="pill p-fair">' + g.p2 + '</span>' : '0'}</td>
           <td>${g.p4 ? '<span class="pill p-good">' + g.p4 + '</span>' : '0'}</td>
+          <td>${g.p2 ? '<span class="pill p-fair">' + g.p2 + '</span>' : '0'}</td>
+          <td>${g.p1 ? '<span class="pill p-poor">' + g.p1 + '</span>' : '0'}</td>
+          <td>${g.p0 ? '<span class="pill p-crit">' + g.p0 + '</span>' : '0'}</td>
           <td><strong>${g.anom}</strong></td>
           <td>${g.naik ? '<span class="pill t-up">&#9650; ' + g.naik + '</span>' : '0'}</td>
         </tr>
@@ -307,10 +307,10 @@
       data: {
         labels,
         datasets: [
-          { label: 'P0 - Kritis', data: perM.map(x => x.p0), backgroundColor: '#dc2626' },
-          { label: 'P1 - Urgent', data: perM.map(x => x.p1), backgroundColor: '#ea580c' },
-          { label: 'P2 - Waspada', data: perM.map(x => x.p2), backgroundColor: '#eab308' },
-          { label: 'P4 - Normal', data: perM.map(x => x.p4), backgroundColor: '#16a34a' },
+          { label: 'P4 - Normal (Good)', data: perM.map(x => x.p4), backgroundColor: '#16a34a' },
+          { label: 'P2 - Waspada (Fair)', data: perM.map(x => x.p2), backgroundColor: '#eab308' },
+          { label: 'P1 - Urgent (Poor)', data: perM.map(x => x.p1), backgroundColor: '#ea580c' },
+          { label: 'P0 - Kritis (Critical)', data: perM.map(x => x.p0), backgroundColor: '#dc2626' },
         ]
       },
       options: {
@@ -408,10 +408,10 @@
       data: {
         labels: ms.map(m => m.label),
         datasets: [
-          { label: 'P0 - Kritis', data: ms.map(m => m.p0), backgroundColor: '#dc2626' },
-          { label: 'P1 - Urgent', data: ms.map(m => m.p1), backgroundColor: '#ea580c' },
-          { label: 'P2 - Waspada', data: ms.map(m => m.p2), backgroundColor: '#eab308' },
-          { label: 'P4 - Normal', data: ms.map(m => m.p4), backgroundColor: '#16a34a' }
+          { label: 'P4 - Normal (Good)', data: ms.map(m => m.p4), backgroundColor: '#16a34a' },
+          { label: 'P2 - Waspada (Fair)', data: ms.map(m => m.p2), backgroundColor: '#eab308' },
+          { label: 'P1 - Urgent (Poor)', data: ms.map(m => m.p1), backgroundColor: '#ea580c' },
+          { label: 'P0 - Kritis (Critical)', data: ms.map(m => m.p0), backgroundColor: '#dc2626' }
         ]
       },
       options: {
