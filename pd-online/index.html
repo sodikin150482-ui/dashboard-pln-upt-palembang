@@ -174,6 +174,67 @@
         </div>
       </div>
 
+      <div class="card" id="cardEqGroup">
+        <div class="card-hdr">
+          <div>
+            <h3>Rekapitulasi per Kelompok Peralatan (Kubikel &amp; Kabel Incoming Digabung)</h3>
+          </div>
+          <span class="hint">Klik baris peralatan untuk melihat semua anomali &amp; grafik tren pengujiannya</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table" id="tblEqGroup">
+            <thead>
+              <tr>
+                <th>Kelompok Peralatan</th>
+                <th>Total Aset</th>
+                <th>Terukur</th>
+                <th>P0 - Kritis</th>
+                <th>P1 - Urgent</th>
+                <th>P2 - Waspada</th>
+                <th>P4 - Normal</th>
+                <th>Total Anomali</th>
+                <th>Tren NAIK</th>
+              </tr>
+            </thead>
+            <tbody id="tbEqGroup"></tbody>
+          </table>
+        </div>
+        <div id="eqDetailPanel" style="display:none;border-top:2px solid #0284c7;background:#f8fafc;padding:14px 16px;">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;">
+            <div>
+              <h4 id="eqDetailTitle" style="margin:0;color:#0f2942;font-size:15px;">-</h4>
+              <div id="eqDetailSub" style="font-size:12px;color:#475569;margin-top:2px;">-</div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <button type="button" id="btnEqFilterMain" class="btn btn-primary" style="padding:5px 11px;font-size:12px;">Filter ke Tabel Utama</button>
+              <button type="button" id="btnEqClose" class="btn btn-ghost" style="padding:5px 10px;font-size:12px;">Tutup &#10005;</button>
+            </div>
+          </div>
+          <div style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;margin-bottom:12px;">
+            <div style="font-weight:700;font-size:12.5px;color:#0f2942;margin-bottom:6px;">Tren Pengujian Bulanan Kelompok Peralatan (2026)</div>
+            <div style="height:210px;position:relative;"><canvas id="chEqTrend"></canvas></div>
+          </div>
+          <div style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;">
+            <div style="padding:9px 12px;background:#f1f5f9;display:flex;justify-content:space-between;align-items:center;">
+              <strong style="font-size:12.5px;color:#0f2942;">Daftar Semua Aset Anomali (P0, P1, P2) <span class="count-tag" id="eqAnomCount">0</span></strong>
+              <span class="hint">Klik baris untuk grafik tren &amp; detail 4 kompartemen aset</span>
+            </div>
+            <div class="table-wrap" style="max-height:360px;overflow:auto;">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>No</th><th>Gardu Induk</th><th>Bay Trafo</th><th>Nama Kubikel</th>
+                    <th>Prioritas</th><th>TEV Maks (dB)</th><th>Ultrasonic (dBµV)</th>
+                    <th>Tren</th><th>Bulan Uji</th><th>Ringkasan Analisa</th>
+                  </tr>
+                </thead>
+                <tbody id="tbEqAnom"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div class="card">
         <div class="card-hdr">
           <div>
@@ -337,7 +398,7 @@
   </div>
 
   <script src="data.js?v=20261216c"></script>
-  <script src="app.js?v=20261217c"></script>
+  <script src="app.js?v=20261217d"></script>
   <script>window.SYNC_CFG = { localBase: 'http://localhost:8090', title: 'Dashboard PD Online Kubikel 20 kV', desc: 'Menarik data terbaru dari Google Sheets REKAPITULASI PD ONLINE (Jun–Des 2026), menghitung ulang prioritas EA Tech UltraTEV Plus², lalu publish otomatis ke GitHub Pages.' };</script>
   <script src="sync_widget.js?v=20261214_1"></script>
 </body>
