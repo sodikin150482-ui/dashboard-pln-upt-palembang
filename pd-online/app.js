@@ -75,13 +75,14 @@
   };
 
   const EQ_GROUPS = [
-    { key: 'INCOMING_ALL', label: 'Incoming (Kubikel + Kabel Incoming)' },
-    { key: 'PENYULANG',    label: 'Outgoing / Penyulang' },
-    { key: 'KOPEL',        label: 'Kopel / Bus Section' },
-    { key: 'BBVT',         label: 'Busbar VT / Metering' },
-    { key: 'BUSRISER',     label: 'Bus Riser' },
-    { key: 'PSGI',         label: 'PS GI / Trafo PS / Aux' },
-    { key: 'SPARE',        label: 'Spare / Lainnya' },
+    { key: 'INCOMING_KUB',   label: 'Kubikel Incoming' },
+    { key: 'INCOMING_KABEL', label: 'Kabel Incoming' },
+    { key: 'PENYULANG',      label: 'Outgoing / Penyulang' },
+    { key: 'KOPEL',          label: 'Kopel / Bus Section' },
+    { key: 'BBVT',           label: 'Busbar VT / Metering' },
+    { key: 'BUSRISER',       label: 'Bus Riser' },
+    { key: 'PSGI',           label: 'PS GI / Trafo PS / Aux' },
+    { key: 'SPARE',          label: 'Spare / Lainnya' },
   ];
 
   function matchesJenis(a, jenis) {
