@@ -73,17 +73,27 @@
     page: 1, pageSize: 50
   };
 
-  function classifyKubikel(a) {
+  function matchesJenis(a, jenis) {
+    if (!jenis) return true;
     const k = String(a.kub || '').toUpperCase().trim();
     const b = String(a.bay || '').toUpperCase().trim();
-    if (/^KABEL\b|KABEL\s*(INCOMING|POWER|OUTGOING|PHASA|TD)/i.test(k) || /^KABEL\b/i.test(b)) return 'KABEL';
-    if (/\bINCOMING\b|^INC\b|\bINC\s*(TRAFO|TRF|TF|SL|SEWA|#)/i.test(k)) return 'INCOMING';
-    if (/\bKOPEL\b|\bKOPLING\b|\bCOUPLER\b|\bBUS\s*SECTION\b|\bDISCONNECTING\b/i.test(k) || /^KOPEL\b/i.test(b)) return 'KOPEL';
-    if (/\bBBVT\b|\bBUSBAR\s*VT\b|\bBUS\s*VT\b|\bMETERING\b|^BUSBAR$/i.test(k)) return 'BBVT';
-    if (/\bBUS\s*RISER\b|\bBUSRISER\b/i.test(k)) return 'BUSRISER';
-    if (/\bPS\s*GI\b|\bTRAFO\s*PS\b|\bTRF\s*PS\b|\bAUX\b|\bUAT\b|\bPS\s*SCADA\b|\bPS\s*TD\b/i.test(k)) return 'PSGI';
-    if (/\bSPARE\b|\bEKS\b|\bEXS\b|\bINTERFACE\b/i.test(k)) return 'SPARE';
-    return 'PENYULANG';
+    const isKabel = /^KABEL\b|KABEL\s*(INCOMING|POWER|OUTGOING|PHASA|TD)/i.test(k) || /^KABEL\b/i.test(b);
+    const isIncText = /\bINCOMING\b|^INC\b|\bINC\s*(TRAFO|TRF|TF|SL|SEWA|TD|#)/i.test(k);
+    const isIncKabel = isKabel && (/INCOMING|\bINC\b|KABEL\s*TD/i.test(k + ' ' + b));
+    const isIncKub = !isKabel && isIncText;
+
+    if (jenis === 'INCOMING_ALL') return isIncKub || isIncKabel;
+    if (jenis === 'INCOMING_KUB') return isIncKub;
+    if (jenis === 'INCOMING_KABEL') return isIncKabel;
+    if (jenis === 'KABEL') return isKabel;
+    if (isKabel) return false;
+    if (/\bKOPEL\b|\bKOPLING\b|\bCOUPLER\b|\bBUS\s*SECTION\b|\bDISCONNECTING\b/i.test(k) || /^KOPEL\b/i.test(b)) return jenis === 'KOPEL';
+    if (/\bBBVT\b|\bBUSBAR\s*VT\b|\bBUS\s*VT\b|\bMETERING\b|^BUSBAR$/i.test(k)) return jenis === 'BBVT';
+    if (/\bBUS\s*RISER\b|\bBUSRISER\b/i.test(k)) return jenis === 'BUSRISER';
+    if (/\bPS\s*GI\b|\bTRAFO\s*PS\b|\bTRF\s*PS\b|\bAUX\b|\bUAT\b|\bPS\s*SCADA\b|\bPS\s*TD\b/i.test(k)) return jenis === 'PSGI';
+    if (/\bSPARE\b|\bEKS\b|\bEXS\b|\bINTERFACE\b/i.test(k)) return jenis === 'SPARE';
+    if (isIncKub) return false;
+    return jenis === 'PENYULANG';
   }
   const charts = {};
 
@@ -136,7 +146,7 @@
     const subset = DATA.assets.filter(a => {
       if (state.ultg && a.ultg !== state.ultg) return false;
       if (state.gi && a.gi !== state.gi) return false;
-      if (state.jenis && classifyKubikel(a) !== state.jenis) return false;
+      if (state.jenis && !matchesJenis(a, state.jenis)) return false;
       return true;
     });
     const kubs = [...new Set(subset.map(a => a.kub).filter(Boolean))].sort((x, y) => x.localeCompare(y));
@@ -149,7 +159,7 @@
     return DATA.assets.filter(a => {
       if (state.ultg && a.ultg !== state.ultg) return false;
       if (state.gi && a.gi !== state.gi) return false;
-      if (state.jenis && classifyKubikel(a) !== state.jenis) return false;
+      if (state.jenis && !matchesJenis(a, state.jenis)) return false;
       if (bq) {
         const bHay = `${a.bay || ''} ${a.kub || ''}`.toLowerCase();
         if (!bHay.includes(bq)) return false;
