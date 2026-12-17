@@ -164,7 +164,7 @@
     kubs.forEach(k => dl.insertAdjacentHTML('beforeend', `<option value="${esc(k)}"></option>`));
   }
 
-  function getFiltered() {
+  function getFiltered(ignorePrio = false) {
     const q = state.search.toLowerCase().trim();
     const bq = state.bay.toLowerCase().trim();
     return DATA.assets.filter(a => {
@@ -175,7 +175,7 @@
         const bHay = `${a.bay || ''} ${a.kub || ''}`.toLowerCase();
         if (!bHay.includes(bq)) return false;
       }
-      if (state.prio && a.prio !== state.prio) return false;
+      if (!ignorePrio && state.prio && a.prio !== state.prio) return false;
       if (state.comp && !(a.comps || []).includes(state.comp)) return false;
       if (state.trend && a.trend !== state.trend) return false;
       if (state.month && a.lastMonth !== state.month) return false;
@@ -192,15 +192,16 @@
   }
 
   function renderAll() {
-    const rows = getFiltered();
-    const p0 = rows.filter(r => r.prio === 'P0 - Kritis').length;
-    const p1 = rows.filter(r => r.prio === 'P1 - Urgent').length;
-    const p2 = rows.filter(r => r.prio === 'P2 - Waspada').length;
-    const p4 = rows.filter(r => r.prio === 'P4 - Normal').length;
-    const meas = rows.filter(r => r.prio !== 'Belum Diukur').length;
+    const kpiBase = getFiltered(true);
+    const rows = getFiltered(false);
+    const p0 = kpiBase.filter(r => r.prio === 'P0 - Kritis').length;
+    const p1 = kpiBase.filter(r => r.prio === 'P1 - Urgent').length;
+    const p2 = kpiBase.filter(r => r.prio === 'P2 - Waspada').length;
+    const p4 = kpiBase.filter(r => r.prio === 'P4 - Normal').length;
+    const meas = kpiBase.filter(r => r.prio !== 'Belum Diukur').length;
 
-    $('kTotal').textContent = rows.length;
-    $('kTotalSub').textContent = `${meas} terukur (${rows.length ? Math.round(meas * 100 / rows.length) : 0}%)`;
+    $('kTotal').textContent = kpiBase.length;
+    $('kTotalSub').textContent = `${meas} terukur (${kpiBase.length ? Math.round(meas * 100 / kpiBase.length) : 0}%)`;
     $('kP0').textContent = p0;
     $('kP1').textContent = p1;
     $('kP2').textContent = p2;
