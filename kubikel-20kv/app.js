@@ -81,6 +81,7 @@
     el('bPmt').textContent = ALL.filter(r => r.jenis === 'PMT 20 KV').length.toLocaleString('id-ID');
     el('bCt').textContent = ALL.filter(r => r.jenis === 'CT 20 KV').length.toLocaleString('id-ID');
     if (el('bPt')) el('bPt').textContent = ALL.filter(r => r.jenis === 'PT / VT 20 KV').length.toLocaleString('id-ID');
+    if (el('bKub')) el('bKub').textContent = ALL.filter(r => r.jenis === 'KUBIKEL 20 KV').length.toLocaleString('id-ID');
     el('bSiklus').textContent = LATEST.length.toLocaleString('id-ID');
 
     const ultgs = [...new Set(ALL.map(r => r.ultg).filter(Boolean))].sort();
@@ -101,6 +102,7 @@
       if (state.tab === 'pmt' && r.jenis !== 'PMT 20 KV') return false;
       if (state.tab === 'ct' && r.jenis !== 'CT 20 KV') return false;
       if (state.tab === 'pt' && r.jenis !== 'PT / VT 20 KV') return false;
+      if (state.tab === 'kubikel' && r.jenis !== 'KUBIKEL 20 KV') return false;
       if (state.ultg && r.ultg !== state.ultg) return false;
       if (state.gi && r.gi !== state.gi) return false;
       if (state.jenis && r.jenis !== state.jenis) return false;
@@ -135,6 +137,7 @@
       if (state.tab === 'pmt' && r.jenis !== 'PMT 20 KV') return false;
       if (state.tab === 'ct' && r.jenis !== 'CT 20 KV') return false;
       if (state.tab === 'pt' && r.jenis !== 'PT / VT 20 KV') return false;
+      if (state.tab === 'kubikel' && r.jenis !== 'KUBIKEL 20 KV') return false;
       if (state.ultg && r.ultg !== state.ultg) return false;
       if (state.gi && r.gi !== state.gi) return false;
       if (state.jenis && r.jenis !== state.jenis) return false;
@@ -176,6 +179,120 @@
     el('kPoorSub').textContent = `${pct(pr)} prioritas korektif`;
     el('kCrit').textContent = cr.toLocaleString('id-ID');
     el('kCritSub').textContent = `${pct(cr)} tindak lanjut segera`;
+  }
+
+  function renderHiPerEquip() {
+    const sec = el('hiPerEquipSection');
+    const grid = el('hiPerEquipGrid');
+    if (!sec || !grid) return;
+    const show = state.tab === 'overview';
+    sec.style.display = show ? '' : 'none';
+    if (!show) return;
+
+    const q = state.search.trim().toLowerCase();
+    const base = ALL.filter(r => {
+      if (state.ultg && r.ultg !== state.ultg) return false;
+      if (state.gi && r.gi !== state.gi) return false;
+      if (state.year && r.tahun !== state.year) return false;
+      if (q) {
+        const hay = `${r.ultg} ${r.gi} ${r.bay} ${r.peny} ${r.merk} ${r.sn} ${r.hi} ${r.trig} ${r.tgl}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    const equipDefs = [
+      { key: 'PMT 20 KV',     label: 'PMT 20 kV',     accent: '#d97706', bg: '#fffbeb', canvasId: 'chartEquipPmt' },
+      { key: 'CT 20 KV',      label: 'CT 20 kV',      accent: '#2563eb', bg: '#eff6ff', canvasId: 'chartEquipCt' },
+      { key: 'PT / VT 20 KV', label: 'PT / VT 20 kV', accent: '#7c3aed', bg: '#f5f3ff', canvasId: 'chartEquipPt' },
+      { key: 'KUBIKEL 20 KV', label: 'Kubikel 20 kV', accent: '#0d9488', bg: '#f0fdfa', canvasId: 'chartEquipKub' }
+    ];
+    const tiers = [
+      { k: '1 - Very Good', short: '1-VG',   c: '#0284c7', pillBg: '#e0f2fe', pillFg: '#0369a1' },
+      { k: '2 - Good',      short: '2-Good', c: '#16a34a', pillBg: '#dcfce7', pillFg: '#15803d' },
+      { k: '3 - Fair',      short: '3-Fair', c: '#eab308', pillBg: '#fef9c3', pillFg: '#a16207' },
+      { k: '4 - Poor',      short: '4-Poor', c: '#f97316', pillBg: '#ffedd5', pillFg: '#c2410c' },
+      { k: '5 - Critical',  short: '5-Crit', c: '#dc2626', pillBg: '#fee2e2', pillFg: '#b91c1c' },
+      { k: 'Belum Dinilai', short: 'Belum',  c: '#94a3b8', pillBg: '#f1f5f9', pillFg: '#475569' }
+    ];
+
+    if (el('hiEquipActiveTag')) {
+      el('hiEquipActiveTag').textContent = state.jenis ? `Filter aktif: ${state.jenis}${state.hi ? ' • ' + state.hi : ''}` : '';
+    }
+
+    grid.innerHTML = equipDefs.map(ed => {
+      const sub = base.filter(r => r.jenis === ed.key);
+      const scored = sub.filter(r => typeof r.score === 'number');
+      const avg = scored.length ? (scored.reduce((s, r) => s + r.score, 0) / scored.length) : 0;
+      const isActive = state.jenis === ed.key;
+      const pills = tiers.map(t => {
+        const cnt = sub.filter(r => r.hi === t.k).length;
+        const pAct = isActive && state.hi === t.k;
+        return `<button type="button" class="eq-hi-pill" data-jenis="${esc(ed.key)}" data-hi="${esc(t.k)}" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:3px 7px;border-radius:6px;font-size:10.5px;font-weight:700;background:${pAct ? t.c : t.pillBg};color:${pAct ? '#fff' : t.pillFg};border:1px solid ${pAct ? t.c : 'transparent'}"><span>${t.short}</span><span>${cnt.toLocaleString('id-ID')}</span></button>`;
+      }).join('');
+      return `
+        <div class="eq-hi-card" style="background:#fff;border:1.5px solid ${isActive ? ed.accent : '#e2e8f0'};border-top:4px solid ${ed.accent};border-radius:12px;padding:11px 12px;box-shadow:0 2px 8px rgba(15,41,66,0.05)">
+          <div class="eq-hi-head" data-jenis="${esc(ed.key)}" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px">
+            <div>
+              <div style="font-size:13px;font-weight:800;color:#0f2942">${ed.label}</div>
+              <div style="font-size:11px;color:#64748b">${sub.length.toLocaleString('id-ID')} unit • ${scored.length.toLocaleString('id-ID')} dinilai</div>
+            </div>
+            <div style="text-align:right;background:${ed.bg};border:1px solid ${ed.accent}33;border-radius:8px;padding:4px 8px">
+              <div style="font-size:16px;font-weight:800;color:${ed.accent};line-height:1.1">${avg.toFixed(1)}%</div>
+              <div style="font-size:9.5px;font-weight:700;color:#475569">HI Rata²</div>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:108px 1fr;gap:8px;align-items:center">
+            <div style="height:108px;position:relative"><canvas id="${ed.canvasId}"></canvas></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px">${pills}</div>
+          </div>
+        </div>`;
+    }).join('');
+
+    equipDefs.forEach(ed => {
+      const sub = base.filter(r => r.jenis === ed.key);
+      if (charts[ed.canvasId]) charts[ed.canvasId].destroy();
+      const cv = el(ed.canvasId);
+      if (!cv) return;
+      charts[ed.canvasId] = new Chart(cv, {
+        type: 'doughnut',
+        data: {
+          labels: tiers.map(t => t.short),
+          datasets: [{ data: tiers.map(t => sub.filter(r => r.hi === t.k).length), backgroundColor: tiers.map(t => t.c), borderWidth: 1 }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false, cutout: '48%',
+          plugins: { legend: { display: false } }
+        }
+      });
+    });
+
+    grid.querySelectorAll('.eq-hi-head').forEach(hd => {
+      hd.addEventListener('click', () => {
+        const j = hd.dataset.jenis;
+        state.jenis = (state.jenis === j && !state.hi) ? '' : j;
+        state.hi = '';
+        el('fJenis').value = state.jenis;
+        el('fHi').value = '';
+        state.page = 1;
+        renderAll();
+      });
+    });
+    grid.querySelectorAll('.eq-hi-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const j = btn.dataset.jenis;
+        const h = btn.dataset.hi;
+        if (state.jenis === j && state.hi === h) {
+          state.jenis = ''; state.hi = '';
+        } else {
+          state.jenis = j; state.hi = h;
+        }
+        el('fJenis').value = state.jenis;
+        el('fHi').value = state.hi;
+        state.page = 1;
+        renderAll();
+      });
+    });
   }
 
   function renderCharts(list) {
@@ -639,6 +756,7 @@
     renderYearStrip();
     const list = getFilteredRecords();
     renderKpis(list);
+    renderHiPerEquip();
     renderCharts(list);
     renderTrendAhiView(list);
     renderTable(list);
@@ -651,7 +769,7 @@
       btn.classList.add('active');
       state.tab = btn.dataset.tab;
       state.page = 1;
-      el('fJenis').disabled = (state.tab === 'pmt' || state.tab === 'ct' || state.tab === 'pt' || state.tab === 'siklus');
+      el('fJenis').disabled = (state.tab === 'pmt' || state.tab === 'ct' || state.tab === 'pt' || state.tab === 'kubikel' || state.tab === 'siklus');
       renderAll();
     });
   });
