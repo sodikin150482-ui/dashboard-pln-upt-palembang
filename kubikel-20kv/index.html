@@ -33,6 +33,7 @@
         <button class="nav-btn" data-tab="pmt">PMT 20 kV (<span id="bPmt">0</span>)</button>
         <button class="nav-btn" data-tab="ct">CT 20 kV (<span id="bCt">0</span>)</button>
         <button class="nav-btn" data-tab="pt">PT / VT 20 kV (<span id="bPt">0</span>)</button>
+        <button class="nav-btn" data-tab="kubikel">Kubikel 20 kV (<span id="bKub">0</span>)</button>
         <button class="nav-btn" data-tab="siklus">Siklus Har 2 Thn (<span id="bSiklus">0</span>)</button>
       </nav>
       <div class="topbar-actions">
@@ -40,7 +41,7 @@
           <summary class="btn btn-outline">Akses Spreadsheet &#9662;</summary>
           <div class="sheet-dropdown">
             <div class="sd-group">Google Sheets &amp; Sumber Data</div>
-            <a id="linkGsheet" href="https://docs.google.com/spreadsheets/d/1E1UxJlgsXFmot-BdGLVaH2mZblpJekHxKWQvQlelhMA/edit" target="_blank" rel="noopener">HASIL PENGUJIAN HAR PENYULANG 20 KV (23 TAB) &#8599;</a>
+            <a id="linkGsheet" href="https://docs.google.com/spreadsheets/d/1E1UxJlgsXFmot-BdGLVaH2mZblpJekHxKWQvQlelhMA/edit" target="_blank" rel="noopener">HASIL PENGUJIAN HAR PENYULANG 20 KV (30 TAB) &#8599;</a>
             <a href="https://docs.google.com/spreadsheets/d/1hk0ljysb5cKN27yPTYz4C6eqnotbOReWu0twOiST5Hw/edit" target="_blank" rel="noopener">TREND PENGUJIAN MTU UPT PALEMBANG &#8599;</a>
             <a href="https://docs.google.com/spreadsheets/d/185d3NWqWmHNnjIv9GFPtrL2L6MqE6h8XZnVzOGK_nCI/edit" target="_blank" rel="noopener">REKAPITULASI PD ONLINE KUBIKEL 20 KV &#8599;</a>
             <div class="sd-group">Dashboard Online Terkait</div>
@@ -71,11 +72,11 @@
           <label for="fHi">Health Index (SKDIR 520)</label>
           <select id="fHi">
             <option value="">Semua HI</option>
-            <option value="5 - Critical">5 - Critical (20%)</option>
-            <option value="4 - Poor">4 - Poor (40%)</option>
-            <option value="3 - Fair">3 - Fair (60%)</option>
-            <option value="2 - Good">2 - Good (80%)</option>
             <option value="1 - Very Good">1 - Very Good (100%)</option>
+            <option value="2 - Good">2 - Good (80%)</option>
+            <option value="3 - Fair">3 - Fair (60%)</option>
+            <option value="4 - Poor">4 - Poor (40%)</option>
+            <option value="5 - Critical">5 - Critical (20%)</option>
             <option value="Belum Dinilai">Belum Dinilai</option>
           </select>
         </div>
@@ -139,6 +140,15 @@
         <div class="kpi-value" id="kCrit">0</div>
         <div class="kpi-sub" id="kCritSub">Tindak lanjut segera</div>
       </div>
+    </section>
+
+    <!-- Health Index per Jenis Peralatan 20 kV (PMT, CT, PT/VT, KUBIKEL) -->
+    <section id="hiPerEquipSection" style="margin:12px 0 14px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px">
+        <span style="font-size:12.5px;font-weight:800;color:var(--navy)">Health Index (HI) per Jenis Peralatan 20 kV <span style="font-weight:500;color:#64748b;font-size:11.5px">(Klik kartu atau kelas HI untuk filter langsung)</span></span>
+        <span id="hiEquipActiveTag" style="font-size:11px;font-weight:700;color:#0369a1"></span>
+      </div>
+      <div id="hiPerEquipGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px"></div>
     </section>
 
     <!-- Charts Section (toggleable like Dashboard MTU) -->
@@ -269,6 +279,6 @@
   </div>
 
   <script src="data.js?v=20261221"></script>
-  <script src="app.js?v=20261215_6"></script>
+  <script src="app.js?v=20261221b"></script>
 </body>
 </html>
