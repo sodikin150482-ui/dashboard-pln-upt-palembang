@@ -72,6 +72,7 @@
     ultg: '', gi: '', jenis: '', insp: '', match: '', ahi: '', search: '',
     onlyUninspBay: true,
     cmpFilter: 'DIFF', cmpPage: 1,
+    actPrio: 'ALL', histDir: 'ALL', histPage: 1,
     page: 1, pageSize: 25
   };
   const AHI_ORDER = ['1 - Very Good', '2 - Good', '3 - Fair', '4 - Poor', '5 - Critical', 'Belum Dinilai'];
@@ -209,8 +210,11 @@
     el('bAssetCnt').textContent = `(${fmt(list.length)})`;
     const cmpDiffCnt = baseFull.filter(a => a.cmpStatus === 'Trend Lebih Buruk' || a.cmpStatus === 'PI Lebih Buruk').length;
     if (el('bCmpCnt')) el('bCmpCnt').textContent = `(${fmt(cmpDiffCnt)} beda)`;
+    const H = window.PI_HI_HISTORY;
+    if (el('bHistCnt') && H && H.summary) el('bHistCnt').textContent = `(${fmt(H.summary.p0 + H.summary.p1 + H.summary.p2)} TL)`;
 
     if (state.view === 'overview') renderOverview(baseFull);
+    else if (state.view === 'history') renderHistory();
     else if (state.view === 'compare') renderCompare(baseFull);
     else if (state.view === 'bays') renderBays(bays);
     else if (state.view === 'assets') renderAssets(list);
@@ -1106,10 +1110,153 @@
     }
   }
 
+  function renderHistory() {
+    const H = window.PI_HI_HISTORY;
+    if (!H) return;
+    const q = state.search.trim().toLowerCase();
+    const matchGlobal = r => {
+      if (state.ultg && r.ultg !== state.ultg) return false;
+      if (state.gi && r.gi !== state.gi) return false;
+      if (state.jenis && r.jenis !== state.jenis) return false;
+      if (q && ![r.tid, r.gi, r.bay, r.jenis, r.merk, r.trig, r.rec].join(' ').toLowerCase().includes(q)) return false;
+      return true;
+    };
+
+    const chgAll = (H.changes || []).filter(matchGlobal);
+    const actAll = (H.actionPlan || []).filter(matchGlobal);
+
+    const nBuruk = chgAll.filter(c => c.dir === 'MEMBURUK').length;
+    const nBaik  = chgAll.filter(c => c.dir === 'MEMBAIK').length;
+    const nP0    = actAll.filter(a => a.prio.startsWith('P0')).length;
+    const nP1    = actAll.filter(a => a.prio.startsWith('P1')).length;
+    const nP2    = actAll.filter(a => a.prio.startsWith('P2')).length;
+
+    if (el('hTotalChg')) el('hTotalChg').textContent = fmt(chgAll.length);
+    if (el('hRangeSub')) el('hRangeSub').textContent = `PLM: ${H.dateRange?.plm || '-'} | Babel: ${H.dateRange?.babel || '-'}`;
+    if (el('hMemburuk')) el('hMemburuk').textContent = fmt(nBuruk);
+    if (el('hMembaik'))  el('hMembaik').textContent  = fmt(nBaik);
+    if (el('hP0'))       el('hP0').textContent       = fmt(nP0);
+    if (el('hP1'))       el('hP1').textContent       = fmt(nP1);
+    if (el('hP2'))       el('hP2').textContent       = fmt(nP2);
+
+    // Chart 1: Timeline of 5-Critical & 4-Poor
+    const tl = H.timeline || [];
+    mkChart('chHistTrend', {
+      type: 'line',
+      data: {
+        labels: tl.map(t => t.date.slice(5)),
+        datasets: [
+          { label: '5 - Critical', data: tl.map(t => t.c), borderColor: '#dc2626', backgroundColor: 'rgba(220,38,38,.12)', fill: true, tension: 0.25, pointRadius: 3 },
+          { label: '4 - Poor',     data: tl.map(t => t.p), borderColor: '#f97316', backgroundColor: 'rgba(249,115,22,.10)', fill: true, tension: 0.25, pointRadius: 3 }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        scales: { y: { beginAtZero: true } },
+        plugins: { legend: { position: 'bottom', labels: { boxWidth: 11, font: { size: 11 } } } }
+      }
+    });
+
+    // Chart 2: Monthly Memburuk vs Membaik
+    const byMo = {};
+    chgAll.forEach(c => {
+      const m = c.date.slice(0, 7);
+      if (!byMo[m]) byMo[m] = { b: 0, g: 0 };
+      if (c.dir === 'MEMBURUK') byMo[m].b++;
+      else if (c.dir === 'MEMBAIK') byMo[m].g++;
+    });
+    const mos = Object.keys(byMo).sort();
+    mkChart('chHistMonthly', {
+      type: 'bar',
+      data: {
+        labels: mos,
+        datasets: [
+          { label: 'Memburuk', data: mos.map(m => byMo[m].b), backgroundColor: '#ef4444', borderRadius: 4 },
+          { label: 'Membaik',  data: mos.map(m => byMo[m].g), backgroundColor: '#10b981', borderRadius: 4 }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        scales: { y: { beginAtZero: true } },
+        plugins: { legend: { position: 'bottom', labels: { boxWidth: 11, font: { size: 11 } } } }
+      }
+    });
+
+    // Table 1: Prioritized Action Plan
+    const ap = state.actPrio || 'ALL';
+    const actFiltered = actAll.filter(a => {
+      if (ap === 'P0') return a.prio.startsWith('P0');
+      if (ap === 'P1') return a.prio.startsWith('P1');
+      if (ap === 'P2') return a.prio.startsWith('P2');
+      if (ap === 'RECENT') return a.recentDeg;
+      return true;
+    });
+    const prioPill = (p, rd) => {
+      const base = p.startsWith('P0') ? '<span class="pill pill-vp">P0 - Kritis</span>'
+        : p.startsWith('P1') ? '<span class="pill pill-p">P1 - Poor</span>'
+        : '<span class="pill pill-m">P2 - Belum 0%</span>';
+      return base + (rd ? ' <span class="pill pill-vp" style="font-size:10px">BARU MEMBURUK</span>' : '');
+    };
+    if (el('tbActionList')) {
+      el('tbActionList').innerHTML = actFiltered.map((a, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td style="white-space:nowrap">${prioPill(a.prio, a.recentDeg)}</td>
+          <td>${esc(a.ultg)}</td>
+          <td><strong>${esc(a.gi)}</strong></td>
+          <td class="col-wrap">${esc(a.bay)}</td>
+          <td><strong>${esc(a.jenis)}</strong></td>
+          <td>${esc(a.ph)}</td>
+          <td>${ahiPill(a.ahi)}</td>
+          <td class="col-wrap" style="font-size:11.5px;color:#475569">${esc(a.lastChange)}</td>
+          <td class="col-wrap" style="color:#c2410c;font-weight:600">${esc(a.trig)}</td>
+          <td class="col-wrap" style="font-size:12px;color:#0f2942">${esc(a.rec)}</td>
+        </tr>
+      `).join('') || '<tr><td colspan="11" style="text-align:center;color:#64748b;padding:24px">Tidak ada item tindak lanjut untuk filter ini.</td></tr>';
+    }
+
+    // Table 2: Change History Log (paginated)
+    const hd = state.histDir || 'ALL';
+    const chgFiltered = chgAll.filter(c => hd === 'ALL' || c.dir === hd);
+    const totalPages = Math.max(1, Math.ceil(chgFiltered.length / state.pageSize));
+    if (state.histPage > totalPages) state.histPage = totalPages;
+    const start = (state.histPage - 1) * state.pageSize;
+    const slice = chgFiltered.slice(start, start + state.pageSize);
+    if (el('histCountInfo')) el('histCountInfo').textContent = `Menampilkan ${fmt(slice.length)} dari ${fmt(chgFiltered.length)} perubahan`;
+    if (el('histPageInfo'))  el('histPageInfo').textContent  = `Halaman ${state.histPage} / ${totalPages}`;
+    if (el('btnHistPrev'))   el('btnHistPrev').disabled      = state.histPage <= 1;
+    if (el('btnHistNext'))   el('btnHistNext').disabled      = state.histPage >= totalPages;
+
+    const dirPill = d => d === 'MEMBURUK' ? '<span class="pill pill-vp">MEMBURUK &#8595;</span>'
+      : d === 'MEMBAIK' ? '<span class="pill pill-vg">MEMBAIK &#8593;</span>'
+      : d === 'BARU TERINSPEKSI' ? '<span class="pill pill-blue">BARU INSPEKSI</span>'
+      : `<span class="pill pill-u">${esc(d)}</span>`;
+
+    if (el('tbHistList')) {
+      el('tbHistList').innerHTML = slice.map((c, i) => `
+        <tr>
+          <td>${start + i + 1}</td>
+          <td style="white-space:nowrap"><strong>${esc(c.date)}</strong></td>
+          <td style="white-space:nowrap">${dirPill(c.dir)}</td>
+          <td>${esc(c.ultg)}</td>
+          <td><strong>${esc(c.gi)}</strong></td>
+          <td class="col-wrap">${esc(c.bay)}</td>
+          <td><strong>${esc(c.jenis)}</strong></td>
+          <td>${esc(c.ph)}</td>
+          <td>${ahiPill(c.oldAhi)}</td>
+          <td>${ahiPill(c.newAhi)}</td>
+          <td class="col-wrap" style="color:#c2410c;font-weight:600">${esc(c.trig)}</td>
+          <td class="col-wrap" style="font-size:12px">${esc(c.rec)}</td>
+        </tr>
+      `).join('') || '<tr><td colspan="12" style="text-align:center;color:#64748b;padding:24px">Tidak ada riwayat perubahan untuk filter ini.</td></tr>';
+    }
+  }
+
   function switchView(v) {
     state.view = v;
     document.querySelectorAll('#mainNav .nav-btn').forEach(b => b.classList.toggle('active', b.dataset.view === v));
     el('viewOverview').classList.toggle('hidden', v !== 'overview');
+    if (el('viewHistory')) el('viewHistory').classList.toggle('hidden', v !== 'history');
     if (el('viewCompare')) el('viewCompare').classList.toggle('hidden', v !== 'compare');
     el('viewBays').classList.toggle('hidden', v !== 'bays');
     el('viewAssets').classList.toggle('hidden', v !== 'assets');
@@ -1133,6 +1280,10 @@
   if (el('fCmpFilter')) el('fCmpFilter').addEventListener('change', e => { state.cmpFilter = e.target.value; state.cmpPage = 1; renderAll(); });
   if (el('btnCmpPrev')) el('btnCmpPrev').addEventListener('click', () => { if (state.cmpPage > 1) { state.cmpPage--; renderAll(); } });
   if (el('btnCmpNext')) el('btnCmpNext').addEventListener('click', () => { state.cmpPage++; renderAll(); });
+  if (el('fActPrio')) el('fActPrio').addEventListener('change', e => { state.actPrio = e.target.value; renderAll(); });
+  if (el('fHistDir')) el('fHistDir').addEventListener('change', e => { state.histDir = e.target.value; state.histPage = 1; renderAll(); });
+  if (el('btnHistPrev')) el('btnHistPrev').addEventListener('click', () => { if (state.histPage > 1) { state.histPage--; renderAll(); } });
+  if (el('btnHistNext')) el('btnHistNext').addEventListener('click', () => { state.histPage++; renderAll(); });
   document.querySelectorAll('.kpi-card[data-cmppick]').forEach(c => {
     c.addEventListener('click', () => {
       const k = c.dataset.cmppick;
