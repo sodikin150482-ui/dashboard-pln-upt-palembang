@@ -72,7 +72,7 @@
     ultg: '', gi: '', jenis: '', insp: '', match: '', ahi: '', search: '',
     onlyUninspBay: true,
     cmpFilter: 'DIFF', cmpPage: 1,
-    actPrio: 'ALL', histDir: 'ALL', histPage: 1,
+    actPrio: 'ALL', histDir: 'ALL', histDate: '', histMode: 'daily', histPage: 1,
     page: 1, pageSize: 25
   };
   const AHI_ORDER = ['1 - Very Good', '2 - Good', '3 - Fair', '4 - Poor', '5 - Critical', 'Belum Dinilai'];
@@ -1157,26 +1157,50 @@
       }
     });
 
-    // Chart 2: Monthly Memburuk vs Membaik
-    const byMo = {};
+    // Populate Daily Date dropdown (newest first)
+    const allDates = [...new Set(chgAll.map(c => c.date))].sort((a, b) => b.localeCompare(a));
+    if (el('fHistDate')) {
+      const curD = state.histDate;
+      el('fHistDate').innerHTML = '<option value="">Semua Tanggal (' + allDates.length + ' hari)</option>'
+        + allDates.map(d => `<option value="${d}">${d} (${chgAll.filter(c => c.date === d).length} perubahan)</option>`).join('');
+      if (allDates.includes(curD)) el('fHistDate').value = curD;
+      else { state.histDate = ''; el('fHistDate').value = ''; }
+    }
+
+    // Chart 2: Daily (default, last 30 dates) or Monthly Memburuk vs Membaik
+    const isDaily = (state.histMode !== 'monthly');
+    if (el('histBarTitle')) el('histBarTitle').textContent = isDaily ? 'Perubahan Status HI Harian (30 Tanggal Terakhir — Klik Batang untuk Filter)' : 'Perubahan Status HI per Bulan (Apr–Des 2026)';
+    if (el('btnHistDaily')) { el('btnHistDaily').style.background = isDaily ? '#0f2942' : ''; el('btnHistDaily').style.color = isDaily ? '#fff' : ''; }
+    if (el('btnHistMonthly')) { el('btnHistMonthly').style.background = !isDaily ? '#0f2942' : ''; el('btnHistMonthly').style.color = !isDaily ? '#fff' : ''; }
+
+    const grp = {};
     chgAll.forEach(c => {
-      const m = c.date.slice(0, 7);
-      if (!byMo[m]) byMo[m] = { b: 0, g: 0 };
-      if (c.dir === 'MEMBURUK') byMo[m].b++;
-      else if (c.dir === 'MEMBAIK') byMo[m].g++;
+      const k = isDaily ? c.date : c.date.slice(0, 7);
+      if (!grp[k]) grp[k] = { b: 0, g: 0 };
+      if (c.dir === 'MEMBURUK') grp[k].b++;
+      else if (c.dir === 'MEMBAIK') grp[k].g++;
     });
-    const mos = Object.keys(byMo).sort();
+    let keys = Object.keys(grp).sort();
+    if (isDaily && keys.length > 30) keys = keys.slice(-30);
     mkChart('chHistMonthly', {
       type: 'bar',
       data: {
-        labels: mos,
+        labels: isDaily ? keys.map(k => k.slice(5)) : keys,
         datasets: [
-          { label: 'Memburuk', data: mos.map(m => byMo[m].b), backgroundColor: '#ef4444', borderRadius: 4 },
-          { label: 'Membaik',  data: mos.map(m => byMo[m].g), backgroundColor: '#10b981', borderRadius: 4 }
+          { label: 'Memburuk', data: keys.map(k => grp[k].b), backgroundColor: '#ef4444', borderRadius: 4 },
+          { label: 'Membaik',  data: keys.map(k => grp[k].g), backgroundColor: '#10b981', borderRadius: 4 }
         ]
       },
       options: {
         responsive: true, maintainAspectRatio: false,
+        onClick: (evt, elems) => {
+          if (!isDaily || !elems || !elems.length) return;
+          const picked = keys[elems[0].index];
+          state.histDate = (state.histDate === picked) ? '' : picked;
+          if (el('fHistDate')) el('fHistDate').value = state.histDate;
+          state.histPage = 1;
+          renderHistory();
+        },
         scales: { y: { beginAtZero: true } },
         plugins: { legend: { position: 'bottom', labels: { boxWidth: 11, font: { size: 11 } } } }
       }
@@ -1215,9 +1239,9 @@
       `).join('') || '<tr><td colspan="11" style="text-align:center;color:#64748b;padding:24px">Tidak ada item tindak lanjut untuk filter ini.</td></tr>';
     }
 
-    // Table 2: Change History Log (paginated)
+    // Table 2: Change History Log (paginated, with Daily date filter)
     const hd = state.histDir || 'ALL';
-    const chgFiltered = chgAll.filter(c => hd === 'ALL' || c.dir === hd);
+    const chgFiltered = chgAll.filter(c => (hd === 'ALL' || c.dir === hd) && (!state.histDate || c.date === state.histDate));
     const totalPages = Math.max(1, Math.ceil(chgFiltered.length / state.pageSize));
     if (state.histPage > totalPages) state.histPage = totalPages;
     const start = (state.histPage - 1) * state.pageSize;
@@ -1281,7 +1305,10 @@
   if (el('btnCmpPrev')) el('btnCmpPrev').addEventListener('click', () => { if (state.cmpPage > 1) { state.cmpPage--; renderAll(); } });
   if (el('btnCmpNext')) el('btnCmpNext').addEventListener('click', () => { state.cmpPage++; renderAll(); });
   if (el('fActPrio')) el('fActPrio').addEventListener('change', e => { state.actPrio = e.target.value; renderAll(); });
+  if (el('fHistDate')) el('fHistDate').addEventListener('change', e => { state.histDate = e.target.value; state.histPage = 1; renderAll(); });
   if (el('fHistDir')) el('fHistDir').addEventListener('change', e => { state.histDir = e.target.value; state.histPage = 1; renderAll(); });
+  if (el('btnHistDaily')) el('btnHistDaily').addEventListener('click', () => { state.histMode = 'daily'; renderHistory(); });
+  if (el('btnHistMonthly')) el('btnHistMonthly').addEventListener('click', () => { state.histMode = 'monthly'; renderHistory(); });
   if (el('btnHistPrev')) el('btnHistPrev').addEventListener('click', () => { if (state.histPage > 1) { state.histPage--; renderAll(); } });
   if (el('btnHistNext')) el('btnHistNext').addEventListener('click', () => { state.histPage++; renderAll(); });
   document.querySelectorAll('.kpi-card[data-cmppick]').forEach(c => {
