@@ -73,6 +73,7 @@
     onlyUninspBay: true,
     cmpFilter: 'DIFF', cmpPage: 1,
     actPrio: 'ALL', histDir: 'ALL', histDate: '', histMode: 'daily', histPage: 1,
+    pivReg: 'ALL',
     page: 1, pageSize: 25
   };
   const AHI_ORDER = ['1 - Very Good', '2 - Good', '3 - Fair', '4 - Poor', '5 - Critical', 'Belum Dinilai'];
@@ -390,7 +391,86 @@
     });
   }
 
+  function renderPivotAhiTable(list) {
+    const tb = el('tbPivotAhi'), tf = el('tfPivotAhi');
+    if (!tb || !tf) return;
+    const reg = state.pivReg || 'ALL';
+    document.querySelectorAll('.piv-reg-btn').forEach(b => {
+      const act = b.dataset.pivreg === reg;
+      b.style.background = act ? '#0f2942' : '';
+      b.style.color = act ? '#fff' : '';
+    });
+    const subList = list.filter(a => {
+      if (reg === 'PLM') return a.matchStatus === 'Cocok PST & PI';
+      if (reg === 'BABEL') return a.matchStatus === 'Basis PI (Babel)';
+      return true;
+    });
+
+    const ROWS = [
+      { key: 'CAPACITOR', label: 'Capacitor' },
+      { key: 'PMT',       label: 'Circuit Breaker' },
+      { key: 'CT',        label: 'Current Transformer' },
+      { key: 'PMS',       label: 'Disconnecting Switch' },
+      { key: 'LA',        label: 'Lightning Arrester' },
+      { key: 'NGR',       label: 'Neutral Grounding Resistance' },
+      { key: 'CVT-PT',    label: 'Potential Transformer' },
+      { key: 'TRAFO',     label: 'Power Transformer' },
+      { key: 'REAKTOR',   label: 'Reactor' }
+    ];
+    const COLS = ['1 - Very Good', '2 - Good', '3 - Fair', '4 - Poor', '5 - Critical', 'Belum Dinilai'];
+    const tot = [0, 0, 0, 0, 0, 0, 0];
+
+    const cellStyle = (ci, val) => {
+      if (!val) return 'text-align:right;color:#cbd5e1';
+      const cols = ['#047857', '#15803d', '#b45309', '#c2410c', '#b91c1c', '#64748b'];
+      return `text-align:right;font-weight:700;cursor:pointer;color:${cols[ci]}`;
+    };
+
+    tb.innerHTML = ROWS.map(rw => {
+      const sub = subList.filter(a => a.jenis === rw.key);
+      const cnts = COLS.map(c => c === 'Belum Dinilai'
+        ? sub.filter(a => a.inspStatus === 'Belum Terinspeksi').length
+        : sub.filter(a => a.ahi === c).length);
+      const rowTot = sub.length;
+      cnts.forEach((v, i) => tot[i] += v);
+      tot[6] += rowTot;
+      return `<tr>
+        <td><strong>${esc(rw.label)}</strong></td>
+        ${cnts.map((v, i) => `<td style="${cellStyle(i, v)}" data-pivj="${rw.key}" data-piva="${COLS[i]}">${v ? fmt(v) : ''}</td>`).join('')}
+        <td style="text-align:right;font-weight:800;cursor:pointer;color:#0f2942" data-pivj="${rw.key}" data-piva="">${rowTot ? fmt(rowTot) : '0'}</td>
+      </tr>`;
+    }).join('');
+
+    tf.innerHTML = `<tr style="background:#e2e8f0;font-weight:800;border-top:2px solid #94a3b8;color:#0f172a">
+      <td>Grand Total</td>
+      ${tot.slice(0, 6).map(v => `<td style="text-align:right">${fmt(v)}</td>`).join('')}
+      <td style="text-align:right">${fmt(tot[6])}</td>
+    </tr>`;
+
+    tb.querySelectorAll('td[data-pivj]').forEach(td => {
+      td.addEventListener('click', () => {
+        if (!td.textContent.trim()) return;
+        state.jenis = td.dataset.pivj;
+        if (el('fJenis')) el('fJenis').value = state.jenis;
+        if (reg === 'PLM') state.match = 'Cocok PST & PI';
+        else if (reg === 'BABEL') state.match = 'Basis PI (Babel)';
+        else state.match = '';
+        if (el('fMatch')) el('fMatch').value = state.match;
+
+        const a = td.dataset.piva;
+        if (a === 'Belum Dinilai') { state.insp = 'Belum Terinspeksi'; state.ahi = ''; }
+        else if (a) { state.ahi = a; state.insp = ''; }
+        else { state.ahi = ''; state.insp = ''; }
+        if (el('fAhi')) el('fAhi').value = state.ahi;
+        if (el('fInsp')) el('fInsp').value = state.insp;
+        state.page = 1;
+        switchView('assets');
+      });
+    });
+  }
+
   function renderOverview(list) {
+    renderPivotAhiTable(list);
     renderMtuCards(list);
     // 1. Donut Status Pencocokan & Inspeksi
     const c1 = list.filter(a => a.matchStatus === 'Cocok PST & PI' && a.inspStatus === 'Sudah Terinspeksi').length;
@@ -1309,6 +1389,9 @@
   if (el('fHistDir')) el('fHistDir').addEventListener('change', e => { state.histDir = e.target.value; state.histPage = 1; renderAll(); });
   if (el('btnHistDaily')) el('btnHistDaily').addEventListener('click', () => { state.histMode = 'daily'; renderHistory(); });
   if (el('btnHistMonthly')) el('btnHistMonthly').addEventListener('click', () => { state.histMode = 'monthly'; renderHistory(); });
+  document.querySelectorAll('.piv-reg-btn').forEach(b => {
+    b.addEventListener('click', () => { state.pivReg = b.dataset.pivreg; renderAll(); });
+  });
   if (el('btnHistPrev')) el('btnHistPrev').addEventListener('click', () => { if (state.histPage > 1) { state.histPage--; renderAll(); } });
   if (el('btnHistNext')) el('btnHistNext').addEventListener('click', () => { state.histPage++; renderAll(); });
   document.querySelectorAll('.kpi-card[data-cmppick]').forEach(c => {
