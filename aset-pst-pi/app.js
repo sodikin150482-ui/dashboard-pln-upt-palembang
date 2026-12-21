@@ -433,19 +433,30 @@
         ? sub.filter(a => a.inspStatus === 'Belum Terinspeksi').length
         : sub.filter(a => a.ahi === c).length);
       const rowTot = sub.length;
+      const rowInsp = rowTot - cnts[5];
+      const inspPct = rowTot ? ((rowInsp / rowTot) * 100).toFixed(1) + '%' : '-';
+      const scored = sub.filter(a => HI_SCORE[a.ahi]);
+      const hiAvg = scored.length ? (scored.reduce((s, a) => s + HI_SCORE[a.ahi], 0) / scored.length).toFixed(1) + '%' : '-';
       cnts.forEach((v, i) => tot[i] += v);
       tot[6] += rowTot;
       return `<tr>
         <td><strong>${esc(rw.label)}</strong></td>
         ${cnts.map((v, i) => `<td style="${cellStyle(i, v)}" data-pivj="${rw.key}" data-piva="${COLS[i]}">${v ? fmt(v) : ''}</td>`).join('')}
         <td style="text-align:right;font-weight:800;cursor:pointer;color:#0f2942" data-pivj="${rw.key}" data-piva="">${rowTot ? fmt(rowTot) : '0'}</td>
+        <td style="text-align:right;font-weight:700;color:#0f766e">${inspPct}</td>
+        <td style="text-align:right;font-weight:800;color:#0f2942">${hiAvg}</td>
       </tr>`;
     }).join('');
 
+    const totInspPct = tot[6] ? (((tot[6] - tot[5]) / tot[6]) * 100).toFixed(1) + '%' : '-';
+    const allScored = subList.filter(a => HI_SCORE[a.ahi]);
+    const totHiAvg = allScored.length ? (allScored.reduce((s, a) => s + HI_SCORE[a.ahi], 0) / allScored.length).toFixed(1) + '%' : '-';
     tf.innerHTML = `<tr style="background:#e2e8f0;font-weight:800;border-top:2px solid #94a3b8;color:#0f172a">
       <td>Grand Total</td>
       ${tot.slice(0, 6).map(v => `<td style="text-align:right">${fmt(v)}</td>`).join('')}
       <td style="text-align:right">${fmt(tot[6])}</td>
+      <td style="text-align:right">${totInspPct}</td>
+      <td style="text-align:right">${totHiAvg}</td>
     </tr>`;
 
     tb.querySelectorAll('td[data-pivj]').forEach(td => {
@@ -614,6 +625,7 @@
       hiSum: acc.hiSum + r.hiSum, hiN: acc.hiN + r.hiN
     }), initHiObj());
 
+    if (el('tbJenisRekap')) {
     el('tbJenisRekap').innerHTML = rows.map(r => {
       const pNum = r.tot ? ((r.insp / r.tot) * 100) : 0;
       const p = pNum.toFixed(1);
@@ -671,6 +683,7 @@
         renderAll();
       });
     });
+    }
 
     // Rekap per ULTG Terpadu (Klik baris ULTG untuk expand rincian 9 Jenis MTU + klik angka AHI untuk drill-down)
     const uRekap = new Map();
