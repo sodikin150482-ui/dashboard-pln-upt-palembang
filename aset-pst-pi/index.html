@@ -626,8 +626,11 @@
         </div>
         <div class="chart-card">
           <div class="card-head">
-            <h3>Perubahan Status HI per Bulan (Memburuk vs Membaik)</h3>
-            <span class="card-tag">Apr–Des 2026</span>
+            <h3 id="histBarTitle">Perubahan Status HI Harian (30 Tanggal Terakhir)</h3>
+            <div style="display:flex;gap:6px;align-items:center">
+              <button type="button" id="btnHistDaily" class="btn-mini" style="background:#0f2942;color:#fff">Harian</button>
+              <button type="button" id="btnHistMonthly" class="btn-mini">Bulanan</button>
+            </div>
           </div>
           <div class="chart-wrap"><canvas id="chHistMonthly"></canvas></div>
         </div>
@@ -679,7 +682,10 @@
             <h3>Log Riwayat Perubahan Status HI (Antar Snapshot Power Inspect)</h3>
             <p class="table-sub">Menampilkan setiap perpindahan kelas AHI antar tanggal ekspor Power Inspect. <span id="histCountInfo" style="font-weight:700;color:#0f2942"></span></p>
           </div>
-          <div class="table-controls">
+          <div class="table-controls" style="display:flex;gap:8px;flex-wrap:wrap">
+            <select id="fHistDate" class="btn btn-outline btn-sm">
+              <option value="">Semua Tanggal (Harian)</option>
+            </select>
             <select id="fHistDir" class="btn btn-outline btn-sm">
               <option value="ALL">Semua Arah Perubahan</option>
               <option value="MEMBURUK">Memburuk (Degradasi)</option>
@@ -834,7 +840,7 @@
   </div>
 
   <script src="data.js?v=20261221c"></script>
-  <script src="hi_history.js?v=20261221"></script>
-  <script src="app.js?v=20261221c"></script>
+  <script src="hi_history.js?v=20261221d"></script>
+  <script src="app.js?v=20261221d"></script>
 </body>
 </html>
