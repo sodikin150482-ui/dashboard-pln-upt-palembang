@@ -208,6 +208,8 @@
                 <th style="text-align:right">5 - Critical</th>
                 <th style="text-align:right">Belum (0%)</th>
                 <th style="text-align:right">Grand Total</th>
+                <th style="text-align:right">% Inspeksi</th>
+                <th style="text-align:right">Skor HI (%)</th>
               </tr>
             </thead>
             <tbody id="tbPivotAhi"></tbody>
@@ -297,37 +299,6 @@
             <span class="card-tag">5-Tier PLN AHI</span>
           </div>
           <div class="chart-wrap"><canvas id="chHiMtuStack"></canvas></div>
-        </div>
-      </section>
-
-      <!-- Rekap per 9 MTU Utama (Jumlah MTU, Target Inspeksi, Realisasi, Belum, %) -->
-      <section class="table-card" style="margin-bottom:18px">
-        <div class="table-head">
-          <div>
-            <h3>Rekapitulasi Jumlah MTU Utama, Inspeksi, Realisasi &amp; Persentase (9 MTU Utama)</h3>
-            <p class="table-sub">Menampilkan jumlah aset Primary Operasi, target inspeksi, realisasi terinspeksi (&gt;0%), belum terinspeksi (0%), dan persentase realisasi. Klik baris MTU untuk memfilter daftar di bawah.</p>
-          </div>
-        </div>
-        <div class="table-responsive">
-          <table>
-            <thead>
-              <tr>
-                <th>Jenis MTU Utama</th>
-                <th>Jumlah MTU</th>
-                <th>Realisasi (&gt;0%)</th>
-                <th>Belum (0%)</th>
-                <th>% Inspeksi</th>
-                <th>1-VG</th>
-                <th>2-Good</th>
-                <th>3-Fair</th>
-                <th>4-Poor</th>
-                <th>5-Crit</th>
-                <th>Skor HI (%)</th>
-              </tr>
-            </thead>
-            <tbody id="tbJenisRekap"></tbody>
-            <tfoot id="tfJenisRekap"></tfoot>
-          </table>
         </div>
       </section>
 
@@ -874,6 +845,6 @@
 
   <script src="data.js?v=20261221h"></script>
   <script src="hi_history.js?v=20261221h"></script>
-  <script src="app.js?v=20261221f"></script>
+  <script src="app.js?v=20261221i"></script>
 </body>
 </html>
