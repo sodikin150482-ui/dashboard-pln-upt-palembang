@@ -217,7 +217,124 @@
     else if (state.view === 'kepatuhan') renderKepatuhan();
   }
 
+  function renderMtuCards(list) {
+    const grid = el('mtuHiGrid');
+    if (!grid) return;
+    const MTU_ORDER = [
+      { key: 'TRAFO',     label: 'TRAFO / IBT',  color: '#0f766e' },
+      { key: 'PMT',       label: 'PMT',          color: '#d97706' },
+      { key: 'CT',        label: 'CT',           color: '#2563eb' },
+      { key: 'CVT-PT',    label: 'CVT / PT',     color: '#7c3aed' },
+      { key: 'PMS',       label: 'PMS',          color: '#0284c7' },
+      { key: 'LA',        label: 'LA',           color: '#dc2626' },
+      { key: 'NGR',       label: 'NGR',          color: '#4f46e5' },
+      { key: 'REAKTOR',   label: 'REAKTOR',      color: '#059669' },
+      { key: 'CAPACITOR', label: 'CAPACITOR',    color: '#db2777' }
+    ];
+    const PILLS = [
+      { ahi: '1 - Very Good', short: '1-VG',   color: '#10b981' },
+      { ahi: '2 - Good',      short: '2-Good', color: '#84cc16' },
+      { ahi: '3 - Fair',      short: '3-Fair', color: '#facc15' },
+      { ahi: '4 - Poor',      short: '4-Poor', color: '#f97316' },
+      { ahi: '5 - Critical',  short: '5-Crit', color: '#ef4444' },
+      { ahi: 'BELUM_0',       short: 'Belum',  color: '#94a3b8' }
+    ];
+
+    const activeMtus = MTU_ORDER.filter(m => list.some(a => a.jenis === m.key));
+    grid.innerHTML = activeMtus.map(m => {
+      const sub = list.filter(a => a.jenis === m.key);
+      const tot = sub.length;
+      const insp = sub.filter(a => a.inspStatus === 'Sudah Terinspeksi').length;
+      const inspPct = tot ? ((insp / tot) * 100).toFixed(1) : '0.0';
+      const scored = sub.filter(a => HI_SCORE[a.ahi]);
+      const avgHi = scored.length ? (scored.reduce((s, a) => s + HI_SCORE[a.ahi], 0) / scored.length) : 0;
+      const scoreCls = avgHi >= 80 ? '' : avgHi >= 65 ? 'warn' : 'bad';
+      const cid = `chMtuCard_${m.key.replace(/[^A-Za-z0-9]/g, '')}`;
+
+      const pillsHtml = PILLS.map(p => {
+        const cnt = p.ahi === 'BELUM_0'
+          ? sub.filter(a => a.inspStatus === 'Belum Terinspeksi').length
+          : sub.filter(a => a.ahi === p.ahi).length;
+        return `<button type="button" class="mtu-hi-pill" data-mtu="${esc(m.key)}" data-ahi="${esc(p.ahi)}"><span class="lbl"><span class="dot" style="background:${p.color}"></span>${p.short}</span><span class="cnt">${fmt(cnt)}</span></button>`;
+      }).join('');
+
+      return `
+        <div class="mtu-hi-card" style="--mc:${m.color}">
+          <div class="mtu-hi-head" data-mtu-all="${esc(m.key)}" title="Klik untuk lihat semua ${esc(m.label)}">
+            <div>
+              <div class="mtu-hi-title">${esc(m.label)}</div>
+              <div class="mtu-hi-sub">${fmt(tot)} unit &bull; ${fmt(insp)} terinspeksi (${inspPct}%)</div>
+            </div>
+            <div class="mtu-hi-badges">
+              <span class="mtu-hi-score ${scoreCls}">HI ${avgHi.toFixed(1)}%</span>
+            </div>
+          </div>
+          <div class="mtu-hi-body">
+            <div class="mtu-hi-donut"><canvas id="${cid}"></canvas></div>
+            <div class="mtu-hi-pills">${pillsHtml}</div>
+          </div>
+        </div>`;
+    }).join('');
+
+    // Render mini doughnut chart for each MTU card
+    activeMtus.forEach(m => {
+      const sub = list.filter(a => a.jenis === m.key);
+      const cid = `chMtuCard_${m.key.replace(/[^A-Za-z0-9]/g, '')}`;
+      const vals = [
+        sub.filter(a => a.ahi === '1 - Very Good').length,
+        sub.filter(a => a.ahi === '2 - Good').length,
+        sub.filter(a => a.ahi === '3 - Fair').length,
+        sub.filter(a => a.ahi === '4 - Poor').length,
+        sub.filter(a => a.ahi === '5 - Critical').length,
+        sub.filter(a => a.inspStatus === 'Belum Terinspeksi').length
+      ];
+      mkChart(cid, {
+        type: 'doughnut',
+        data: {
+          labels: ['1 - Very Good', '2 - Good', '3 - Fair', '4 - Poor', '5 - Critical', 'Belum (0%)'],
+          datasets: [{ data: vals, backgroundColor: ['#10b981', '#84cc16', '#facc15', '#f97316', '#ef4444', '#cbd5e1'], borderWidth: 1.5, borderColor: '#fff' }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false, cutout: '58%',
+          plugins: { legend: { display: false }, tooltip: { enabled: true } }
+        }
+      });
+    });
+
+    // Click bindings
+    grid.querySelectorAll('[data-mtu-all]').forEach(hd => {
+      hd.addEventListener('click', () => {
+        state.jenis = hd.dataset.mtuAll;
+        state.ahi = '';
+        state.insp = '';
+        if (el('fJenis')) el('fJenis').value = state.jenis;
+        if (el('fAhi')) el('fAhi').value = '';
+        if (el('fInsp')) el('fInsp').value = '';
+        state.page = 1;
+        switchView('assets');
+      });
+    });
+    grid.querySelectorAll('.mtu-hi-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.jenis = btn.dataset.mtu;
+        if (el('fJenis')) el('fJenis').value = state.jenis;
+        if (btn.dataset.ahi === 'BELUM_0') {
+          state.insp = 'Belum Terinspeksi';
+          state.ahi = '';
+        } else {
+          state.ahi = btn.dataset.ahi;
+          state.insp = '';
+        }
+        if (el('fAhi')) el('fAhi').value = state.ahi;
+        if (el('fInsp')) el('fInsp').value = state.insp;
+        state.page = 1;
+        switchView('assets');
+      });
+    });
+  }
+
   function renderOverview(list) {
+    renderMtuCards(list);
     // 1. Donut Status Pencocokan & Inspeksi
     const c1 = list.filter(a => a.matchStatus === 'Cocok PST & PI' && a.inspStatus === 'Sudah Terinspeksi').length;
     const c2 = list.filter(a => a.matchStatus === 'Cocok PST & PI' && a.inspStatus === 'Belum Terinspeksi').length;
