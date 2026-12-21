@@ -158,6 +158,40 @@
       </div>
     </section>
 
+    <!-- AHI KPI Strip (VG -> G -> F -> P -> C + Skor AHI) -->
+    <section class="kpi-grid" style="margin-top:-6px">
+      <div class="kpi-card" style="border-top:3px solid #10b981;cursor:pointer" data-ahipick="1 - Very Good">
+        <div class="kpi-label">1 - Very Good (VG)</div>
+        <div class="kpi-value" id="kAhiVg" style="color:#047857">0</div>
+        <div class="kpi-sub" id="kAhiVgSub">0% &bull; Klik lihat aset</div>
+      </div>
+      <div class="kpi-card" style="border-top:3px solid #84cc16;cursor:pointer" data-ahipick="2 - Good">
+        <div class="kpi-label">2 - Good (G)</div>
+        <div class="kpi-value" id="kAhiG" style="color:#4d7c0f">0</div>
+        <div class="kpi-sub" id="kAhiGSub">0% &bull; Klik lihat aset</div>
+      </div>
+      <div class="kpi-card" style="border-top:3px solid #facc15;cursor:pointer" data-ahipick="3 - Fair">
+        <div class="kpi-label">3 - Fair (F)</div>
+        <div class="kpi-value" id="kAhiF" style="color:#b45309">0</div>
+        <div class="kpi-sub" id="kAhiFSub">0% &bull; Klik lihat aset</div>
+      </div>
+      <div class="kpi-card" style="border-top:3px solid #f97316;cursor:pointer" data-ahipick="4 - Poor">
+        <div class="kpi-label">4 - Poor (P)</div>
+        <div class="kpi-value" id="kAhiP" style="color:#c2410c">0</div>
+        <div class="kpi-sub" id="kAhiPSub">0% &bull; Klik lihat aset</div>
+      </div>
+      <div class="kpi-card" style="border-top:3px solid #ef4444;cursor:pointer" data-ahipick="5 - Critical">
+        <div class="kpi-label">5 - Critical (C)</div>
+        <div class="kpi-value" id="kAhiC" style="color:#b91c1c">0</div>
+        <div class="kpi-sub" id="kAhiCSub">0% &bull; Klik lihat aset</div>
+      </div>
+      <div class="kpi-card kpi-navy" style="cursor:pointer" data-ahipick="Belum Dinilai">
+        <div class="kpi-label">Rata-rata Skor AHI</div>
+        <div class="kpi-value" id="kAhiAvg">0%</div>
+        <div class="kpi-sub" id="kAhiAvgSub">0 belum dinilai</div>
+      </div>
+    </section>
+
     <!-- VIEW 1: OVERVIEW & PENCOCOKAN -->
     <div id="viewOverview">
       <!-- Pengelompokan HI & Realisasi per 9 MTU Utama -->
@@ -845,6 +879,6 @@
 
   <script src="data.js?v=20261221j"></script>
   <script src="hi_history.js?v=20261221j"></script>
-  <script src="app.js?v=20261221j"></script>
+  <script src="app.js?v=20261221k"></script>
 </body>
 </html>
