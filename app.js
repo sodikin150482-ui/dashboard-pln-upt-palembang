@@ -65,7 +65,8 @@
     });
   }
   const DATA = window.MTU_DASHBOARD_DATA;
-  const ALL = DATA.assets;
+  const is20kVSwitchgear = a => ['PMT', 'CT', 'CVT-PT', 'PT'].includes(a.mtu) && (/^(20|22|24|6\.3|6,3)(\s*kv)?$/i.test(String(a.kv ?? '').trim()) || /CUBICLE|KUBIKEL/i.test(String(a.bay ?? '')));
+  const ALL = (DATA.assets || []).filter(a => !is20kVSwitchgear(a));
   const MTUS = DATA.meta.mtus;
   const AHI_ORDER = ['1 - Very Good', '2 - Good', '3 - Fair', '4 - Poor', '5 - Critical', 'Belum Dinilai'];
   const AHI_COLORS = {
