@@ -183,6 +183,39 @@
         .mtu-hi-pill .lbl{display:flex;align-items:center;gap:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
         .mtu-hi-pill .cnt{font-weight:800;color:#0f172a}
       </style>
+      <!-- Matriks Ringkas AHI per Jenis Aset (Gaya Pivot Power Inspect: Gabungan / Palembang / Bangka Belitung) -->
+      <section class="table-card" style="margin-bottom:18px">
+        <div class="table-head">
+          <div>
+            <h3>Matriks Health Index (HI) per Jenis Aset — Palembang &amp; Bangka Belitung</h3>
+            <p class="table-sub">Format ringkas seperti Pivot Power Inspect. Klik tombol wilayah untuk membandingkan <strong>Gabungan</strong>, <strong>Palembang (Sumsel)</strong>, atau <strong>Bangka Belitung</strong> &bull; Klik angka sel untuk membuka daftar peralatannya.</p>
+          </div>
+          <div class="table-controls" style="display:flex;gap:6px;flex-wrap:wrap">
+            <button type="button" class="btn-mini piv-reg-btn" data-pivreg="ALL" style="background:#0f2942;color:#fff">Gabungan (Plg + Babel)</button>
+            <button type="button" class="btn-mini piv-reg-btn" data-pivreg="PLM">Palembang (Sumsel)</button>
+            <button type="button" class="btn-mini piv-reg-btn" data-pivreg="BABEL">Bangka Belitung</button>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table id="tblPivotAhi">
+            <thead>
+              <tr>
+                <th style="text-align:left">Jenis Aset</th>
+                <th style="text-align:right">1 - Very Good</th>
+                <th style="text-align:right">2 - Good</th>
+                <th style="text-align:right">3 - Fair</th>
+                <th style="text-align:right">4 - Poor</th>
+                <th style="text-align:right">5 - Critical</th>
+                <th style="text-align:right">Belum (0%)</th>
+                <th style="text-align:right">Grand Total</th>
+              </tr>
+            </thead>
+            <tbody id="tbPivotAhi"></tbody>
+            <tfoot id="tfPivotAhi"></tfoot>
+          </table>
+        </div>
+      </section>
+
       <div class="section-toolbar">
         <span class="section-lbl">Pengelompokan Health Index (HI) &amp; Realisasi Inspeksi per MTU Utama (Klik MTU / Kelas HI untuk Filter)</span>
         <button type="button" class="btn-mini" onclick="var g=document.getElementById('mtuHiGrid');g.classList.toggle('is-collapsed');this.textContent=g.classList.contains('is-collapsed')?'Tampilkan Kartu MTU':'Sembunyikan Kartu MTU'">Sembunyikan Kartu MTU</button>
@@ -841,6 +874,6 @@
 
   <script src="data.js?v=20261221c"></script>
   <script src="hi_history.js?v=20261221d"></script>
-  <script src="app.js?v=20261221d"></script>
+  <script src="app.js?v=20261221e"></script>
 </body>
 </html>
