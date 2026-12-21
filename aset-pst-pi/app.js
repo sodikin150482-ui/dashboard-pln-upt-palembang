@@ -235,7 +235,9 @@
       { key: 'LA',        label: 'LA',           color: '#dc2626' },
       { key: 'NGR',       label: 'NGR',          color: '#4f46e5' },
       { key: 'REAKTOR',   label: 'REAKTOR',      color: '#059669' },
-      { key: 'CAPACITOR', label: 'CAPACITOR',    color: '#db2777' }
+      { key: 'CAPACITOR', label: 'CAPACITOR',    color: '#db2777' },
+      { key: 'BATERE',    label: 'BATERE',       color: '#ea580c' },
+      { key: 'RECTIFIER', label: 'RECTIFIER',    color: '#0891b2' }
     ];
     const PILLS = [
       { ahi: '1 - Very Good', short: '1-VG',   color: '#10b981' },
@@ -416,7 +418,9 @@
       { key: 'NGR',       label: 'Neutral Grounding Resistance' },
       { key: 'CVT-PT',    label: 'Potential Transformer' },
       { key: 'TRAFO',     label: 'Power Transformer' },
-      { key: 'REAKTOR',   label: 'Reactor' }
+      { key: 'REAKTOR',   label: 'Reactor' },
+      { key: 'BATERE',    label: 'Substation Battery' },
+      { key: 'RECTIFIER', label: 'Substation Rectifier' }
     ];
     const COLS = ['1 - Very Good', '2 - Good', '3 - Fair', '4 - Poor', '5 - Critical', 'Belum Dinilai'];
     const tot = [0, 0, 0, 0, 0, 0, 0];
@@ -564,7 +568,7 @@
     });
 
     // 6. Grafik HI / AHI per 9 MTU Utama (Stacked Bar)
-    const MTU_ORDER = ['TRAFO', 'REAKTOR', 'CAPACITOR', 'LA', 'PMT', 'CT', 'CVT-PT', 'PMS', 'NGR'];
+    const MTU_ORDER = ['TRAFO', 'REAKTOR', 'CAPACITOR', 'LA', 'PMT', 'CT', 'CVT-PT', 'PMS', 'NGR', 'BATERE', 'RECTIFIER'];
     mkChart('chHiMtuStack', {
       type: 'bar',
       data: {
