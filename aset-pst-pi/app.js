@@ -61,7 +61,8 @@
   }
 
   const DATA = window.ASET_PST_PI_DATA;
-  const ASSETS = DATA.assets || [];
+  const is20kVSwitchgear = a => ['PMT', 'CT', 'CVT-PT', 'PT'].includes(a.jenis) && (/^(20|22|24|6\.3|6,3)(\s*kv)?$/i.test(String(a.teg ?? '').trim()) || /CUBICLE|KUBIKEL/i.test(String(a.bay ?? '')));
+  const ASSETS = (DATA.assets || []).filter(a => !is20kVSwitchgear(a));
   const KEP = DATA.kepatuhan || [];
   const el = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
