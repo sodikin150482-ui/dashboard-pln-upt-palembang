@@ -949,8 +949,51 @@
       el('tbAssetTrig').innerHTML = '<tr><td colspan="4" style="text-align:center;color:#15803d;font-weight:600;padding:16px">Tidak ada parameter pemicu anomali — seluruh komponen uji berada dalam batas normal (' + esc(a.ahi) + ').</td></tr>';
     }
     if (el('mAssetTrendBox')) {
+      let extraHtml = '';
+      // 1. Riwayat Perubahan Status HI Aset Ini (Status Sebelumnya -> Sesudah)
+      const H = window.PI_HI_HISTORY;
+      const histItems = (H && H.changes) ? H.changes.filter(c => String(c.tid) === String(a.tid)) : [];
+      const dirBadge = d => d === 'MEMBURUK' ? '<span class="pill pill-vp">MEMBURUK &#8595;</span>'
+        : d === 'MEMBAIK' ? '<span class="pill pill-vg">MEMBAIK &#8593;</span>'
+        : '<span class="pill pill-blue">' + esc(d) + '</span>';
+      if (histItems.length) {
+        extraHtml += `
+          <div style="margin-bottom:12px">
+            <div style="font-size:13px;font-weight:700;color:var(--navy);margin-bottom:6px">Riwayat Perubahan Status HI Aset Ini (${histItems.length} perubahan — Status Sebelumnya &rarr; Sesudah)</div>
+            <div style="border:1px solid #e2e8f0;border-radius:8px;overflow:hidden">
+              <table style="width:100%;font-size:11.5px;border-collapse:collapse">
+                <thead>
+                  <tr style="background:#0f2942;color:#fff">
+                    <th style="padding:6px 8px;text-align:left">Tgl Sebelum &rarr; Berubah</th>
+                    <th style="padding:6px 8px;text-align:left">Arah</th>
+                    <th style="padding:6px 8px;text-align:left">Status Sebelumnya</th>
+                    <th style="padding:6px 8px;text-align:left">Status Sesudah</th>
+                    <th style="padding:6px 8px;text-align:left">Pemicu</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${histItems.map(c => `
+                    <tr style="border-top:1px solid #e2e8f0">
+                      <td style="padding:6px 8px;white-space:nowrap">${esc(c.prevDate || '-')} &rarr; <strong>${esc(c.date)}</strong></td>
+                      <td style="padding:6px 8px;white-space:nowrap">${dirBadge(c.dir)}</td>
+                      <td style="padding:6px 8px">${ahiPill(c.oldAhi)}</td>
+                      <td style="padding:6px 8px">${ahiPill(c.newAhi)}</td>
+                      <td style="padding:6px 8px;color:#c2410c;font-weight:600">${esc(c.trig || '-')}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>`;
+      } else {
+        extraHtml += `
+          <div style="margin-bottom:12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:9px 12px;font-size:12px;color:#475569">
+            <strong>Riwayat Status HI Sebelumnya:</strong> Stabil pada ${ahiPill(a.ahi)} (belum ada perubahan kelas AHI antar snapshot Power Inspect 2026).
+          </div>`;
+      }
+      // 2. Perbandingan dengan Trend Pengujian MTU
       if (a.trAhi && a.trAhi !== 'Tidak di Trend') {
-        el('mAssetTrendBox').innerHTML = `
+        extraHtml += `
           <div style="font-size:13px;font-weight:700;color:var(--navy);margin-bottom:6px">Perbandingan dengan Trend Pengujian MTU (Norm AHI 2024)</div>
           <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:#f0f9ff;border:1px solid #bae6fd;border-radius:8px;padding:10px 12px;font-size:12px">
             <span><strong>Status Compare:</strong> ${cmpPill(a.cmpStatus)}</span>
@@ -960,9 +1003,8 @@
             <div style="width:100%;margin-top:2px"><strong>Parameter Pemicu Trend MTU:</strong> ${a.trTrig && a.trTrig !== '-' ? '<span style="color:#b91c1c;font-weight:600">' + esc(a.trTrig) + '</span>' : '<span style="color:#15803d">Tidak ada anomali</span>'}</div>
           </div>
         `;
-      } else {
-        el('mAssetTrendBox').innerHTML = '';
       }
+      el('mAssetTrendBox').innerHTML = extraHtml;
     }
     el('mAssetMeta').innerHTML = `<strong>Status Aset:</strong> ${esc(a.assetStatus || 'Operasi')}${a.pstKode && a.pstKode !== '-' ? ' (PST KD ' + esc(a.pstKode) + ')' : ''} &nbsp;&bull;&nbsp; <strong>Techidentno:</strong> <code>${esc(a.tid)}</code> &nbsp;&bull;&nbsp; <strong>Merk / Tipe:</strong> ${esc(a.merk)} / ${esc(a.tipe)} &nbsp;&bull;&nbsp; <strong>Serial ID:</strong> ${esc(a.sn)} &nbsp;&bull;&nbsp; <strong>Tahun:</strong> ${esc(a.thn)}`;
     el('assetModal').classList.remove('hidden');
@@ -1337,7 +1379,7 @@
     };
     if (el('tbActionList')) {
       el('tbActionList').innerHTML = actFiltered.map((a, i) => `
-        <tr>
+        <tr data-act-tid="${esc(a.tid)}" style="cursor:pointer" title="Klik untuk melihat detail &amp; riwayat status HI sebelumnya">
           <td>${i + 1}</td>
           <td style="white-space:nowrap">${prioPill(a.prio, a.recentDeg)}</td>
           <td>${esc(a.ultg)}</td>
@@ -1351,6 +1393,12 @@
           <td class="col-wrap" style="font-size:12px;color:#0f2942">${esc(a.rec)}</td>
         </tr>
       `).join('') || '<tr><td colspan="11" style="text-align:center;color:#64748b;padding:24px">Tidak ada item tindak lanjut untuk filter ini.</td></tr>';
+      el('tbActionList').querySelectorAll('tr[data-act-tid]').forEach(tr => {
+        tr.addEventListener('click', () => {
+          const found = ASSETS.find(x => String(x.tid) === tr.dataset.actTid);
+          if (found) openAssetModal(found);
+        });
+      });
     }
 
     // Table 2: Change History Log (paginated, with Daily date filter)
@@ -1372,7 +1420,7 @@
 
     if (el('tbHistList')) {
       el('tbHistList').innerHTML = slice.map((c, i) => `
-        <tr>
+        <tr data-hist-tid="${esc(c.tid)}" style="cursor:pointer" title="Klik untuk melihat detail &amp; seluruh riwayat status HI aset ini">
           <td>${start + i + 1}</td>
           <td style="white-space:nowrap"><strong>${esc(c.date)}</strong></td>
           <td style="white-space:nowrap">${dirPill(c.dir)}</td>
@@ -1387,6 +1435,12 @@
           <td class="col-wrap" style="font-size:12px">${esc(c.rec)}</td>
         </tr>
       `).join('') || '<tr><td colspan="12" style="text-align:center;color:#64748b;padding:24px">Tidak ada riwayat perubahan untuk filter ini.</td></tr>';
+      el('tbHistList').querySelectorAll('tr[data-hist-tid]').forEach(tr => {
+        tr.addEventListener('click', () => {
+          const found = ASSETS.find(x => String(x.tid) === tr.dataset.histTid);
+          if (found) openAssetModal(found);
+        });
+      });
     }
   }
 
