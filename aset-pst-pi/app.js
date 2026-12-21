@@ -301,6 +301,59 @@
       });
     });
 
+    // Render 2 summary charts based on 9 MTU Utama (Inspection Stack + Average HI %)
+    const mtuLabels = activeMtus.map(m => m.label);
+    const mtuKeys   = activeMtus.map(m => m.key);
+    const mtuInsp   = activeMtus.map(m => list.filter(a => a.jenis === m.key && a.inspStatus === 'Sudah Terinspeksi').length);
+    const mtuUninsp = activeMtus.map(m => list.filter(a => a.jenis === m.key && a.inspStatus === 'Belum Terinspeksi').length);
+    const mtuHiAvg  = activeMtus.map(m => {
+      const sc = list.filter(a => a.jenis === m.key && HI_SCORE[a.ahi]);
+      return sc.length ? Number((sc.reduce((s, a) => s + HI_SCORE[a.ahi], 0) / sc.length).toFixed(1)) : 0;
+    });
+    const onMtuBarClick = (evt, elems) => {
+      if (!elems || !elems.length) return;
+      const key = mtuKeys[elems[0].index];
+      if (!key) return;
+      state.jenis = key; state.ahi = ''; state.insp = '';
+      if (el('fJenis')) el('fJenis').value = key;
+      if (el('fAhi')) el('fAhi').value = '';
+      if (el('fInsp')) el('fInsp').value = '';
+      state.page = 1;
+      switchView('assets');
+    };
+    mkChart('chMtuInspStack', {
+      type: 'bar',
+      data: {
+        labels: mtuLabels,
+        datasets: [
+          { label: 'Sudah Terinspeksi', data: mtuInsp, backgroundColor: '#10b981', borderRadius: 4 },
+          { label: 'Belum Terinspeksi', data: mtuUninsp, backgroundColor: '#ef4444', borderRadius: 4 }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false, onClick: onMtuBarClick,
+        scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } },
+        plugins: { legend: { position: 'bottom', labels: { boxWidth: 11, font: { size: 11 } } } }
+      }
+    });
+    mkChart('chMtuHiScore', {
+      type: 'bar',
+      data: {
+        labels: mtuLabels,
+        datasets: [{
+          label: 'Rata-rata Skor HI (%)',
+          data: mtuHiAvg,
+          backgroundColor: mtuHiAvg.map(v => v >= 85 ? '#10b981' : v >= 75 ? '#0284c7' : v >= 65 ? '#f59e0b' : '#ef4444'),
+          borderRadius: 6
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false, onClick: onMtuBarClick,
+        scales: { y: { beginAtZero: true, max: 110, title: { display: true, text: 'Skor HI (%)' } } },
+        plugins: { legend: { display: false } }
+      }
+    });
+
     // Click bindings
     grid.querySelectorAll('[data-mtu-all]').forEach(hd => {
       hd.addEventListener('click', () => {
