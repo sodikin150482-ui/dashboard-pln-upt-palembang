@@ -320,7 +320,8 @@
       { label: 'Rata-rata Semua 20 kV', fn: y => avgScore(list.filter(r => r.tahun === y)), c: '#0f2942', w: 3, dash: [] },
       { label: 'PMT 20 KV', fn: y => avgScore(list.filter(r => r.tahun === y && r.jenis === 'PMT 20 KV')), c: '#d97706', w: 2, dash: [] },
       { label: 'CT 20 KV', fn: y => avgScore(list.filter(r => r.tahun === y && r.jenis === 'CT 20 KV')), c: '#2563eb', w: 2, dash: [] },
-      { label: 'PT / VT 20 KV', fn: y => avgScore(list.filter(r => r.tahun === y && r.jenis === 'PT / VT 20 KV')), c: '#7c3aed', w: 2, dash: [4, 3] }
+      { label: 'PT / VT 20 KV', fn: y => avgScore(list.filter(r => r.tahun === y && r.jenis === 'PT / VT 20 KV')), c: '#7c3aed', w: 2, dash: [4, 3] },
+      { label: 'KUBIKEL 20 KV', fn: y => avgScore(list.filter(r => r.tahun === y && r.jenis === 'KUBIKEL 20 KV')), c: '#0d9488', w: 2, dash: [2, 2] }
     ];
     if (charts.yr) charts.yr.destroy();
     charts.yr = new Chart(el('chartYearTrend'), {
@@ -339,8 +340,8 @@
       }
     });
 
-    // 3. Rata-rata HI (%) per ULTG
-    const ultgs = ['ULTG BOOMBARU', 'ULTG KERAMASAN', 'ULTG BORANG', 'ULTG BETUNG'];
+    // 3. Rata-rata HI (%) per ULTG (6 ULTG: Sumsel & Bangka Belitung)
+    const ultgs = ['ULTG BOOMBARU', 'ULTG KERAMASAN', 'ULTG BORANG', 'ULTG BETUNG', 'ULTG BANGKA', 'ULTG BELITUNG'];
     const uAvg = ultgs.map(u => {
       const sub = list.filter(r => r.ultg === u && typeof r.score === 'number');
       return sub.length ? Number((sub.reduce((s, r) => s + r.score, 0) / sub.length).toFixed(1)) : 0;
@@ -413,7 +414,8 @@
           { label: 'Semua 20 kV', data: yrs.map(y => avgScore(list.filter(r => r.tahun === y))), borderColor: '#0f2942', borderWidth: 3, tension: 0.25, pointRadius: 4, spanGaps: true },
           { label: 'PMT 20 KV', data: yrs.map(y => avgScore(list.filter(r => r.tahun === y && r.jenis === 'PMT 20 KV'))), borderColor: '#d97706', borderWidth: 2, tension: 0.25, pointRadius: 4, spanGaps: true },
           { label: 'CT 20 KV', data: yrs.map(y => avgScore(list.filter(r => r.tahun === y && r.jenis === 'CT 20 KV'))), borderColor: '#2563eb', borderWidth: 2, tension: 0.25, pointRadius: 4, spanGaps: true },
-          { label: 'PT / VT 20 KV', data: yrs.map(y => avgScore(list.filter(r => r.tahun === y && r.jenis === 'PT / VT 20 KV'))), borderColor: '#7c3aed', borderWidth: 2, borderDash: [4, 3], tension: 0.25, pointRadius: 4, spanGaps: true }
+          { label: 'PT / VT 20 KV', data: yrs.map(y => avgScore(list.filter(r => r.tahun === y && r.jenis === 'PT / VT 20 KV'))), borderColor: '#7c3aed', borderWidth: 2, borderDash: [4, 3], tension: 0.25, pointRadius: 4, spanGaps: true },
+          { label: 'KUBIKEL 20 KV', data: yrs.map(y => avgScore(list.filter(r => r.tahun === y && r.jenis === 'KUBIKEL 20 KV'))), borderColor: '#0d9488', borderWidth: 2, borderDash: [2, 2], tension: 0.25, pointRadius: 4, spanGaps: true }
         ]
       },
       options: { responsive: true, maintainAspectRatio: false, scales: { y: { min: 60, max: 105 } }, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } } } }
@@ -698,6 +700,10 @@
       rows.push(['Tahanan Isolasi Primer - Sekunder (MΩ)', r.iso2R, r.iso2S, r.iso2T, '≥ 20 MΩ (>1 MΩ/kV)']);
       rows.push(['Error Rasio (%)', r.errR, r.errST, '-', '< 1,2% (≤ 0,5% VG)']);
     } else {
+      rows.push(['Tasol Busbar R/S/T - Ground (MΩ)', r.iso1R, r.iso1S, r.iso1T, '≥ 20 MΩ (>1.000 MΩ VG)']);
+      rows.push(['Tasol Busbar R-S / S-T / R-T (MΩ)', r.iso2R, r.iso2S, r.iso2T, '≥ 20 MΩ (>1 MΩ/kV)']);
+      rows.push(['Takon Busbar (μΩ)', r.ktkR, r.ktkS, r.ktkT, '≤ 100 μΩ (≤ 50 μΩ VG)']);
+      rows.push(['Tahanan Pentanahan Panel (Ω)', r.gnd ?? '-', '-', '-', '< 1 Ω (SKDIR 0520-2)']);
       rows.push(['Pemeriksaan Fisik Kubikel 20 kV', 'Lulus / Bersih', '-', '-', 'FR-TRS-BOT-115']);
     }
     el('mParamTbody').innerHTML = rows.map(rw => `<tr><td><strong>${rw[0]}</strong></td><td>${fmtNum(rw[1])}</td><td>${fmtNum(rw[2])}</td><td>${fmtNum(rw[3])}</td><td style="color:#64748b">${rw[4]}</td></tr>`).join('');
