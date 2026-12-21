@@ -159,6 +159,35 @@
 
     <!-- VIEW 1: OVERVIEW & PENCOCOKAN -->
     <div id="viewOverview">
+      <!-- Pengelompokan HI & Realisasi per 9 MTU Utama -->
+      <style>
+        .mtu-hi-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:18px}
+        @media(max-width:1100px){.mtu-hi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+        @media(max-width:680px){.mtu-hi-grid{grid-template-columns:1fr}}
+        .mtu-hi-card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:12px 14px;box-shadow:0 1px 3px rgba(15,23,42,.04);display:flex;flex-direction:column;gap:10px;border-top:3px solid var(--mc,#0284c7);transition:box-shadow .15s,transform .15s}
+        .mtu-hi-card:hover{box-shadow:0 6px 16px rgba(15,23,42,.08);transform:translateY(-1px)}
+        .mtu-hi-head{display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer}
+        .mtu-hi-title{font-size:14px;font-weight:800;color:#0f2942;display:flex;align-items:center;gap:6px}
+        .mtu-hi-sub{font-size:11px;color:#64748b;font-weight:600}
+        .mtu-hi-badges{display:flex;align-items:center;gap:6px}
+        .mtu-hi-score{font-size:12.5px;font-weight:800;padding:3px 8px;border-radius:999px;background:#ecfdf5;color:#047857}
+        .mtu-hi-score.warn{background:#fef3c7;color:#b45309}
+        .mtu-hi-score.bad{background:#fee2e2;color:#b91c1c}
+        .mtu-hi-body{display:flex;align-items:center;gap:12px}
+        .mtu-hi-donut{width:84px;height:84px;flex:0 0 84px;position:relative}
+        .mtu-hi-pills{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;flex:1}
+        .mtu-hi-pill{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:4px 7px;border-radius:7px;border:1px solid #e2e8f0;background:#f8fafc;font-size:11px;font-weight:600;color:#334155;cursor:pointer;transition:all .12s}
+        .mtu-hi-pill:hover{background:#eff6ff;border-color:#93c5fd;color:#0f2942}
+        .mtu-hi-pill .dot{width:7px;height:7px;border-radius:50%;flex:0 0 7px}
+        .mtu-hi-pill .lbl{display:flex;align-items:center;gap:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .mtu-hi-pill .cnt{font-weight:800;color:#0f172a}
+      </style>
+      <div class="section-toolbar">
+        <span class="section-lbl">Pengelompokan Health Index (HI) &amp; Realisasi Inspeksi per MTU Utama (Klik MTU / Kelas HI untuk Filter)</span>
+        <button type="button" class="btn-mini" onclick="var g=document.getElementById('mtuHiGrid');g.classList.toggle('is-collapsed');this.textContent=g.classList.contains('is-collapsed')?'Tampilkan Kartu MTU':'Sembunyikan Kartu MTU'">Sembunyikan Kartu MTU</button>
+      </div>
+      <section class="mtu-hi-grid" id="mtuHiGrid"></section>
+
       <div class="section-toolbar">
         <span class="section-lbl">Grafik Pencocokan Aset PST &harr; Power Inspect &amp; Cakupan Inspeksi</span>
         <button type="button" class="btn-mini" onclick="var g=document.getElementById('ovChartsGrid');g.classList.toggle('is-collapsed');this.textContent=g.classList.contains('is-collapsed')?'Tampilkan Grafik':'Sembunyikan Grafik'">Sembunyikan Grafik</button>
@@ -647,6 +676,6 @@
   </div>
 
   <script src="data.js?v=20261221"></script>
-  <script src="app.js?v=20261216_15"></script>
+  <script src="app.js?v=20261221a"></script>
 </body>
 </html>
