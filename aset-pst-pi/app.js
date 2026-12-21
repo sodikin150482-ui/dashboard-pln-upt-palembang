@@ -197,7 +197,23 @@
     const pct = n => tot ? ((n / tot) * 100).toFixed(1) + '%' : '0%';
 
     el('kTotal').textContent = fmt(tot);
-    el('kTotalSub').textContent = `Primary Operasi • 9 MTU Utama`;
+    el('kTotalSub').textContent = `Operasi • 11 MTU (incl. Batere & Rectifier)`;
+
+    // Update AHI KPI Strip (VG -> G -> F -> P -> C + Rata-rata Skor AHI)
+    const nVg = baseFull.filter(a => a.ahi === '1 - Very Good').length;
+    const nG  = baseFull.filter(a => a.ahi === '2 - Good').length;
+    const nF  = baseFull.filter(a => a.ahi === '3 - Fair').length;
+    const nP  = baseFull.filter(a => a.ahi === '4 - Poor').length;
+    const nC  = baseFull.filter(a => a.ahi === '5 - Critical').length;
+    const nBd = tot - (nVg + nG + nF + nP + nC);
+    const scoredN = nVg + nG + nF + nP + nC;
+    const avgAhiVal = scoredN ? ((nVg * 100 + nG * 80 + nF * 60 + nP * 40 + nC * 20) / scoredN).toFixed(1) + '%' : '0%';
+    if (el('kAhiVg')) { el('kAhiVg').textContent = fmt(nVg); el('kAhiVgSub').textContent = `${pct(nVg)} • Klik lihat aset`; }
+    if (el('kAhiG'))  { el('kAhiG').textContent  = fmt(nG);  el('kAhiGSub').textContent  = `${pct(nG)} • Klik lihat aset`; }
+    if (el('kAhiF'))  { el('kAhiF').textContent  = fmt(nF);  el('kAhiFSub').textContent  = `${pct(nF)} • Klik lihat aset`; }
+    if (el('kAhiP'))  { el('kAhiP').textContent  = fmt(nP);  el('kAhiPSub').textContent  = `${pct(nP)} • Klik lihat aset`; }
+    if (el('kAhiC'))  { el('kAhiC').textContent  = fmt(nC);  el('kAhiCSub').textContent  = `${pct(nC)} • Klik lihat aset`; }
+    if (el('kAhiAvg')) { el('kAhiAvg').textContent = avgAhiVal; el('kAhiAvgSub').textContent = `${fmt(nBd)} belum dinilai (0%)`; }
     el('kInsp').textContent = fmt(insp);
     el('kInspSub').textContent = `${pct(insp)} Kualitas Data > 0%`;
     el('kUninsp').textContent = fmt(uninsp);
@@ -1460,6 +1476,23 @@
       if (k === 'match') { state.match = (state.match === 'Cocok PST & PI') ? '' : 'Cocok PST & PI'; el('fMatch').value = state.match; renderAll(); return; }
       if (k === 'babel') { state.match = (state.match === 'Basis PI (Babel)') ? '' : 'Basis PI (Babel)'; el('fMatch').value = state.match; renderAll(); return; }
       state.insp = state.match = ''; el('fInsp').value = el('fMatch').value = ''; renderAll();
+    });
+  });
+
+  document.querySelectorAll('.kpi-card[data-ahipick]').forEach(c => {
+    c.addEventListener('click', () => {
+      const a = c.dataset.ahipick;
+      if (a === 'Belum Dinilai') {
+        state.insp = 'Belum Terinspeksi';
+        state.ahi = '';
+      } else {
+        state.ahi = a;
+        state.insp = '';
+      }
+      if (el('fAhi')) el('fAhi').value = state.ahi;
+      if (el('fInsp')) el('fInsp').value = state.insp;
+      state.page = 1;
+      switchView('assets');
     });
   });
 
