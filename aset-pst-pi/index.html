@@ -43,6 +43,7 @@
     <div class="topbar-nav-row">
       <nav class="main-nav" id="mainNav">
         <button class="nav-btn active" data-view="overview">Overview &amp; Pencocokan</button>
+        <button class="nav-btn" data-view="history">Riwayat HI &amp; Tindak Lanjut <span id="bHistCnt" style="opacity:.85"></span></button>
         <button class="nav-btn" data-view="compare">Compare HI (PI vs Trend) <span id="bCmpCnt" style="opacity:.85"></span></button>
         <button class="nav-btn" data-view="bays">Bay Belum Terinspeksi <span id="bBayCnt" style="opacity:.85"></span></button>
         <button class="nav-btn" data-view="assets">Daftar Peralatan <span id="bAssetCnt" style="opacity:.85"></span></button>
@@ -580,6 +581,142 @@
       </section>
     </div>
 
+    <!-- VIEW 5: RIWAYAT PERUBAHAN HI & TINDAK LANJUT -->
+    <div id="viewHistory" class="hidden">
+      <section class="kpi-grid" style="margin-bottom:18px">
+        <div class="kpi-card kpi-navy">
+          <div class="kpi-label">Total Perubahan Status HI</div>
+          <div class="kpi-value" id="hTotalChg">0</div>
+          <div class="kpi-sub" id="hRangeSub">78 snapshot Apr–Des 2026</div>
+        </div>
+        <div class="kpi-card kpi-red">
+          <div class="kpi-label">Status HI Memburuk</div>
+          <div class="kpi-value" id="hMemburuk">0</div>
+          <div class="kpi-sub">Degradasi kelas AHI</div>
+        </div>
+        <div class="kpi-card kpi-green">
+          <div class="kpi-label">Status HI Membaik</div>
+          <div class="kpi-value" id="hMembaik">0</div>
+          <div class="kpi-sub">Perbaikan kelas AHI</div>
+        </div>
+        <div class="kpi-card kpi-pink">
+          <div class="kpi-label">Tindak Lanjut P0 (Critical)</div>
+          <div class="kpi-value" id="hP0">0</div>
+          <div class="kpi-sub">5 - Critical &bull; Segera</div>
+        </div>
+        <div class="kpi-card kpi-orange">
+          <div class="kpi-label">Tindak Lanjut P1 (Poor)</div>
+          <div class="kpi-value" id="hP1">0</div>
+          <div class="kpi-sub">4 - Poor &bull; Korektif &le;1 thn</div>
+        </div>
+        <div class="kpi-card kpi-yellow">
+          <div class="kpi-label">P2 Belum Terinspeksi (0%)</div>
+          <div class="kpi-value" id="hP2">0</div>
+          <div class="kpi-sub">Lengkapi inspeksi &amp; input PI</div>
+        </div>
+      </section>
+
+      <section class="charts-grid" style="margin-bottom:18px">
+        <div class="chart-card">
+          <div class="card-head">
+            <h3>Tren Jumlah Aset Kritis (5-Crit) &amp; Poor (4-Poor)</h3>
+            <span class="card-tag">Historis Power Inspect 2026</span>
+          </div>
+          <div class="chart-wrap"><canvas id="chHistTrend"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="card-head">
+            <h3>Perubahan Status HI per Bulan (Memburuk vs Membaik)</h3>
+            <span class="card-tag">Apr–Des 2026</span>
+          </div>
+          <div class="chart-wrap"><canvas id="chHistMonthly"></canvas></div>
+        </div>
+      </section>
+
+      <!-- Tabel 1: Daftar Tindak Lanjut Prioritas -->
+      <section class="table-card" style="margin-bottom:18px">
+        <div class="table-head">
+          <div>
+            <h3>Daftar Tindak Lanjut Prioritas (P0 Critical &rarr; P1 Poor &rarr; P2 Belum Terinspeksi)</h3>
+            <p class="table-sub">Otomatis menggabungkan kondisi AHI terbaru (21 Des 2026), tanda <strong>BARU MEMBURUK</strong>, parameter pemicu, dan rekomendasi teknis per MTU.</p>
+          </div>
+          <div class="table-controls">
+            <select id="fActPrio" class="btn btn-outline btn-sm">
+              <option value="ALL">Semua Prioritas (P0 + P1 + P2)</option>
+              <option value="P0">P0 - Kritis (5 - Critical)</option>
+              <option value="P1">P1 - Poor (4 - Poor)</option>
+              <option value="P2">P2 - Belum Terinspeksi (0%)</option>
+              <option value="RECENT">Hanya yang Baru Memburuk (Nov–Des)</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Prioritas</th>
+                <th>ULTG</th>
+                <th>Gardu Induk</th>
+                <th>Bay</th>
+                <th>MTU</th>
+                <th>Ph</th>
+                <th>AHI Saat Ini</th>
+                <th>Riwayat Perubahan Terakhir</th>
+                <th>Parameter Pemicu AHI</th>
+                <th>Rekomendasi Tindak Lanjut</th>
+              </tr>
+            </thead>
+            <tbody id="tbActionList"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Tabel 2: Log Riwayat Perubahan Status HI -->
+      <section class="table-card">
+        <div class="table-head">
+          <div>
+            <h3>Log Riwayat Perubahan Status HI (Antar Snapshot Power Inspect)</h3>
+            <p class="table-sub">Menampilkan setiap perpindahan kelas AHI antar tanggal ekspor Power Inspect. <span id="histCountInfo" style="font-weight:700;color:#0f2942"></span></p>
+          </div>
+          <div class="table-controls">
+            <select id="fHistDir" class="btn btn-outline btn-sm">
+              <option value="ALL">Semua Arah Perubahan</option>
+              <option value="MEMBURUK">Memburuk (Degradasi)</option>
+              <option value="MEMBAIK">Membaik (Perbaikan)</option>
+              <option value="BARU TERINSPEKSI">Baru Terinspeksi</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Tanggal</th>
+                <th>Arah</th>
+                <th>ULTG</th>
+                <th>Gardu Induk</th>
+                <th>Bay</th>
+                <th>MTU</th>
+                <th>Ph</th>
+                <th>AHI Sebelum</th>
+                <th>AHI Sesudah</th>
+                <th>Parameter Pemicu</th>
+                <th>Tindak Lanjut</th>
+              </tr>
+            </thead>
+            <tbody id="tbHistList"></tbody>
+          </table>
+        </div>
+        <div class="pagination">
+          <button id="btnHistPrev" class="btn btn-outline btn-sm">&larr; Sebelumnya</button>
+          <span id="histPageInfo">Halaman 1 / 1</span>
+          <button id="btnHistNext" class="btn btn-outline btn-sm">Berikutnya &rarr;</button>
+        </div>
+      </section>
+    </div>
+
     <!-- VIEW 4: KEPATUHAN INSPEKSI PI 2026 -->
     <div id="viewKepatuhan" class="hidden">
       <section class="charts-grid" style="margin-bottom:18px">
@@ -697,6 +834,7 @@
   </div>
 
   <script src="data.js?v=20261221c"></script>
-  <script src="app.js?v=20261221b"></script>
+  <script src="hi_history.js?v=20261221"></script>
+  <script src="app.js?v=20261221c"></script>
 </body>
 </html>
