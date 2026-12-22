@@ -959,6 +959,13 @@
       if (histItems.length) {
         extraHtml += `
           <div style="margin-bottom:12px">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">
+              <div style="font-size:13px;font-weight:700;color:var(--navy)">Grafik Tren Perubahan Status HI Aset Ini (${histItems.length} perubahan)</div>
+              <div style="font-size:11px;color:#64748b">Atas = Membaik (1-VG) &bull; Bawah = Memburuk (5-Crit)</div>
+            </div>
+            <div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px;margin-bottom:10px">
+              <div style="height:195px;position:relative"><canvas id="chAssetHistTrend"></canvas></div>
+            </div>
             <div style="font-size:13px;font-weight:700;color:var(--navy);margin-bottom:6px">Riwayat Perubahan Status HI Aset Ini (${histItems.length} perubahan — Status Sebelumnya &rarr; Sesudah)</div>
             <div style="border:1px solid #e2e8f0;border-radius:8px;overflow:hidden">
               <table style="width:100%;font-size:11.5px;border-collapse:collapse">
@@ -1008,6 +1015,71 @@
     }
     el('mAssetMeta').innerHTML = `<strong>Status Aset:</strong> ${esc(a.assetStatus || 'Operasi')}${a.pstKode && a.pstKode !== '-' ? ' (PST KD ' + esc(a.pstKode) + ')' : ''} &nbsp;&bull;&nbsp; <strong>Techidentno:</strong> <code>${esc(a.tid)}</code> &nbsp;&bull;&nbsp; <strong>Merk / Tipe:</strong> ${esc(a.merk)} / ${esc(a.tipe)} &nbsp;&bull;&nbsp; <strong>Serial ID:</strong> ${esc(a.sn)} &nbsp;&bull;&nbsp; <strong>Tahun:</strong> ${esc(a.thn)}`;
     el('assetModal').classList.remove('hidden');
+
+    // Render asset HI trend chart after modal is visible so canvas dimensions are accurate
+    if (el('chAssetHistTrend')) {
+      const H = window.PI_HI_HISTORY;
+      const histItems = (H && H.changes) ? H.changes.filter(c => String(c.tid) === String(a.tid)) : [];
+      const sortedHist = [...histItems].sort((x, y) => String(x.date).localeCompare(String(y.date)));
+      const pts = [];
+      if (sortedHist.length && sortedHist[0].prevDate) {
+        pts.push({ date: sortedHist[0].prevDate, ahi: sortedHist[0].oldAhi, trig: 'Status awal sebelum perubahan' });
+      }
+      sortedHist.forEach(c => pts.push({ date: c.date, ahi: c.newAhi, trig: c.trig || '-' }));
+      const hasZero = pts.some(p => !(p.ahi in HI_SCORE));
+      mkChart('chAssetHistTrend', {
+        type: 'line',
+        data: {
+          labels: pts.map(p => p.date),
+          datasets: [{
+            label: 'Status HI / AHI',
+            data: pts.map(p => HI_SCORE[p.ahi] ?? 0),
+            stepped: 'after',
+            borderColor: '#0f2942',
+            borderWidth: 2,
+            backgroundColor: 'rgba(15,41,66,0.06)',
+            fill: true,
+            pointRadius: 5.5,
+            pointHoverRadius: 7.5,
+            pointBackgroundColor: pts.map(p => AHI_COLORS[p.ahi] || '#94a3b8'),
+            pointBorderColor: '#ffffff',
+            pointBorderWidth: 1.5
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: { ticks: { font: { size: 10 }, maxRotation: 45, autoSkip: true } },
+            y: {
+              min: hasZero ? 0 : 10,
+              max: 110,
+              ticks: {
+                stepSize: 20,
+                font: { size: 10.5, weight: '600' },
+                callback: v => ({ 100: '1 - Very Good', 80: '2 - Good', 60: '3 - Fair', 40: '4 - Poor', 20: '5 - Critical', 0: 'Belum (0%)' })[v] || ''
+              },
+              grid: { color: 'rgba(148,163,184,0.2)' }
+            }
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: ctx => {
+                  const p = pts[ctx.dataIndex];
+                  return `Status: ${p.ahi}`;
+                },
+                afterLabel: ctx => {
+                  const p = pts[ctx.dataIndex];
+                  return p.trig && p.trig !== '-' ? `Pemicu: ${p.trig}` : '';
+                }
+              }
+            }
+          }
+        }
+      });
+    }
   }
 
   function renderAssets(list) {
