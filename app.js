@@ -829,7 +829,7 @@
       .filter(x => toNum(x.m.p3) !== null || toNum(x.m.p2) !== null || toNum(x.m.p1) !== null);
 
     const pillsWrap = el('mMetricPills');
-    pillsWrap.innerHTML = `<button class="metric-pill active" data-idx="ALL">Semua Grafik (${validMetrics.length})</button>`
+    pillsWrap.innerHTML = `<button class="metric-pill active" data-idx="ALL">Semua Gabungan (${validMetrics.length})</button>`
       + a.m.map((m, i) => {
         const l1 = evalMtuParamLevel(a.mtu, m.n, m.p1, a.teg, a.bay);
         const dot = l1 === 5 ? ' <span style="color:#dc2626">●</span>' : l1 === 4 ? ' <span style="color:#ea580c">●</span>' : '';
@@ -839,7 +839,7 @@
     const selectMetricView = idxVal => {
       pillsWrap.querySelectorAll('.metric-pill').forEach(x => x.classList.toggle('active', x.dataset.idx === String(idxVal)));
       if (String(idxVal) === 'ALL') {
-        drawAllDetailCharts(a, validMetrics, evalMtuParamCond, selectMetricView);
+        drawCombinedDetailChart(a, validMetrics, selectMetricView);
       } else {
         drawDetailChart(a, Number(idxVal));
       }
@@ -853,95 +853,88 @@
   }
   window.openMtuAssetModal = openModal;
 
-  let allModalCharts = [];
-  function clearAllModalCharts() {
-    allModalCharts.forEach(ch => { try { ch.destroy(); } catch {} });
-    allModalCharts = [];
-  }
+  const MULTI_PALETTE = [
+    '#0284c7', '#dc2626', '#16a34a', '#ea580c', '#7c3aed', '#0d9488',
+    '#d97706', '#db2777', '#2563eb', '#65a30d', '#be123c', '#0891b2',
+    '#4f46e5', '#b45309', '#059669', '#9333ea', '#e11d48', '#0369a1',
+    '#ca8a04', '#15803d', '#c2410c', '#6d28d9'
+  ];
 
-  function drawAllDetailCharts(a, validMetrics, evalCondFn, onPickMetric) {
-    clearAllModalCharts();
+  function drawCombinedDetailChart(a, validMetrics, onPickMetric) {
     if (charts.detail) { charts.detail.destroy(); charts.detail = null; }
-    const grid = el('mAllChartsGrid');
-    const single = el('mSingleChartWrap');
-    if (single) single.classList.add('hidden');
-    if (!grid) return;
-    grid.classList.remove('hidden');
-
-    if (!validMetrics.length) {
-      grid.innerHTML = '<div style="grid-column:1/-1;padding:18px;text-align:center;color:#64748b;font-size:12px">Belum ada data numerik pengujian 3 periode untuk aset ini.</div>';
-      return;
+    const hint = el('mChartHint');
+    if (hint) {
+      hint.innerHTML = 'Menampilkan <strong>semua parameter dalam 1 grafik gabungan</strong> (skala relatif 0–100% agar tren tiap parameter terbaca jelas; arahkan kursor untuk nilai asli). <strong>Klik tombol parameter di atas atau garis grafik</strong> untuk membuka grafik per bagian.';
     }
-
     const toNum = v => (v === '-' || v === '' || v === null || v === undefined || isNaN(Number(v))) ? null : Number(v);
-    const isOltc = name => /oltc/i.test(String(name || ''));
-    const labelsMain = [`P3 (${a.d3 || '-'})`, `P2 (${a.d2 || '-'})`, `P1 (${a.d1 || '-'})`];
-    const labelsOltc = ['2024', '2025', '2026 / Ulang'];
+    const labels = [`P3 (${a.d3 || '-'})`, `P2 (${a.d2 || '-'})`, `P1 (${a.d1 || '-'})`];
 
-    grid.innerHTML = validMetrics.map((x, k) => {
-      const bdr = x.l1 === 5 ? '#fca5a5' : x.l1 === 4 ? '#fdba74' : x.l1 === 3 ? '#fde047' : '#e2e8f0';
-      const bg  = x.l1 >= 4 ? '#fffbfb' : '#ffffff';
-      const cond = evalCondFn(a.mtu, x.m.n, x.m.p1, a.teg, a.bay);
-      return `
-        <div class="mini-trend-card" data-midx="${x.i}" title="Klik untuk perbesar grafik ${esc(x.m.n)}" style="background:${bg};border:1px solid ${bdr};border-radius:10px;padding:8px 10px;cursor:pointer;box-shadow:0 1px 2px rgba(15,23,42,.04)">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px">
-            <div style="font-size:11.5px;font-weight:700;color:#0f2942;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.m.n)}</div>
-            <div>${cond !== '-' ? cond : ''}</div>
-          </div>
-          <div style="height:130px;position:relative"><canvas id="mMiniCh_${k}"></canvas></div>
-        </div>
-      `;
-    }).join('');
-
-    validMetrics.forEach((x, k) => {
-      const pts = [toNum(x.m.p3), toNum(x.m.p2), toNum(x.m.p1)];
-      const col = x.l1 === 5 ? '#dc2626' : x.l1 === 4 ? '#ea580c' : x.l1 === 3 ? '#d97706' : '#00a2b9';
-      const fillCol = x.l1 === 5 ? 'rgba(220,38,38,0.12)' : x.l1 === 4 ? 'rgba(234,88,12,0.12)' : x.l1 === 3 ? 'rgba(217,119,6,0.12)' : 'rgba(0,162,185,0.14)';
-      const ctx = el(`mMiniCh_${k}`);
-      if (!ctx) return;
-      const ch = new Chart(ctx, {
-        type: 'line',
-        data: {
-          labels: isOltc(x.m.n) ? labelsOltc : labelsMain,
-          datasets: [{
-            label: x.m.n,
-            data: pts,
-            borderColor: col,
-            backgroundColor: fillCol,
-            borderWidth: 2.2,
-            pointRadius: 4,
-            pointBackgroundColor: '#0f2942',
-            fill: true,
-            tension: 0.25,
-            spanGaps: true
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
-          scales: {
-            x: { ticks: { font: { size: 9.5 } } },
-            y: { beginAtZero: false, ticks: { font: { size: 9.5 }, maxTicksLimit: 5 } }
-          }
-        }
-      });
-      allModalCharts.push(ch);
+    const datasets = validMetrics.map((x, k) => {
+      const rawPts = [toNum(x.m.p3), toNum(x.m.p2), toNum(x.m.p1)];
+      const maxAbs = Math.max(...rawPts.filter(v => v !== null).map(v => Math.abs(v)), 0);
+      const normPts = rawPts.map(v => v === null ? null : (maxAbs > 0 ? +((v / maxAbs) * 100).toFixed(1) : 0));
+      const col = x.l1 === 5 ? '#dc2626' : x.l1 === 4 ? '#ea580c' : MULTI_PALETTE[k % MULTI_PALETTE.length];
+      return {
+        label: x.m.n,
+        data: normPts,
+        _raw: rawPts,
+        _midx: x.i,
+        borderColor: col,
+        backgroundColor: col,
+        borderWidth: x.l1 >= 4 ? 2.6 : 1.8,
+        pointRadius: x.l1 >= 4 ? 4.5 : 3.5,
+        pointHoverRadius: 6.5,
+        fill: false,
+        tension: 0.22,
+        spanGaps: true
+      };
     });
 
-    grid.querySelectorAll('.mini-trend-card').forEach(card => {
-      card.addEventListener('click', () => onPickMetric(card.dataset.midx));
+    charts.detail = new Chart(el('chartAssetDetail'), {
+      type: 'line',
+      data: { labels, datasets },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'nearest', intersect: false },
+        onClick: (evt, elems) => {
+          if (!elems || !elems.length) return;
+          const ds = datasets[elems[0].datasetIndex];
+          if (ds && ds._midx != null && onPickMetric) onPickMetric(ds._midx);
+        },
+        plugins: {
+          legend: {
+            display: true,
+            position: 'bottom',
+            labels: { boxWidth: 10, padding: 8, font: { size: 10.5 } }
+          },
+          tooltip: {
+            callbacks: {
+              label: ctx => {
+                const rawVal = ctx.dataset._raw?.[ctx.dataIndex];
+                return `${ctx.dataset.label}: ${rawVal != null ? rawVal.toLocaleString('id-ID') : '-'}`;
+              }
+            }
+          }
+        },
+        scales: {
+          y: {
+            min: 0,
+            max: 110,
+            ticks: { callback: v => (v <= 100 ? v + '%' : ''), font: { size: 10 } },
+            title: { display: true, text: 'Skala Relatif Tren (% thd Maks)', font: { size: 10.5 } }
+          }
+        }
+      }
     });
   }
 
   function drawDetailChart(a, metricIdx) {
-    clearAllModalCharts();
-    const grid = el('mAllChartsGrid');
-    const single = el('mSingleChartWrap');
-    if (grid) grid.classList.add('hidden');
-    if (single) single.classList.remove('hidden');
-
     const m = a.m[metricIdx];
+    const hint = el('mChartHint');
+    if (hint) {
+      hint.innerHTML = `Menampilkan nilai asli parameter <strong>${esc(m.n)}</strong>. Klik <strong>Semua Gabungan</strong> untuk kembali melihat seluruh parameter dalam 1 grafik.`;
+    }
     const toNum = v => (v === '-' || v === '' || v === null || v === undefined || isNaN(Number(v))) ? null : Number(v);
     const pts = [toNum(m.p3), toNum(m.p2), toNum(m.p1)];
     const labels = /oltc/i.test(String(m.n || '')) ? ['2024', '2025', '2026 / Ulang'] : [`P3 (${a.d3})`, `P2 (${a.d2})`, `P1 (${a.d1})`];
