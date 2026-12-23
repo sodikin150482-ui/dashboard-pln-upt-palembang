@@ -1086,64 +1086,81 @@
     w.document.open(); w.document.write(html); w.document.close();
   }
 
-  // Export PDF Detail per Aset (dari Modal)
+  // Export PDF Detail per Aset (langsung unduh file .pdf ke Downloads, fallback ke cetak PDF)
   function exportModalAssetPdf() {
     const a = currentModalAsset;
     if (!a) return;
+    const btn = el('btnModalPdf');
+    const origText = btn ? btn.innerHTML : '';
     const nowStr = new Date().toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' });
     const chartImg = (charts.detail && typeof charts.detail.toBase64Image === 'function')
-      ? `<div style="text-align:center;border:1px solid #cbd5e1;border-radius:8px;padding:10px;margin-bottom:12px;background:#fff"><img src="${charts.detail.toBase64Image()}" style="max-width:100%;max-height:260px" /></div>`
+      ? `<div style="text-align:center;border:1px solid #cbd5e1;border-radius:8px;padding:8px;margin-bottom:10px;background:#fff"><img src="${charts.detail.toBase64Image()}" style="width:100%;max-height:240px;object-fit:contain" /></div>`
       : '';
     const paramRows = el('mParamTbody') ? el('mParamTbody').innerHTML : '';
     const recHtml = el('mRecBox') ? el('mRecBox').innerHTML : '';
+    const safeName = `Hasil_Uji_${a.mtu}_${a.gi}_${a.bay}`.replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 80) + '.pdf';
 
-    const html = `<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8">
-      <title>Laporan Detail Uji ${esc(a.mtu)} — ${esc(a.gi)} ${esc(a.bay)}</title>
-      <style>
-        @page { size: A4 portrait; margin: 12mm; }
-        body { font-family: "Segoe UI", Arial, sans-serif; color: #0f172a; margin: 0; font-size: 10.5px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-        .hdr { background: #0f2942; color: #fff; padding: 12px 16px; border-radius: 8px; margin-bottom: 10px; }
-        .hdr h1 { margin: 0; font-size: 15px; }
-        .hdr .sub { font-size: 10.5px; opacity: .88; margin-top: 3px; }
-        .info { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
-        .box { border: 1px solid #cbd5e1; border-radius: 6px; padding: 7px 10px; background: #f8fafc; }
-        .box .l { font-size: 9px; color: #475569; font-weight: 700; text-transform: uppercase; }
-        .box .v { font-size: 12px; font-weight: 800; margin-top: 3px; }
-        h3 { font-size: 12px; color: #0f2942; margin: 10px 0 6px; }
-        table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
-        th, td { border: 1px solid #cbd5e1; padding: 5px 7px; text-align: left; }
-        th { background: #0f2942; color: #fff; font-size: 9.5px; }
-        .rec { border: 1px solid #bae6fd; background: #f0f9ff; border-radius: 8px; padding: 10px 12px; font-size: 10.5px; line-height: 1.45; }
-        .no-print { text-align: right; margin-bottom: 8px; }
-        .no-print button { background: #dc2626; color: #fff; border: none; padding: 7px 14px; border-radius: 6px; font-weight: 700; cursor: pointer; }
-        @media print { .no-print { display: none; } }
-      </style></head><body>
-      <div class="no-print"><button onclick="window.print()">Cetak / Simpan PDF</button></div>
-      <div class="hdr">
-        <div style="font-size:9.5px;opacity:.85">PT PLN (PERSERO) UIP3B SUMATERA &bull; UPT PALEMBANG &bull; LAPORAN HASIL UJI 3 PERIODE (${esc(a.mtu)})</div>
-        <h1>${esc(a.gi)} &mdash; ${esc(a.bay)}</h1>
-        <div class="sub">${esc(a.ultg)} &bull; Penempatan: ${esc(a.pen)} &bull; Fasa: ${esc(a.ph)} &bull; Tegangan: ${esc(a.teg)} kV &bull; Dicetak: ${esc(nowStr)}</div>
-      </div>
-      <div class="info">
-        <div class="box"><div class="l">Prioritas (P0–P4)</div><div class="v">${esc(a.prio || '-')}</div></div>
-        <div class="box"><div class="l">AHI Power Inspect</div><div class="v">${esc(a.ahip || '-')}</div></div>
-        <div class="box"><div class="l">Klasifikasi AHI (Uji)</div><div class="v">${esc(a.ahi)}</div></div>
-        <div class="box"><div class="l">Tgl Uji Terakhir (P1)</div><div class="v">${esc(a.d1)} (${esc(a.tr)})</div></div>
-      </div>
-      <h3>Grafik Tren Pengujian 3 Periode (P3 &rarr; P2 &rarr; P1)</h3>
-      ${chartImg}
-      <h3>Ringkasan Nilai Uji 3 Periode</h3>
-      <table>
-        <thead><tr>
-          <th>Parameter Uji</th><th>P3 (${esc(a.d3)})</th><th>Kondisi</th>
-          <th>P2 (${esc(a.d2)})</th><th>Kondisi</th>
-          <th>P1 (${esc(a.d1)})</th><th>Kondisi</th>
-        </tr></thead>
-        <tbody>${paramRows}</tbody>
-      </table>
-      <div class="rec">${recHtml}</div>
-      <script>window.onload = function(){ setTimeout(function(){ window.print(); }, 350); };</script>
-    </body></html>`;
+    const bodyContent = `
+      <div style="font-family:'Segoe UI',Arial,sans-serif;color:#0f172a;font-size:10px;line-height:1.35">
+        <div style="background:#0f2942;color:#fff;padding:10px 14px;border-radius:8px;margin-bottom:10px">
+          <div style="font-size:9px;opacity:.85">PT PLN (PERSERO) UIP3B SUMATERA &bull; UPT PALEMBANG &bull; LAPORAN HASIL UJI 3 PERIODE (${esc(a.mtu)})</div>
+          <div style="font-size:14px;font-weight:800;margin-top:2px">${esc(a.gi)} &mdash; ${esc(a.bay)}</div>
+          <div style="font-size:9.5px;opacity:.88;margin-top:2px">${esc(a.ultg)} &bull; Penempatan: ${esc(a.pen)} &bull; Fasa: ${esc(a.ph)} &bull; Tegangan: ${esc(a.teg)} kV &bull; Dicetak: ${esc(nowStr)}</div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px">
+          <div style="border:1px solid #cbd5e1;border-radius:6px;padding:6px 8px;background:#f8fafc"><div style="font-size:8.5px;color:#475569;font-weight:700">PRIORITAS (P0–P4)</div><div style="font-size:11px;font-weight:800;margin-top:2px">${esc(a.prio || '-')}</div></div>
+          <div style="border:1px solid #cbd5e1;border-radius:6px;padding:6px 8px;background:#f8fafc"><div style="font-size:8.5px;color:#475569;font-weight:700">AHI POWER INSPECT</div><div style="font-size:11px;font-weight:800;margin-top:2px">${esc(a.ahip || '-')}</div></div>
+          <div style="border:1px solid #cbd5e1;border-radius:6px;padding:6px 8px;background:#f8fafc"><div style="font-size:8.5px;color:#475569;font-weight:700">KLASIFIKASI AHI (UJI)</div><div style="font-size:11px;font-weight:800;margin-top:2px">${esc(a.ahi)}</div></div>
+          <div style="border:1px solid #cbd5e1;border-radius:6px;padding:6px 8px;background:#f8fafc"><div style="font-size:8.5px;color:#475569;font-weight:700">TGL UJI TERAKHIR (P1)</div><div style="font-size:11px;font-weight:800;margin-top:2px">${esc(a.d1)} (${esc(a.tr)})</div></div>
+        </div>
+        <div style="font-size:11.5px;font-weight:700;color:#0f2942;margin:6px 0 4px">Grafik Tren Pengujian 3 Periode (P3 &rarr; P2 &rarr; P1)</div>
+        ${chartImg}
+        <div style="font-size:11.5px;font-weight:700;color:#0f2942;margin:8px 0 4px">Ringkasan Nilai Uji 3 Periode</div>
+        <table style="width:100%;border-collapse:collapse;margin-bottom:10px;font-size:9.5px">
+          <thead>
+            <tr style="background:#0f2942;color:#fff">
+              <th style="border:1px solid #cbd5e1;padding:4px 6px;text-align:left">Parameter Uji</th>
+              <th style="border:1px solid #cbd5e1;padding:4px 6px;text-align:left">P3 (${esc(a.d3)})</th>
+              <th style="border:1px solid #cbd5e1;padding:4px 6px;text-align:left">Kondisi</th>
+              <th style="border:1px solid #cbd5e1;padding:4px 6px;text-align:left">P2 (${esc(a.d2)})</th>
+              <th style="border:1px solid #cbd5e1;padding:4px 6px;text-align:left">Kondisi</th>
+              <th style="border:1px solid #cbd5e1;padding:4px 6px;text-align:left">P1 (${esc(a.d1)})</th>
+              <th style="border:1px solid #cbd5e1;padding:4px 6px;text-align:left">Kondisi</th>
+            </tr>
+          </thead>
+          <tbody>${paramRows}</tbody>
+        </table>
+        <div style="border:1px solid #bae6fd;background:#f0f9ff;border-radius:8px;padding:8px 10px;font-size:9.5px;line-height:1.45">${recHtml}</div>
+      </div>`;
+
+    if (typeof window.html2pdf === 'function') {
+      if (btn) { btn.disabled = true; btn.textContent = 'Mengunduh PDF...'; }
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'position:fixed;left:-9999px;top:0;width:740px;background:#fff;padding:6px';
+      wrap.innerHTML = bodyContent;
+      wrap.querySelectorAll('td').forEach(td => { td.style.border = '1px solid #cbd5e1'; td.style.padding = '4px 6px'; });
+      document.body.appendChild(wrap);
+      window.html2pdf().set({
+        margin: 8,
+        filename: safeName,
+        image: { type: 'jpeg', quality: 0.96 },
+        html2canvas: { scale: 2, useCORS: true, logging: false },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+        pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+      }).from(wrap).save().then(() => {
+        document.body.removeChild(wrap);
+        if (btn) { btn.disabled = false; btn.innerHTML = origText; }
+      }).catch(() => {
+        document.body.removeChild(wrap);
+        if (btn) { btn.disabled = false; btn.innerHTML = origText; }
+      });
+      return;
+    }
+
+    // Fallback: Print-to-PDF window
+    const html = `<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>${esc(safeName)}</title>
+      <style>@page{size:A4 portrait;margin:10mm}body{margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}td{border:1px solid #cbd5e1;padding:4px 6px}</style>
+      </head><body>${bodyContent}<script>window.onload=function(){setTimeout(function(){window.print()},350)};</script></body></html>`;
     const w = window.open('', '_blank');
     if (!w) { alert('Mohon izinkan pop-up pada browser untuk mengunduh PDF.'); return; }
     w.document.open(); w.document.write(html); w.document.close();
