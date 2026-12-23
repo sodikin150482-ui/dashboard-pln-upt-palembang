@@ -416,7 +416,16 @@
       { key: 'Belum Dinilai', lbl: 'BD',   bg: '#f1f5f9', fg: '#475569' }
     ];
 
-    grid.innerHTML = MTUS.map(m => {
+    const shownMtus = state.mtu ? MTUS.filter(m => m === state.mtu) : MTUS;
+    grid.style.gridTemplateColumns = state.mtu ? 'minmax(0, 520px)' : '';
+    const secLbl = grid.previousElementSibling?.querySelector('.section-lbl');
+    if (secLbl) {
+      secLbl.textContent = state.mtu
+        ? `Grafik Health Index (HI / AHI) — Khusus ${state.mtu}`
+        : 'Grafik Health Index (HI / AHI) per Jenis MTU (TRAFO, PMT, CT, CVT-PT, PMS, LA)';
+    }
+
+    grid.innerHTML = shownMtus.map(m => {
       const rows = baseAllMtu.filter(a => a.mtu === m);
       const cnt = {};
       let sumHi = 0, tested = 0;
@@ -470,7 +479,7 @@
       });
     });
 
-    MTUS.forEach(m => {
+    shownMtus.forEach(m => {
       const safeId = m.replace(/[^a-zA-Z0-9]/g, '_');
       const canvas = el(`chartHiMtu_${safeId}`);
       if (!canvas) return;
