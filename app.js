@@ -658,7 +658,8 @@
     currentModalAsset = a;
     el('mBadges').innerHTML = `<span class="pill pill-mtu">${esc(a.mtu)}</span> ${prioPill(a.prio)} ${ahiPill(a.ahi)} ${trendPill(a.tr)}`;
     el('mTitle').textContent = `${a.gi} — ${a.bay}`;
-    el('mSubtitle').textContent = `${a.ultg} • Penempatan: ${a.pen} • Fasa: ${a.ph} • Tegangan: ${a.teg} kV`;
+    const tegDisp = /kv/i.test(String(a.teg || '')) ? a.teg : `${a.teg} kV`;
+    el('mSubtitle').textContent = `${a.ultg} • Penempatan: ${a.pen} • Fasa: ${a.ph} • Tegangan: ${tegDisp}`;
 
     el('mInfoGrid').innerHTML = `
       <div class="info-item"><div class="lbl">Prioritas (P0–P4)</div><div class="val">${esc(a.prio || 'Belum Dinilai')}</div></div>
@@ -703,15 +704,15 @@
           return n < 50 ? 5 : n <= 60 ? 3 : 1;
         }
         if (nm.includes('kadar air')) {
-          if (kv < 72.5) return n > 40 ? 5 : n >= 30 ? 3 : 1;
-          if (kv <= 170) return n > 30 ? 5 : n >= 20 ? 3 : 1;
-          return n > 20 ? 5 : n >= 15 ? 3 : 1;
+          if (kv < 72.5) return n > 40 ? 5 : n >= 30 ? 3 : n > 20 ? 2 : 1;
+          if (kv <= 170) return n > 30 ? 5 : n >= 20 ? 3 : n > 10 ? 2 : 1;
+          return n > 20 ? 5 : n >= 15 ? 3 : n > 10 ? 2 : 1;
         }
         if (nm.includes('warna')) { return n > 4.0 ? 5 : n > 2.5 ? 4 : n > 1.0 ? 3 : n > 0.5 ? 2 : 1; }
         if (nm.includes('asam') || nm.includes('acidity')) {
-          if (kv < 72.5) return n > 0.3 ? 5 : n >= 0.15 ? 3 : 1;
-          if (kv <= 170) return n > 0.2 ? 5 : n >= 0.1 ? 3 : 1;
-          return n > 0.15 ? 5 : n >= 0.1 ? 3 : 1;
+          if (kv < 72.5) return n > 0.3 ? 5 : n >= 0.15 ? 3 : n > 0.03 ? 2 : 1;
+          if (kv <= 170) return n > 0.2 ? 5 : n >= 0.1 ? 3 : n > 0.03 ? 2 : 1;
+          return n > 0.15 ? 5 : n >= 0.1 ? 3 : n > 0.03 ? 2 : 1;
         }
         if (nm.includes('ift')) {
           return n < 20 ? 5 : n <= 25 ? 3 : n <= 35 ? 2 : 1;
@@ -1118,7 +1119,8 @@
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(8.2);
       doc.setTextColor(215, 228, 240);
-      doc.text(`${a.ultg}  |  Fasa: ${a.ph || '-'}  |  Tegangan: ${a.teg || '-'} kV  |  Dicetak: ${nowStr}`, margin + 4, 28.5);
+      const tegPdf = /kv/i.test(String(a.teg || '')) ? a.teg : `${a.teg || '-'} kV`;
+      doc.text(`${a.ultg}  |  Fasa: ${a.ph || '-'}  |  Tegangan: ${tegPdf}  |  Dicetak: ${nowStr}`, margin + 4, 28.5);
 
       // 2. 4 Info Boxes
       let y = 38;
