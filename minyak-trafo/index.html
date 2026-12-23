@@ -426,13 +426,13 @@
     <!-- VIEW 4: OLTC -->
     <section id="view-oltc" class="view">
       <div class="kpi-grid">
-        <div class="kpi-card kpi-red" data-oltc-pick="oltc_p0" title="Klik untuk menampilkan daftar trafo Ganti OLTC P0 (Emergency)">
-          <div class="kpi-label">Ganti OLTC P0 (Emergency)</div>
+        <div class="kpi-card kpi-red" data-oltc-pick="oltc_p0" title="Klik untuk menampilkan daftar trafo OLTC Critical (Ganti Segera)">
+          <div class="kpi-label">OLTC Critical (Ganti Segera)</div>
           <div class="kpi-val" id="evOltcP0">-</div>
           <div class="kpi-sub">BDV &lt; 25 kV • Ganti &lt; 1 bln</div>
         </div>
-        <div class="kpi-card kpi-orange" data-oltc-pick="oltc_p1" title="Klik untuk menampilkan daftar trafo Ganti / Uji OLTC P1 (Urgent)">
-          <div class="kpi-label">Ganti / Uji OLTC P1 (Urgent)</div>
+        <div class="kpi-card kpi-orange" data-oltc-pick="oltc_p1" title="Klik untuk menampilkan daftar trafo OLTC Poor (Ganti / Uji Ulang)">
+          <div class="kpi-label">OLTC Poor (Ganti / Uji Ulang)</div>
           <div class="kpi-val" id="evOltcP1">-</div>
           <div class="kpi-sub">BDV 25–30 kV atau Air &gt; 40 ppm</div>
         </div>
@@ -450,7 +450,7 @@
 
       <div class="chart-grid-2">
         <div class="card">
-          <div class="card-hdr"><h3>Sebaran Prioritas Penggantian Minyak OLTC</h3></div>
+          <div class="card-hdr"><h3>Sebaran Status HI Minyak OLTC</h3></div>
           <div class="chart-box"><canvas id="chOltcPrio"></canvas></div>
         </div>
         <div class="card">
@@ -486,7 +486,7 @@
               <tr>
                 <th>No</th><th>ULTG</th><th>GI</th><th>BAY</th><th>MVA</th><th>Merk/Tipe OLTC</th><th>Counter</th>
                 <th>BDV 24</th><th>BDV 25</th><th>BDV 26</th><th>Uji Ulang</th><th>Air 26</th>
-                <th>Prioritas</th><th>Rekomendasi</th>
+                <th>Status OLTC</th><th>Rekomendasi</th>
               </tr>
             </thead>
             <tbody id="tbOltc"></tbody>
@@ -519,7 +519,7 @@
   </div>
 
   <script src="data.js?v=20261217c"></script>
-  <script src="app.js?v=20261217e"></script>
+  <script src="app.js?v=20261223_0940"></script>
   <script src="live_sync_oil.js?v=20261217a"></script>
   <script>window.SYNC_CFG = { localBase: 'http://localhost:8089', title: 'Dashboard Tren Uji Minyak Trafo, DGA & OLTC' };</script>
   <script src="sync_widget.js?v=20261207_6"></script>
