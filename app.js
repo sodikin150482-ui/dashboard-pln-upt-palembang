@@ -20,6 +20,7 @@
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         chart.data.datasets.forEach((ds, di) => {
+          if (ds._raw) return;
           const meta = chart.getDatasetMeta(di);
           if (meta.hidden) return;
           const dsType = meta.type || type;
@@ -824,9 +825,18 @@
     `;
 
     // Metric pills + ALL charts grid (default) + single-focus zoom on pill click
-    const toNum = v => (v === '-' || v === '' || v === null || v === undefined || isNaN(Number(v))) ? null : Number(v);
+    const parseIdNum = v => {
+      if (v === '-' || v === '' || v === null || v === undefined) return null;
+      if (typeof v === 'number') return isNaN(v) ? null : v;
+      let s = String(v).trim();
+      if (!s || s === '-') return null;
+      if (s.includes(',') && s.includes('.')) s = s.replace(/\./g, '').replace(',', '.');
+      else if (s.includes(',')) s = s.replace(',', '.');
+      const n = Number(s);
+      return isNaN(n) ? null : n;
+    };
     const validMetrics = a.m.map((m, i) => ({ m, i, l1: evalMtuParamLevel(a.mtu, m.n, m.p1, a.teg, a.bay) }))
-      .filter(x => toNum(x.m.p3) !== null || toNum(x.m.p2) !== null || toNum(x.m.p1) !== null);
+      .filter(x => parseIdNum(x.m.p3) !== null || parseIdNum(x.m.p2) !== null || parseIdNum(x.m.p1) !== null);
 
     const pillsWrap = el('mMetricPills');
     pillsWrap.innerHTML = `<button class="metric-pill active" data-idx="ALL">Semua Gabungan (${validMetrics.length})</button>`
@@ -860,19 +870,30 @@
     '#ca8a04', '#15803d', '#c2410c', '#6d28d9'
   ];
 
+  function parseIdNumGlobal(v) {
+    if (v === '-' || v === '' || v === null || v === undefined) return null;
+    if (typeof v === 'number') return isNaN(v) ? null : v;
+    let s = String(v).trim();
+    if (!s || s === '-') return null;
+    if (s.includes(',') && s.includes('.')) s = s.replace(/\./g, '').replace(',', '.');
+    else if (s.includes(',')) s = s.replace(',', '.');
+    const n = Number(s);
+    return isNaN(n) ? null : n;
+  }
+
   function drawCombinedDetailChart(a, validMetrics, onPickMetric) {
     if (charts.detail) { charts.detail.destroy(); charts.detail = null; }
     const hint = el('mChartHint');
     if (hint) {
       hint.innerHTML = 'Menampilkan <strong>semua parameter dalam 1 grafik gabungan</strong> (skala relatif 0–100% agar tren tiap parameter terbaca jelas; arahkan kursor untuk nilai asli). <strong>Klik tombol parameter di atas atau garis grafik</strong> untuk membuka grafik per bagian.';
     }
-    const toNum = v => (v === '-' || v === '' || v === null || v === undefined || isNaN(Number(v))) ? null : Number(v);
     const labels = [`P3 (${a.d3 || '-'})`, `P2 (${a.d2 || '-'})`, `P1 (${a.d1 || '-'})`];
 
     const datasets = validMetrics.map((x, k) => {
-      const rawPts = [toNum(x.m.p3), toNum(x.m.p2), toNum(x.m.p1)];
-      const maxAbs = Math.max(...rawPts.filter(v => v !== null).map(v => Math.abs(v)), 0);
-      const normPts = rawPts.map(v => v === null ? null : (maxAbs > 0 ? +((v / maxAbs) * 100).toFixed(1) : 0));
+      const rawPts = [parseIdNumGlobal(x.m.p3), parseIdNumGlobal(x.m.p2), parseIdNumGlobal(x.m.p1)];
+      const vals = rawPts.filter(v => v !== null);
+      const maxAbs = Math.max(...vals.map(v => Math.abs(v)), 0);
+      const normPts = rawPts.map(v => v === null ? null : (maxAbs > 0 ? +((Math.abs(v) / maxAbs) * 100).toFixed(1) : 0));
       const col = x.l1 === 5 ? '#dc2626' : x.l1 === 4 ? '#ea580c' : MULTI_PALETTE[k % MULTI_PALETTE.length];
       return {
         label: x.m.n,
@@ -935,8 +956,7 @@
     if (hint) {
       hint.innerHTML = `Menampilkan nilai asli parameter <strong>${esc(m.n)}</strong>. Klik <strong>Semua Gabungan</strong> untuk kembali melihat seluruh parameter dalam 1 grafik.`;
     }
-    const toNum = v => (v === '-' || v === '' || v === null || v === undefined || isNaN(Number(v))) ? null : Number(v);
-    const pts = [toNum(m.p3), toNum(m.p2), toNum(m.p1)];
+    const pts = [parseIdNumGlobal(m.p3), parseIdNumGlobal(m.p2), parseIdNumGlobal(m.p1)];
     const labels = /oltc/i.test(String(m.n || '')) ? ['2024', '2025', '2026 / Ulang'] : [`P3 (${a.d3})`, `P2 (${a.d2})`, `P1 (${a.d1})`];
 
     if (charts.detail) charts.detail.destroy();
