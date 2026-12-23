@@ -713,30 +713,109 @@
       <div style="margin-top:6px;font-size:11.5px;color:#64748b"><strong>Sumber PDF:</strong> ${esc(r.src)}</div>
     `;
 
-    // Build multi-year trend chart for this exact (GI + Penyulang + Jenis)
+    // Build interactive 1-chart combined + 1-click per-parameter trend chart
     const hist = ALL.filter(x => x.gi === r.gi && x.peny === r.peny && x.jenis === r.jenis)
       .sort((a, b) => a.tgl.localeCompare(b.tgl));
     el('mChartTitle').textContent = `Trend Multi-Tahun: ${r.peny} (${hist.length} periode uji)`;
-    if (charts.modal) charts.modal.destroy();
-    charts.modal = new Chart(el('chartModalTrend'), {
-      type: 'line',
-      data: {
-        labels: hist.map(h => h.tgl),
-        datasets: [
-          { label: 'Skor HI (%)', data: hist.map(h => h.score), borderColor: '#0284c7', backgroundColor: 'rgba(2,132,199,0.12)', fill: true, tension: 0.25, pointRadius: 5, yAxisID: 'y' },
-          { label: 'Isolasi Min (MΩ)', data: hist.map(h => typeof h.minIso === 'number' ? h.minIso : null), borderColor: '#16a34a', borderDash: [4, 3], tension: 0.25, pointRadius: 4, yAxisID: 'y1' }
-        ]
-      },
-      options: {
-        responsive: true, maintainAspectRatio: false,
-        scales: {
-          y: { position: 'left', min: 0, max: 110, title: { display: true, text: 'Skor HI (%)' } },
-          y1: { position: 'right', beginAtZero: true, grid: { drawOnChartArea: false }, title: { display: true, text: 'Isolasi Min (MΩ)' } }
-        },
-        plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10.5 } } } }
+
+    const toN = v => (typeof v === 'number' && !isNaN(v)) ? v : (v !== null && v !== undefined && v !== '' && v !== '-' && !isNaN(Number(v)) ? Number(v) : null);
+    const maxOf = (...vals) => { const ns = vals.map(toN).filter(v => v !== null); return ns.length ? Math.max(...ns) : null; };
+    const candidates = [
+      { key: 'score', label: 'Skor HI (%)', color: '#0284c7', fn: h => toN(h.score) },
+      { key: 'iso',   label: 'Isolasi Min (MΩ)', color: '#16a34a', fn: h => toN(h.minIso) },
+      { key: 'ktk',   label: 'Tahanan Kontak Max (μΩ)', color: '#ea580c', fn: h => maxOf(h.ktkR, h.ktkS, h.ktkT) },
+      { key: 'open',  label: 'Waktu Buka Max (ms)', color: '#7c3aed', fn: h => maxOf(h.openR, h.openS, h.openT) },
+      { key: 'dt',    label: 'Keserempakan Δt (ms)', color: '#dc2626', fn: h => toN(h.dt) },
+      { key: 'err',   label: 'Error Rasio Max (%)', color: '#d97706', fn: h => maxOf(h.errR, h.errST) },
+      { key: 'gnd',   label: 'Pentanahan Panel (Ω)', color: '#0d9488', fn: h => toN(h.gnd) }
+    ];
+    const metrics = candidates
+      .map(c => ({ ...c, pts: hist.map(c.fn) }))
+      .filter(c => c.pts.some(v => v !== null));
+
+    const pillsWrap = el('mMetricPills');
+    const hint = el('mChartHint');
+    const pillStyle = act => `padding:4px 10px;border-radius:999px;font-size:11px;font-weight:600;cursor:pointer;border:1px solid ${act ? '#0f2942' : '#cbd5e1'};background:${act ? '#0f2942' : '#f8fafc'};color:${act ? '#fff' : '#334155'}`;
+
+    const renderKubModalChart = pickKey => {
+      if (pillsWrap) {
+        pillsWrap.innerHTML = `<button type="button" data-mk="ALL" style="${pillStyle(pickKey === 'ALL')}">Semua Gabungan (${metrics.length})</button>`
+          + metrics.map(m => `<button type="button" data-mk="${m.key}" style="${pillStyle(pickKey === m.key)}">${esc(m.label)}</button>`).join('');
+        pillsWrap.querySelectorAll('button[data-mk]').forEach(b => {
+          b.addEventListener('click', () => renderKubModalChart(b.dataset.mk));
+        });
       }
-    });
+      if (charts.modal) charts.modal.destroy();
+      const labels = hist.map(h => h.tgl);
+
+      if (pickKey === 'ALL') {
+        if (hint) hint.innerHTML = 'Menampilkan <strong>semua parameter dalam 1 grafik gabungan</strong> (skala relatif 0–100%; arahkan kursor untuk nilai asli). <strong>Klik tombol parameter atau garis grafik</strong> untuk membuka grafik per bagian.';
+        const datasets = metrics.map(m => {
+          const maxAbs = Math.max(...m.pts.filter(v => v !== null).map(v => Math.abs(v)), 0);
+          return {
+            label: m.label,
+            data: m.pts.map(v => v === null ? null : (maxAbs > 0 ? +((v / maxAbs) * 100).toFixed(1) : 0)),
+            _raw: m.pts,
+            _key: m.key,
+            borderColor: m.color,
+            backgroundColor: m.color,
+            borderWidth: 2,
+            pointRadius: 4,
+            fill: false,
+            tension: 0.25,
+            spanGaps: true
+          };
+        });
+        charts.modal = new Chart(el('chartModalTrend'), {
+          type: 'line',
+          data: { labels, datasets },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            interaction: { mode: 'nearest', intersect: false },
+            onClick: (evt, elems) => {
+              if (!elems || !elems.length) return;
+              const ds = datasets[elems[0].datasetIndex];
+              if (ds && ds._key) renderKubModalChart(ds._key);
+            },
+            scales: { y: { min: 0, max: 110, ticks: { callback: v => (v <= 100 ? v + '%' : '') }, title: { display: true, text: 'Skala Relatif (% thd Maks)' } } },
+            plugins: {
+              legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10.5 } } },
+              tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${ctx.dataset._raw?.[ctx.dataIndex] != null ? fmtNum(ctx.dataset._raw[ctx.dataIndex]) : '-'}` } }
+            }
+          }
+        });
+      } else {
+        const m = metrics.find(x => x.key === pickKey) || metrics[0];
+        if (!m) return;
+        if (hint) hint.innerHTML = `Menampilkan nilai asli parameter <strong>${esc(m.label)}</strong>. Klik <strong>Semua Gabungan</strong> untuk kembali ke grafik gabungan.`;
+        charts.modal = new Chart(el('chartModalTrend'), {
+          type: 'line',
+          data: {
+            labels,
+            datasets: [{
+              label: m.label,
+              data: m.pts,
+              borderColor: m.color,
+              backgroundColor: 'rgba(2,132,199,0.14)',
+              borderWidth: 2.8,
+              pointRadius: 5.5,
+              pointBackgroundColor: '#0f2942',
+              fill: true,
+              tension: 0.25,
+              spanGaps: true
+            }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            scales: { y: { beginAtZero: false } },
+            plugins: { legend: { position: 'top' } }
+          }
+        });
+      }
+    };
+
     el('detailModal').classList.remove('hidden');
+    renderKubModalChart('ALL');
   }
 
   function exportCsv() {
