@@ -51,6 +51,7 @@
           </div>
         </details>
         <button id="btnOpenSync" class="btn btn-outline">Sinkronisasi &#8635;</button>
+        <button id="btnExportPdf" class="btn btn-outline" style="border-color:#dc2626;color:#b91c1c;font-weight:700">Ekspor PDF</button>
         <button id="btnExportCsv" class="btn btn-primary">Ekspor CSV</button>
       </div>
     </div>
@@ -681,7 +682,10 @@
           <h2 id="mTitle">-</h2>
           <p id="mSubtitle">-</p>
         </div>
-        <button id="btnCloseModal" class="close-btn">&times;</button>
+        <div style="display:flex;align-items:center;gap:8px">
+          <button id="btnModalPdf" type="button" class="btn btn-sm" style="background:#dc2626;color:#fff;border:none;padding:6px 12px;border-radius:8px;font-weight:700;cursor:pointer">Download PDF</button>
+          <button id="btnCloseModal" class="close-btn">&times;</button>
+        </div>
       </div>
       <div class="modal-body">
         <div class="modal-info-grid" id="mInfoGrid"></div>
@@ -718,7 +722,7 @@
   <script src="data.js?v=20261223_1030"></script>
   <script src="roadmap_data.js?v=20261218a"></script>
   <script src="riwayat_penggantian_data.js?v=20261218a"></script>
-  <script src="app.js?v=20261223_1050"></script>
+  <script src="app.js?v=20261223_1056"></script>
   <script src="roadmap_view.js?v=20261208_1"></script>
   <script src="riwayat_view.js?v=20261215_6"></script>
   <script>window.SYNC_CFG = { localBase: 'http://localhost:8088', title: 'Dashboard Trend & AHI MTU + Roadmap Obsolete' };</script>
