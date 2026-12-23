@@ -705,25 +705,23 @@
           if (kv <= 170) return n > 30 ? 5 : n >= 20 ? 3 : 1;
           return n > 20 ? 5 : n >= 15 ? 3 : 1;
         }
-        if (nm.includes('warna')) { return n > 3.5 ? 5 : n >= 2.0 ? 3 : 1; }
+        if (nm.includes('warna')) { return n > 4.0 ? 5 : n > 2.5 ? 4 : n > 1.0 ? 3 : n > 0.5 ? 2 : 1; }
         if (nm.includes('asam') || nm.includes('acidity')) {
           if (kv < 72.5) return n > 0.3 ? 5 : n >= 0.15 ? 3 : 1;
           if (kv <= 170) return n > 0.2 ? 5 : n >= 0.1 ? 3 : 1;
           return n > 0.15 ? 5 : n >= 0.1 ? 3 : 1;
         }
         if (nm.includes('ift')) {
-          if (kv < 72.5) return n < 22 ? 5 : n <= 28 ? 3 : 1;
-          if (kv <= 170) return n < 25 ? 5 : n <= 32 ? 3 : 1;
-          return n < 28 ? 5 : n <= 35 ? 3 : 1;
+          return n < 20 ? 5 : n <= 25 ? 3 : n <= 35 ? 2 : 1;
         }
         if (nm.includes('tdcg')) { return n > 4630 ? 5 : n > 1920 ? 4 : n > 720 ? 3 : 1; }
-        if (nm.includes('h2'))   { return n > 1800 ? 5 : n > 700 ? 4 : n > 100 ? 3 : 1; }
-        if (nm.includes('ch4'))  { return n > 1000 ? 5 : n > 400 ? 4 : n > 120 ? 3 : 1; }
-        if (nm.includes('co2'))  { return n > 10000 ? 5 : n > 4000 ? 4 : n > 2500 ? 3 : 1; }
-        if (nm.includes('co'))   { return n > 1400 ? 5 : n > 570 ? 4 : n > 350 ? 3 : 1; }
-        if (nm.includes('c2h4')) { return n > 200 ? 5 : n > 100 ? 4 : n > 50 ? 3 : 1; }
-        if (nm.includes('c2h6')) { return n > 150 ? 5 : n > 100 ? 4 : n > 65 ? 3 : 1; }
-        if (nm.includes('c2h2')) { return n > 35 ? 5 : n > 9 ? 4 : n > 1 ? 3 : 1; }
+        if (nm.includes('h2'))   { return n > 1800 ? 5 : n >= 700 ? 4 : n >= 100 ? 3 : n >= 30 ? 2 : 1; }
+        if (nm.includes('ch4'))  { return n > 1500 ? 5 : n > 1200 ? 4 : n > 400 ? 3 : n > 120 ? 2 : 1; }
+        if (nm.includes('co2'))  { return n > 17500 ? 5 : n > 10000 ? 4 : n > 4000 ? 3 : n >= 2500 ? 2 : 1; }
+        if (nm.includes('co'))   { return n > 5000 ? 5 : n > 2500 ? 4 : n > 570 ? 3 : n > 350 ? 2 : 1; }
+        if (nm.includes('c2h4')) { return n > 250 ? 5 : n > 200 ? 4 : n > 100 ? 3 : n > 50 ? 2 : 1; }
+        if (nm.includes('c2h6')) { return n > 500 ? 5 : n > 200 ? 4 : n > 100 ? 3 : n >= 65 ? 2 : 1; }
+        if (nm.includes('c2h2')) { return n > 35 ? 5 : n >= 11 ? 4 : n >= 1 ? 3 : n > 0 ? 2 : 1; }
         if (nm.includes('rdc'))  { return Math.abs(n) > 5 ? 5 : Math.abs(n) > 2 ? 3 : 1; }
         if (nm.includes('rasio')) { return Math.abs(n) > 0.5 ? 5 : Math.abs(n) > 0.2 ? 3 : 1; }
       } else if (mtu === 'PMT') {
