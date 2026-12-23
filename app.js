@@ -680,7 +680,7 @@
       const isReaktor = /REAKTOR|REACTOR/i.test(String(bay || ''));
       const nm = String(name || '').toLowerCase();
 
-      if (mtu === 'TRAFO') {
+      if (mtu === 'TRAFO' || mtu === 'REAKTOR') {
         if (nm.includes('isolasi')) { const r = kv > 0 ? n / kv : n; return r < 1 ? 5 : r <= 5 ? 4 : r <= 10 ? 3 : 2; }
         if (nm.includes('pi min') || nm === 'pi') { return n < 1.11 ? 5 : n <= 1.25 ? 4 : n <= 1.5 ? 3 : n <= 2.0 ? 2 : 1; }
         if (nm.includes('bushing')) { return n > 0.7 ? 5 : n > 0.5 ? 4 : n > 0.4 ? 3 : 1; }
@@ -759,6 +759,11 @@
         }
         if (nm.includes('kontak')) { return n > 200 ? 5 : n > 120 ? 4 : n > 100 ? 3 : n < 50 ? 1 : 2; }
         if (nm.includes('motor')) { return (n < 187 || n > 253) ? 3 : 2; }
+      } else if (mtu === 'KAPASITOR') {
+        if (nm.includes('isolasi')) { const r = kv > 0 ? n / kv : n; return r < 1 ? 5 : r <= 5 ? 4 : r <= 10 ? 3 : 2; }
+        if (nm.includes('tan delta')) { return n > 1.0 ? 5 : n > 0.5 ? 3 : 1; }
+        if (nm.includes('kapasitansi')) { return (n > 10 || n < -5) ? 5 : (n > 5 || n < -2) ? 2 : 1; }
+        if (nm.includes('pentanahan')) { return n > 5 ? 5 : n > 1 ? 3 : 1; }
       } else if (mtu === 'LA') {
         if (nm.includes('isolasi') || nm.includes('tumpu')) { return n < 1000 ? 5 : 2; }
         if (nm.includes('lcm') || nm.includes('bocor')) {
