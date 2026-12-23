@@ -422,7 +422,7 @@
     if (secLbl) {
       secLbl.textContent = state.mtu
         ? `Grafik Health Index (HI / AHI) — Khusus ${state.mtu}`
-        : 'Grafik Health Index (HI / AHI) per Jenis MTU (TRAFO, PMT, CT, CVT-PT, PMS, LA)';
+        : 'Grafik Health Index (HI / AHI) per Jenis MTU (TRAFO, PMT, CT, CVT-PT, PMS, LA, REAKTOR, KAPASITOR)';
     }
 
     grid.innerHTML = shownMtus.map(m => {
@@ -1056,12 +1056,14 @@
   // VIEW 2: GRAFIK & AHI PER MTU (PERIODE TERAKHIR)
   // =========================================================================
   const MTU_LABELS = {
-    'TRAFO': 'TRAFO / IBT / REAKTOR',
+    'TRAFO': 'TRAFO / IBT',
     'PMT': 'PMT (Circuit Breaker)',
     'CT': 'CT (Current Transformer)',
     'CVT-PT': 'CVT / PT',
     'PMS': 'PMS (Disconnecting Switch)',
-    'LA': 'LA (Lightning Arrester)'
+    'LA': 'LA (Lightning Arrester)',
+    'REAKTOR': 'REAKTOR (Shunt Reactor)',
+    'KAPASITOR': 'KAPASITOR (Capacitor Bank)'
   };
   const AHI_SCORE = { '1 - Very Good': 1, '2 - Good': 2, '3 - Fair': 3, '4 - Poor': 4, '5 - Critical': 5 };
   let pmState = { ultg: '', gi: '', year: '', chartMode: 'coverage3p' };
