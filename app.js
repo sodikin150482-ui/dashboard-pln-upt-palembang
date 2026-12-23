@@ -813,36 +813,138 @@
     const cvtNote = a.mtu === 'CVT-PT'
       ? `${cvtAlertHtml}<div style="margin-top:6px;font-size:11.5px;color:#0369a1"><strong>Catatan PI CVT-PT:</strong> Perhitungan PI/AHI keseluruhan CVT-PT hanya berdasarkan <em>Tahanan Isolasi Primer (M&Omega;/kV)</em>. Nilai &amp; kondisi hasil uji Error Rasio, Deviasi Kapasitansi, dan Tan Delta tetap ditampilkan per parameter (merah jika di luar standar sebagai pengingat).</div>`
       : '';
+    const oltcNote = (a.mtu === 'TRAFO' && a.oltcSt && a.oltcSt !== '-')
+      ? `<div style="margin-top:6px"><strong>Status HI Minyak OLTC:</strong> ${esc(a.oltcSt)}${a.oltcRec && a.oltcRec !== '-' ? ' — ' + esc(a.oltcRec) : ''}</div>`
+      : '';
     el('mRecBox').innerHTML = `
       <div><strong>Parameter Pemicu:</strong> ${esc(a.trig)}</div>
       <div style="margin-top:6px"><strong>Rekomendasi Tindak Lanjut:</strong> ${esc(a.rec)}</div>
+      ${oltcNote}
       ${cvtNote}
     `;
 
-    // Metric pills + chart (auto-select worst Critical/Poor metric if any!)
+    // Metric pills + ALL charts grid (default) + single-focus zoom on pill click
+    const toNum = v => (v === '-' || v === '' || v === null || v === undefined || isNaN(Number(v))) ? null : Number(v);
+    const validMetrics = a.m.map((m, i) => ({ m, i, l1: evalMtuParamLevel(a.mtu, m.n, m.p1, a.teg, a.bay) }))
+      .filter(x => toNum(x.m.p3) !== null || toNum(x.m.p2) !== null || toNum(x.m.p1) !== null);
+
     const pillsWrap = el('mMetricPills');
-    pillsWrap.innerHTML = a.m.map((m, i) => {
-      const l1 = evalMtuParamLevel(a.mtu, m.n, m.p1, a.teg, a.bay);
-      const dot = l1 === 5 ? ' <span style="color:#dc2626">●</span>' : l1 === 4 ? ' <span style="color:#ea580c">●</span>' : '';
-      return `<button class="metric-pill ${i === worstIdx ? 'active' : ''}" data-idx="${i}">${esc(m.n)}${dot}</button>`;
-    }).join('');
+    pillsWrap.innerHTML = `<button class="metric-pill active" data-idx="ALL">Semua Grafik (${validMetrics.length})</button>`
+      + a.m.map((m, i) => {
+        const l1 = evalMtuParamLevel(a.mtu, m.n, m.p1, a.teg, a.bay);
+        const dot = l1 === 5 ? ' <span style="color:#dc2626">●</span>' : l1 === 4 ? ' <span style="color:#ea580c">●</span>' : '';
+        return `<button class="metric-pill" data-idx="${i}">${esc(m.n)}${dot}</button>`;
+      }).join('');
+
+    const selectMetricView = idxVal => {
+      pillsWrap.querySelectorAll('.metric-pill').forEach(x => x.classList.toggle('active', x.dataset.idx === String(idxVal)));
+      if (String(idxVal) === 'ALL') {
+        drawAllDetailCharts(a, validMetrics, evalMtuParamCond, selectMetricView);
+      } else {
+        drawDetailChart(a, Number(idxVal));
+      }
+    };
     pillsWrap.querySelectorAll('.metric-pill').forEach(btn => {
-      btn.addEventListener('click', () => {
-        pillsWrap.querySelectorAll('.metric-pill').forEach(x => x.classList.remove('active'));
-        btn.classList.add('active');
-        drawDetailChart(a, Number(btn.dataset.idx));
-      });
+      btn.addEventListener('click', () => selectMetricView(btn.dataset.idx));
     });
-    drawDetailChart(a, worstIdx);
+
     el('assetModal').classList.remove('hidden');
+    selectMetricView('ALL');
   }
   window.openMtuAssetModal = openModal;
 
+  let allModalCharts = [];
+  function clearAllModalCharts() {
+    allModalCharts.forEach(ch => { try { ch.destroy(); } catch {} });
+    allModalCharts = [];
+  }
+
+  function drawAllDetailCharts(a, validMetrics, evalCondFn, onPickMetric) {
+    clearAllModalCharts();
+    if (charts.detail) { charts.detail.destroy(); charts.detail = null; }
+    const grid = el('mAllChartsGrid');
+    const single = el('mSingleChartWrap');
+    if (single) single.classList.add('hidden');
+    if (!grid) return;
+    grid.classList.remove('hidden');
+
+    if (!validMetrics.length) {
+      grid.innerHTML = '<div style="grid-column:1/-1;padding:18px;text-align:center;color:#64748b;font-size:12px">Belum ada data numerik pengujian 3 periode untuk aset ini.</div>';
+      return;
+    }
+
+    const toNum = v => (v === '-' || v === '' || v === null || v === undefined || isNaN(Number(v))) ? null : Number(v);
+    const isOltc = name => /oltc/i.test(String(name || ''));
+    const labelsMain = [`P3 (${a.d3 || '-'})`, `P2 (${a.d2 || '-'})`, `P1 (${a.d1 || '-'})`];
+    const labelsOltc = ['2024', '2025', '2026 / Ulang'];
+
+    grid.innerHTML = validMetrics.map((x, k) => {
+      const bdr = x.l1 === 5 ? '#fca5a5' : x.l1 === 4 ? '#fdba74' : x.l1 === 3 ? '#fde047' : '#e2e8f0';
+      const bg  = x.l1 >= 4 ? '#fffbfb' : '#ffffff';
+      const cond = evalCondFn(a.mtu, x.m.n, x.m.p1, a.teg, a.bay);
+      return `
+        <div class="mini-trend-card" data-midx="${x.i}" title="Klik untuk perbesar grafik ${esc(x.m.n)}" style="background:${bg};border:1px solid ${bdr};border-radius:10px;padding:8px 10px;cursor:pointer;box-shadow:0 1px 2px rgba(15,23,42,.04)">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px">
+            <div style="font-size:11.5px;font-weight:700;color:#0f2942;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.m.n)}</div>
+            <div>${cond !== '-' ? cond : ''}</div>
+          </div>
+          <div style="height:130px;position:relative"><canvas id="mMiniCh_${k}"></canvas></div>
+        </div>
+      `;
+    }).join('');
+
+    validMetrics.forEach((x, k) => {
+      const pts = [toNum(x.m.p3), toNum(x.m.p2), toNum(x.m.p1)];
+      const col = x.l1 === 5 ? '#dc2626' : x.l1 === 4 ? '#ea580c' : x.l1 === 3 ? '#d97706' : '#00a2b9';
+      const fillCol = x.l1 === 5 ? 'rgba(220,38,38,0.12)' : x.l1 === 4 ? 'rgba(234,88,12,0.12)' : x.l1 === 3 ? 'rgba(217,119,6,0.12)' : 'rgba(0,162,185,0.14)';
+      const ctx = el(`mMiniCh_${k}`);
+      if (!ctx) return;
+      const ch = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: isOltc(x.m.n) ? labelsOltc : labelsMain,
+          datasets: [{
+            label: x.m.n,
+            data: pts,
+            borderColor: col,
+            backgroundColor: fillCol,
+            borderWidth: 2.2,
+            pointRadius: 4,
+            pointBackgroundColor: '#0f2942',
+            fill: true,
+            tension: 0.25,
+            spanGaps: true
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { font: { size: 9.5 } } },
+            y: { beginAtZero: false, ticks: { font: { size: 9.5 }, maxTicksLimit: 5 } }
+          }
+        }
+      });
+      allModalCharts.push(ch);
+    });
+
+    grid.querySelectorAll('.mini-trend-card').forEach(card => {
+      card.addEventListener('click', () => onPickMetric(card.dataset.midx));
+    });
+  }
+
   function drawDetailChart(a, metricIdx) {
+    clearAllModalCharts();
+    const grid = el('mAllChartsGrid');
+    const single = el('mSingleChartWrap');
+    if (grid) grid.classList.add('hidden');
+    if (single) single.classList.remove('hidden');
+
     const m = a.m[metricIdx];
     const toNum = v => (v === '-' || v === '' || v === null || v === undefined || isNaN(Number(v))) ? null : Number(v);
     const pts = [toNum(m.p3), toNum(m.p2), toNum(m.p1)];
-    const labels = [`P3 (${a.d3})`, `P2 (${a.d2})`, `P1 (${a.d1})`];
+    const labels = /oltc/i.test(String(m.n || '')) ? ['2024', '2025', '2026 / Ulang'] : [`P3 (${a.d3})`, `P2 (${a.d2})`, `P1 (${a.d1})`];
 
     if (charts.detail) charts.detail.destroy();
     charts.detail = new Chart(el('chartAssetDetail'), {
