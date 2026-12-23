@@ -87,6 +87,15 @@
     'Belum Dinilai': '#cbd5e1'
   };
   const HI_SCORE = { '1 - Very Good': 100, '2 - Good': 80, '3 - Fair': 60, '4 - Poor': 40, '5 - Critical': 20 };
+  const AHI_SEV_RANK = { '5 - Critical': 0, '4 - Poor': 1, '3 - Fair': 2, '2 - Good': 3, '1 - Very Good': 4, 'Belum Dinilai': 5 };
+  const sortBySeverity = arr => [...arr].sort((a, b) =>
+    (AHI_SEV_RANK[a.ahi] ?? 5) - (AHI_SEV_RANK[b.ahi] ?? 5)
+    || String(a.ultg || '').localeCompare(String(b.ultg || ''))
+    || String(a.gi || '').localeCompare(String(b.gi || ''))
+    || String(a.bay || '').localeCompare(String(b.bay || ''))
+    || String(a.jenis || '').localeCompare(String(b.jenis || ''))
+    || String(a.ph || '').localeCompare(String(b.ph || ''))
+  );
   const expandedUltgs = new Set();
   const charts = {};
   const mkChart = (id, cfg) => {
@@ -876,7 +885,7 @@
     if (!b) return;
     el('mBayTitle').textContent = `${b.gi} — ${b.bay}`;
     el('mBaySub').textContent = `${b.ultg} • Total: ${fmt(b.total)} aset • Sudah Inspeksi: ${fmt(b.inspected)} • Belum Terinspeksi: ${fmt(b.uninspected)} (${b.pct}%)`;
-    const items = [...b.items].sort((a, x) => (a.inspStatus === 'Belum Terinspeksi' ? 0 : 1) - (x.inspStatus === 'Belum Terinspeksi' ? 0 : 1));
+    const items = sortBySeverity(b.items);
     el('tbModalBay').innerHTML = items.map((a, i) => `
       <tr>
         <td>${i + 1}</td>
@@ -1083,11 +1092,12 @@
   }
 
   function renderAssets(list) {
-    const totalPages = Math.max(1, Math.ceil(list.length / state.pageSize));
+    const sorted = sortBySeverity(list);
+    const totalPages = Math.max(1, Math.ceil(sorted.length / state.pageSize));
     if (state.page > totalPages) state.page = totalPages;
     const start = (state.page - 1) * state.pageSize;
-    const slice = list.slice(start, start + state.pageSize);
-    el('assetCountInfo').textContent = `Menampilkan ${fmt(slice.length)} dari ${fmt(list.length)} peralatan (klik baris untuk detail komponen AHI)`;
+    const slice = sorted.slice(start, start + state.pageSize);
+    el('assetCountInfo').textContent = `Menampilkan ${fmt(slice.length)} dari ${fmt(sorted.length)} peralatan • Urut: 5-Critical → 4-Poor → 3-Fair → 2-Good → 1-VG → Belum Dinilai (klik baris untuk detail)`;
     el('pageInfo').textContent = `Halaman ${state.page} / ${totalPages}`;
     el('btnPrev').disabled = state.page <= 1;
     el('btnNext').disabled = state.page >= totalPages;
@@ -1628,7 +1638,7 @@
   if (el('assetModal')) el('assetModal').addEventListener('click', e => { if (e.target === el('assetModal')) el('assetModal').classList.add('hidden'); });
 
   el('btnExportCsv').addEventListener('click', () => {
-    const list = getFilteredAssets();
+    const list = sortBySeverity(getFilteredAssets());
     const hdr = ['Status Inspeksi', 'Status Aset', 'Kode PST', 'Pencocokan PST', 'ULTG', 'Gardu Induk', 'Bay', 'Jenis', 'Techidentno', 'Merk', 'Tipe', 'Serial ID', 'Fasa', 'Tegangan', 'AHI PI', 'Kualitas Data (%)', 'Komponen Pemicu AHI'];
     const lines = [hdr.join(',')].concat(list.map(a => [
       a.inspStatus, a.assetStatus || 'Operasi', a.pstKode || '-', a.matchStatus, a.ultg, a.gi, a.bay, a.jenis, a.tid, a.merk, a.tipe, a.sn, a.ph, a.teg, a.ahi, a.kdPct, a.trig || '-'
