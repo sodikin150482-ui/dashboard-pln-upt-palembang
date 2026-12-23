@@ -1086,84 +1086,155 @@
     w.document.open(); w.document.write(html); w.document.close();
   }
 
-  // Export PDF Detail per Aset (langsung unduh file .pdf ke Downloads, fallback ke cetak PDF)
+  // Export PDF Detail per Aset (Pure vector jsPDF + autoTable + Chart PNG — 100% pasti terisi & tajam)
   function exportModalAssetPdf() {
     const a = currentModalAsset;
     if (!a) return;
-    const btn = el('btnModalPdf');
-    const origText = btn ? btn.innerHTML : '';
     const nowStr = new Date().toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' });
-    const chartImg = (charts.detail && typeof charts.detail.toBase64Image === 'function')
-      ? `<div style="text-align:center;border:1px solid #cbd5e1;border-radius:8px;padding:8px;margin-bottom:10px;background:#fff"><img src="${charts.detail.toBase64Image()}" style="width:100%;max-height:240px;object-fit:contain" /></div>`
-      : '';
-    const paramRows = el('mParamTbody') ? el('mParamTbody').innerHTML : '';
-    const recHtml = el('mRecBox') ? el('mRecBox').innerHTML : '';
     const safeName = `Hasil_Uji_${a.mtu}_${a.gi}_${a.bay}`.replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 80) + '.pdf';
 
-    const bodyContent = `
-      <div style="font-family:'Segoe UI',Arial,sans-serif;color:#0f172a;font-size:10px;line-height:1.35">
-        <div style="background:#0f2942;color:#fff;padding:10px 14px;border-radius:8px;margin-bottom:10px">
-          <div style="font-size:9px;opacity:.85">PT PLN (PERSERO) UIP3B SUMATERA &bull; UPT PALEMBANG &bull; LAPORAN HASIL UJI 3 PERIODE (${esc(a.mtu)})</div>
-          <div style="font-size:14px;font-weight:800;margin-top:2px">${esc(a.gi)} &mdash; ${esc(a.bay)}</div>
-          <div style="font-size:9.5px;opacity:.88;margin-top:2px">${esc(a.ultg)} &bull; Penempatan: ${esc(a.pen)} &bull; Fasa: ${esc(a.ph)} &bull; Tegangan: ${esc(a.teg)} kV &bull; Dicetak: ${esc(nowStr)}</div>
-        </div>
-        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px">
-          <div style="border:1px solid #cbd5e1;border-radius:6px;padding:6px 8px;background:#f8fafc"><div style="font-size:8.5px;color:#475569;font-weight:700">PRIORITAS (P0–P4)</div><div style="font-size:11px;font-weight:800;margin-top:2px">${esc(a.prio || '-')}</div></div>
-          <div style="border:1px solid #cbd5e1;border-radius:6px;padding:6px 8px;background:#f8fafc"><div style="font-size:8.5px;color:#475569;font-weight:700">AHI POWER INSPECT</div><div style="font-size:11px;font-weight:800;margin-top:2px">${esc(a.ahip || '-')}</div></div>
-          <div style="border:1px solid #cbd5e1;border-radius:6px;padding:6px 8px;background:#f8fafc"><div style="font-size:8.5px;color:#475569;font-weight:700">KLASIFIKASI AHI (UJI)</div><div style="font-size:11px;font-weight:800;margin-top:2px">${esc(a.ahi)}</div></div>
-          <div style="border:1px solid #cbd5e1;border-radius:6px;padding:6px 8px;background:#f8fafc"><div style="font-size:8.5px;color:#475569;font-weight:700">TGL UJI TERAKHIR (P1)</div><div style="font-size:11px;font-weight:800;margin-top:2px">${esc(a.d1)} (${esc(a.tr)})</div></div>
-        </div>
-        <div style="font-size:11.5px;font-weight:700;color:#0f2942;margin:6px 0 4px">Grafik Tren Pengujian 3 Periode (P3 &rarr; P2 &rarr; P1)</div>
-        ${chartImg}
-        <div style="font-size:11.5px;font-weight:700;color:#0f2942;margin:8px 0 4px">Ringkasan Nilai Uji 3 Periode</div>
-        <table style="width:100%;border-collapse:collapse;margin-bottom:10px;font-size:9.5px">
-          <thead>
-            <tr style="background:#0f2942;color:#fff">
-              <th style="border:1px solid #cbd5e1;padding:4px 6px;text-align:left">Parameter Uji</th>
-              <th style="border:1px solid #cbd5e1;padding:4px 6px;text-align:left">P3 (${esc(a.d3)})</th>
-              <th style="border:1px solid #cbd5e1;padding:4px 6px;text-align:left">Kondisi</th>
-              <th style="border:1px solid #cbd5e1;padding:4px 6px;text-align:left">P2 (${esc(a.d2)})</th>
-              <th style="border:1px solid #cbd5e1;padding:4px 6px;text-align:left">Kondisi</th>
-              <th style="border:1px solid #cbd5e1;padding:4px 6px;text-align:left">P1 (${esc(a.d1)})</th>
-              <th style="border:1px solid #cbd5e1;padding:4px 6px;text-align:left">Kondisi</th>
-            </tr>
-          </thead>
-          <tbody>${paramRows}</tbody>
-        </table>
-        <div style="border:1px solid #bae6fd;background:#f0f9ff;border-radius:8px;padding:8px 10px;font-size:9.5px;line-height:1.45">${recHtml}</div>
-      </div>`;
+    if (window.jspdf && window.jspdf.jsPDF) {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      const pageW = doc.internal.pageSize.getWidth();
+      const margin = 12;
+      const contentW = pageW - margin * 2;
 
-    if (typeof window.html2pdf === 'function') {
-      if (btn) { btn.disabled = true; btn.textContent = 'Mengunduh PDF...'; }
-      const wrap = document.createElement('div');
-      wrap.style.cssText = 'position:fixed;left:-9999px;top:0;width:740px;background:#fff;padding:6px';
-      wrap.innerHTML = bodyContent;
-      wrap.querySelectorAll('td').forEach(td => { td.style.border = '1px solid #cbd5e1'; td.style.padding = '4px 6px'; });
-      document.body.appendChild(wrap);
-      window.html2pdf().set({
-        margin: 8,
-        filename: safeName,
-        image: { type: 'jpeg', quality: 0.96 },
-        html2canvas: { scale: 2, useCORS: true, logging: false },
-        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-        pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
-      }).from(wrap).save().then(() => {
-        document.body.removeChild(wrap);
-        if (btn) { btn.disabled = false; btn.innerHTML = origText; }
-      }).catch(() => {
-        document.body.removeChild(wrap);
-        if (btn) { btn.disabled = false; btn.innerHTML = origText; }
+      // 1. Header Banner
+      doc.setFillColor(15, 41, 66);
+      doc.roundedRect(margin, 10, contentW, 24, 2.5, 2.5, 'F');
+      doc.setTextColor(220, 232, 245);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8);
+      doc.text(`PT PLN (PERSERO) UIP3B SUMATERA  |  UPT PALEMBANG  |  LAPORAN HASIL UJI 3 PERIODE (${a.mtu})`, margin + 4, 15.5);
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(12.5);
+      doc.text(`${a.gi} - ${a.bay}`, margin + 4, 22);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8.2);
+      doc.setTextColor(215, 228, 240);
+      doc.text(`${a.ultg}  |  Fasa: ${a.ph || '-'}  |  Tegangan: ${a.teg || '-'} kV  |  Dicetak: ${nowStr}`, margin + 4, 28.5);
+
+      // 2. 4 Info Boxes
+      let y = 38;
+      const boxW = (contentW - 9) / 4;
+      const infos = [
+        ['PRIORITAS (P0-P4)', String(a.prio || '-')],
+        ['AHI POWER INSPECT', String(a.ahip || '-')],
+        ['KLASIFIKASI AHI (UJI)', String(a.ahi || '-')],
+        ['TGL UJI TERAKHIR (P1)', `${a.d1 || '-'} (${a.tr || '-'})`]
+      ];
+      infos.forEach((it, idx) => {
+        const bx = margin + idx * (boxW + 3);
+        doc.setFillColor(248, 250, 252);
+        doc.setDrawColor(203, 213, 225);
+        doc.roundedRect(bx, y, boxW, 13, 1.5, 1.5, 'FD');
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(6.8);
+        doc.setTextColor(100, 116, 139);
+        doc.text(it[0], bx + 2.5, y + 4.5);
+        doc.setFontSize(8.5);
+        doc.setTextColor(15, 23, 42);
+        doc.text(doc.splitTextToSize(it[1], boxW - 5)[0] || '-', bx + 2.5, y + 10);
       });
+      y += 17;
+
+      // 3. Trend Chart Image
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9.5);
+      doc.setTextColor(15, 41, 66);
+      doc.text('Grafik Tren Pengujian 3 Periode (P3 -> P2 -> P1)', margin, y);
+      y += 2.5;
+      const cv = el('chartAssetDetail');
+      if (cv && cv.width > 0 && cv.height > 0) {
+        try {
+          const imgData = (charts.detail && charts.detail.toBase64Image) ? charts.detail.toBase64Image('image/png', 1) : cv.toDataURL('image/png');
+          const ratio = cv.height / cv.width;
+          const imgH = Math.min(68, Math.max(46, contentW * ratio));
+          doc.setDrawColor(203, 213, 225);
+          doc.setFillColor(255, 255, 255);
+          doc.roundedRect(margin, y, contentW, imgH + 4, 2, 2, 'FD');
+          doc.addImage(imgData, 'PNG', margin + 2, y + 2, contentW - 4, imgH);
+          y += imgH + 8;
+        } catch {}
+      }
+
+      // 4. 3-Period Parameter Table (extracted cleanly from visible modal table)
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9.5);
+      doc.setTextColor(15, 41, 66);
+      doc.text('Ringkasan Nilai Uji 3 Periode', margin, y);
+      y += 2.5;
+
+      const bodyRows = [];
+      const trs = el('mParamTbody') ? el('mParamTbody').querySelectorAll('tr') : [];
+      trs.forEach(tr => {
+        const cells = [...tr.querySelectorAll('td')].map(td => td.textContent.replace(/\s+/g, ' ').trim());
+        if (cells.length >= 7) bodyRows.push(cells.slice(0, 7));
+      });
+
+      const condStyle = txt => {
+        if (/5 - Critical/i.test(txt)) return { fillColor: [254, 226, 226], textColor: [185, 28, 28], fontStyle: 'bold' };
+        if (/4 - Poor/i.test(txt))     return { fillColor: [255, 237, 213], textColor: [194, 65, 12], fontStyle: 'bold' };
+        if (/3 - Fair/i.test(txt))     return { fillColor: [254, 249, 195], textColor: [161, 98, 7], fontStyle: 'bold' };
+        if (/2 - Good/i.test(txt))     return { fillColor: [220, 252, 231], textColor: [21, 128, 61], fontStyle: 'bold' };
+        if (/1 - Very Good/i.test(txt))return { fillColor: [224, 242, 254], textColor: [3, 105, 161], fontStyle: 'bold' };
+        return null;
+      };
+
+      doc.autoTable({
+        startY: y,
+        margin: { left: margin, right: margin },
+        head: [[
+          'Parameter Uji',
+          `P3 (${a.d3 || '-'})`, 'Kondisi',
+          `P2 (${a.d2 || '-'})`, 'Kondisi',
+          `P1 (${a.d1 || '-'})`, 'Kondisi'
+        ]],
+        body: bodyRows,
+        theme: 'grid',
+        styles: { fontSize: 7.5, cellPadding: 2, textColor: [15, 23, 42], lineColor: [203, 213, 225], lineWidth: 0.2 },
+        headStyles: { fillColor: [15, 41, 66], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 7.5 },
+        columnStyles: {
+          0: { fontStyle: 'bold', cellWidth: 42 },
+          1: { halign: 'center' }, 2: { halign: 'center', cellWidth: 22 },
+          3: { halign: 'center' }, 4: { halign: 'center', cellWidth: 22 },
+          5: { halign: 'center', fontStyle: 'bold' }, 6: { halign: 'center', cellWidth: 22 }
+        },
+        didParseCell: data => {
+          if (data.section === 'body' && (data.column.index === 2 || data.column.index === 4 || data.column.index === 6)) {
+            const st = condStyle(String(data.cell.raw || ''));
+            if (st) Object.assign(data.cell.styles, st);
+          }
+        }
+      });
+
+      // 5. Parameter Pemicu & Rekomendasi Box
+      let recY = (doc.lastAutoTable ? doc.lastAutoTable.finalY : y + 20) + 6;
+      const recLines = [
+        `Parameter Pemicu: ${a.trig || '-'}`,
+        `Rekomendasi Tindak Lanjut: ${a.rec || '-'}`
+      ];
+      if (a.mtu === 'TRAFO' && a.oltcSt && a.oltcSt !== '-') {
+        recLines.push(`Status HI Minyak OLTC: ${a.oltcSt}${a.oltcRec && a.oltcRec !== '-' ? ' - ' + a.oltcRec : ''}`);
+      }
+      const wrapped = [];
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8.2);
+      recLines.forEach(line => { wrapped.push(...doc.splitTextToSize(line, contentW - 8)); });
+      const boxH = wrapped.length * 4.2 + 7;
+      if (recY + boxH > 285) { doc.addPage(); recY = 14; }
+      doc.setFillColor(240, 249, 255);
+      doc.setDrawColor(186, 230, 253);
+      doc.roundedRect(margin, recY, contentW, boxH, 2, 2, 'FD');
+      doc.setTextColor(15, 41, 66);
+      doc.text(wrapped, margin + 4, recY + 5.5);
+
+      doc.save(safeName);
       return;
     }
 
-    // Fallback: Print-to-PDF window
-    const html = `<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>${esc(safeName)}</title>
-      <style>@page{size:A4 portrait;margin:10mm}body{margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}td{border:1px solid #cbd5e1;padding:4px 6px}</style>
-      </head><body>${bodyContent}<script>window.onload=function(){setTimeout(function(){window.print()},350)};</script></body></html>`;
-    const w = window.open('', '_blank');
-    if (!w) { alert('Mohon izinkan pop-up pada browser untuk mengunduh PDF.'); return; }
-    w.document.open(); w.document.write(html); w.document.close();
+    alert('Library PDF sedang dimuat, silakan coba klik ulang atau tekan Ctrl+F5.');
   }
 
   // Export CSV
