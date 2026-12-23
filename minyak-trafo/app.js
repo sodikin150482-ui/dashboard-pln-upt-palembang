@@ -97,14 +97,30 @@
     else if (/Good|^P4|Normal/i.test(s)) cls = 'p-good';
     return `<span class="pill ${cls}">${esc(s)}</span>`;
   }
+  function oltcHi(p, t) {
+    const s = String(p || (t && (t.oltcPrio || t.oltc?.prio)) || '').trim();
+    if (/^P0/i.test(s)) return 'Critical';
+    if (/^P1/i.test(s)) return 'Poor';
+    if (/^P2/i.test(s)) return 'Fair';
+    if (/^P3/i.test(s)) return 'Good';
+    if (/^P4/i.test(s)) {
+      const o = t && t.oltc;
+      const bdv = o ? (o.bdvUlang ?? o.bdv26 ?? o.bdv25 ?? o.bdv24) : null;
+      const air = o ? (o.airUlang ?? o.air26 ?? o.air25 ?? null) : null;
+      if (bdv != null && bdv >= 50 && (air == null || air <= 30)) return 'Very Good';
+      return 'Good';
+    }
+    if (/Non-OLTC/i.test(s)) return 'Non-OLTC';
+    return s || '-';
+  }
   function renderTrigHtml(str) {
     if (!str) return '<span class="pill p-na">-</span>';
     return String(str).split(';').map(s => s.trim()).filter(Boolean).map(item => {
       let cls = 'p-na';
-      if (/\[Critical\]|OLTC: P0/i.test(item)) cls = 'p-crit';
-      else if (/\[Poor\]|OLTC: P1/i.test(item)) cls = 'p-poor';
-      else if (/\[Fair\]|OLTC: P2/i.test(item)) cls = 'p-fair';
-      else if (/\[Good\]/i.test(item)) cls = 'p-good';
+      if (/\[Critical\]|OLTC: (P0|Critical)/i.test(item)) cls = 'p-crit';
+      else if (/\[Poor\]|OLTC: (P1|Poor)/i.test(item)) cls = 'p-poor';
+      else if (/\[Fair\]|OLTC: (P2|Fair)/i.test(item)) cls = 'p-fair';
+      else if (/\[Good\]|OLTC: Good/i.test(item)) cls = 'p-good';
       else if (/Very Good/i.test(item)) cls = 'p-vg';
       return `<span class="pill ${cls}" style="margin:1px 2px;font-weight:600">${esc(item)}</span>`;
     }).join(' ');
@@ -120,7 +136,7 @@
     if (oL && oL.trig && !/Semua parameter Very Good/i.test(oL.trig)) parts.push(oL.trig);
     if (/^P0|^P1|^P2/i.test(t.oltcPrio)) {
       const det = [oBdv !== null ? `BDV=${oBdv} kV` : '', oAir !== null && oAir > 40 ? `Air=${oAir} ppm` : ''].filter(Boolean).join(', ');
-      parts.push(`OLTC: ${t.oltcPrio}${det ? ' (' + det + ')' : ''}`);
+      parts.push(`OLTC: ${oltcHi(t.oltcPrio, t)}${det ? ' (' + det + ')' : ''}`);
     }
     return parts.length ? parts.join('; ') : 'Semua parameter Very Good (as new)';
   }
@@ -228,7 +244,7 @@
         <td>${i + 1}</td><td class="left">${esc(t.ultg)}</td><td class="left"><strong>${esc(t.gi)}</strong></td><td class="left">${esc(t.bay)}</td>
         <td>${fmt(o.bdv26, 1)}</td><td><strong>${fmt(o.bdvUlang, 1)}</strong></td>
         <td>${fmt(o.air26, 1)}</td><td><strong>${fmt(o.airUlang, 1)}</strong></td>
-        <td>${pill(t.oltcPrio)}</td>
+        <td>${pill(oltcHi(t.oltcPrio, t))}</td>
         <td class="left" style="white-space:normal;min-width:200px">${esc(o.rec || '-')}</td>
       </tr>`;
     }).join('');
@@ -318,7 +334,7 @@
                   <td>${oL ? fmt(oL.ift, 1) : '-'}</td>
                   <td>${pill(t.oilAhi)}</td>
                   <td>${fmt(oBdv, 1)}</td>
-                  <td>${pill(t.oltcPrio)}</td>
+                  <td>${pill(oltcHi(t.oltcPrio, t))}</td>
                   <td><strong>${sc ? sc.toFixed(2) : '-'}</strong></td>
                   <td class="left" style="white-space:normal;min-width:240px">${trigHtml}</td>
                 </tr>`;
@@ -373,7 +389,7 @@
     el('tbSpecial').innerHTML = list.map(s => {
       const dgaExtra = s.dgaR2 ? `<div style="margin-top:3px;font-size:11px;color:#15803d;font-weight:600">Uji Ulang: ${esc(s.dgaR2.ahi)} (TDCG ${fmt(s.dgaR2.tdcg,0)})</div>` : '';
       const oilExtra = s.oilR2 ? `<div style="margin-top:3px;font-size:11px;color:#15803d;font-weight:600">Uji Ulang: ${esc(s.oilR2.ahi)} (BDV ${fmt(s.oilR2.bdv,1)} kV)</div>` : '';
-      const oltcExtra = s.oltcR2 ? `<div style="margin-top:3px;font-size:11px;color:#0369a1;font-weight:600">Uji Ulang: BDV ${fmt(s.t.oltc.bdvUlang,1)} kV (${esc(s.t.oltcPrio)})</div>` : '';
+      const oltcExtra = s.oltcR2 ? `<div style="margin-top:3px;font-size:11px;color:#0369a1;font-weight:600">Uji Ulang: BDV ${fmt(s.t.oltc.bdvUlang,1)} kV (${esc(oltcHi(s.t.oltcPrio, s.t))})</div>` : '';
       const urgNote = s.improved ? `<div style="margin-top:3px;font-size:10.5px;color:#15803d;font-weight:700">Membaik (Uji Terakhir)</div>` : '';
       return `<tr data-id="${s.trafoId || ''}">
       <td>${s.no}</td>
@@ -513,7 +529,7 @@
         <td>${oL ? fmt(oL.air, 1) : '-'}</td>
         <td>${pill(t.oilAhi)} <small style="color:#64748b">${t.oilAdd ? t.oilAdd.toFixed(2) : ''}</small></td>
         <td>${oBdv != null ? `<strong>${fmt(oBdv, 1)}</strong>` : '-'}</td>
-        <td>${pill(t.oltcPrio)}</td>
+        <td>${pill(oltcHi(t.oltcPrio, t))}</td>
         <td>${pill(getTrafoHi(t, 'comb'))} <small style="color:#64748b">${t.maxAdd ? t.maxAdd.toFixed(2) : ''}</small></td>
         <td>${pill(t.combPrio)}</td>
         <td class="left" style="white-space:normal;min-width:220px">${renderTrigHtml(buildAllTriggers(t, 'comb'))}</td>
@@ -781,19 +797,21 @@
         <td>${fmt(o.clr, 1)}</td>
         <td>${fmt(o.asam, 3)}</td>
         <td>${fmt(o.ift, 1)}</td>
-        <td>${pill(t.oltcPrio)}</td>
+        <td>${pill(oltcHi(t.oltcPrio, t))}</td>
         <td class="left" style="white-space:normal;min-width:220px">${esc(recMt)}</td>
       </tr>`;
     }).join('') : `<tr><td colspan="12" style="padding:18px;color:#64748b">Tidak ada trafo pada kategori ini untuk filter aktif.</td></tr>`;
     bindRowClicks('tbMtEval');
 
     const pMap = {};
-    withOltc.forEach(t => { const p = t.oltcPrio || t.oltc.prio || 'Non-OLTC'; pMap[p] = (pMap[p] || 0) + 1; });
+    withOltc.forEach(t => { const p = oltcHi(t.oltcPrio || t.oltc.prio, t); pMap[p] = (pMap[p] || 0) + 1; });
+    const oltcOrder = ['Very Good', 'Good', 'Fair', 'Poor', 'Critical', 'Non-OLTC'].filter(k => pMap[k] > 0);
+    const oltcColors = { 'Very Good': '#10b981', 'Good': '#84cc16', 'Fair': '#facc15', 'Poor': '#f97316', 'Critical': '#ef4444', 'Non-OLTC': '#94a3b8' };
     mkChart('chOltcPrio', {
       type: 'doughnut',
       data: {
-        labels: Object.keys(pMap),
-        datasets: [{ data: Object.values(pMap), backgroundColor: Object.keys(pMap).map(k => /^P0/i.test(k)?'#ef4444':/^P1/i.test(k)?'#f97316':/^P2/i.test(k)?'#facc15':/^P4/i.test(k)?'#10b981':'#94a3b8') }]
+        labels: oltcOrder,
+        datasets: [{ data: oltcOrder.map(k => pMap[k]), backgroundColor: oltcOrder.map(k => oltcColors[k] || '#94a3b8') }]
       },
       options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right' } } }
     });
@@ -825,7 +843,7 @@
         <td><strong>${fmt(o.bdv26, 1)}</strong></td>
         <td>${fmt(o.bdvUlang, 1)}</td>
         <td>${fmt(o.air26, 1)}</td>
-        <td>${pill(t.oltcPrio || o.prio || '-')}</td>
+        <td>${pill(oltcHi(t.oltcPrio || o.prio, t))}</td>
         <td class="left">${esc(o.rec || '-')}</td>
       </tr>`;
     }).join('') : `<tr><td colspan="14" style="padding:18px;color:#64748b">Tidak ada trafo OLTC pada kategori ini untuk filter aktif.</td></tr>`;
@@ -850,7 +868,7 @@
       <span>Skor Max (Edisi 02): <strong>${t.maxAdd ? t.maxAdd.toFixed(3) : '-'}</strong></span>
       <span>DGA: ${pill(t.dgaAhi)} (${t.dgaAdd ? t.dgaAdd.toFixed(2) : '-'} • DQ ${t.dgaDq || 0}%)</span>
       <span>Minyak: ${pill(t.oilAhi)} (${t.oilAdd ? t.oilAdd.toFixed(2) : '-'} • DQ ${t.oilDq || 0}%)</span>
-      <span>OLTC: ${pill(t.oltcPrio)}</span>
+      <span>OLTC: ${pill(oltcHi(t.oltcPrio, t))}</span>
     `;
     const dL = latestOf(t.dga), oL = latestOf(t.oil);
     el('mTriggers').innerHTML = `
@@ -858,7 +876,7 @@
       <div style="display:grid;gap:6px;font-size:12px">
         <div><strong>DGA:</strong> ${renderTrigHtml(dL?.trig || 'Belum ada data DGA')}</div>
         <div><strong>Karakteristik Minyak:</strong> ${renderTrigHtml(oL?.trig || 'Belum ada data Karakteristik')}</div>
-        <div><strong>OLTC / Rekomendasi:</strong> ${pill(t.oltcPrio)} <span style="color:#334155">${esc(t.oltc?.rec || t.rekom?.tindakan || 'Monitoring rutin')}</span></div>
+        <div><strong>OLTC / Rekomendasi:</strong> ${pill(oltcHi(t.oltcPrio, t))} <span style="color:#334155">${esc(t.oltc?.rec || t.rekom?.tindakan || 'Monitoring rutin')}</span></div>
       </div>
     `;
     el('detailModal').classList.remove('hidden');
