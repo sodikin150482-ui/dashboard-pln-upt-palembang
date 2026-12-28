@@ -839,7 +839,6 @@
       ${cvtNote}
     `;
 
-    // Metric pills + ALL charts grid (default) + single-focus zoom on pill click
     const parseIdNum = v => {
       if (v === '-' || v === '' || v === null || v === undefined) return null;
       if (typeof v === 'number') return isNaN(v) ? null : v;
@@ -850,31 +849,81 @@
       const n = Number(s);
       return isNaN(n) ? null : n;
     };
-    const validMetrics = a.m.map((m, i) => ({ m, i, l1: evalMtuParamLevel(a.mtu, m.n, m.p1, a.teg, a.bay) }))
-      .filter(x => parseIdNum(x.m.p3) !== null || parseIdNum(x.m.p2) !== null || parseIdNum(x.m.p1) !== null);
+    const validMetrics = a.m.map((m, i) => ({
+      m, i,
+      l3: evalMtuParamLevel(a.mtu, m.n, m.p3, a.teg, a.bay),
+      l2: evalMtuParamLevel(a.mtu, m.n, m.p2, a.teg, a.bay),
+      l1: evalMtuParamLevel(a.mtu, m.n, m.p1, a.teg, a.bay)
+    })).filter(x => parseIdNum(x.m.p3) !== null || parseIdNum(x.m.p2) !== null || parseIdNum(x.m.p1) !== null);
 
+    // Group classification for TRAFO / REAKTOR
+    const classifyGroup = name => {
+      const nm = String(name || '').toLowerCase();
+      if (nm.includes('oltc')) return 'OLTC';
+      if (nm.includes('dga') || nm.includes('tdcg') || /\b(h2|ch4|co|co2|c2h4|c2h6|c2h2)\b/.test(nm)) return 'DGA';
+      if (nm.includes('bdv') || nm.includes('kadar air') || nm.includes('warna') || nm.includes('asam') || nm.includes('ift')) return 'MINYAK';
+      return 'LISTRIK';
+    };
+
+    const grpWrap = el('mGroupPills');
     const pillsWrap = el('mMetricPills');
-    pillsWrap.innerHTML = `<button class="metric-pill active" data-idx="ALL">Semua Gabungan (${validMetrics.length})</button>`
-      + a.m.map((m, i) => {
-        const l1 = evalMtuParamLevel(a.mtu, m.n, m.p1, a.teg, a.bay);
-        const dot = l1 === 5 ? ' <span style="color:#dc2626">●</span>' : l1 === 4 ? ' <span style="color:#ea580c">●</span>' : '';
-        return `<button class="metric-pill" data-idx="${i}">${esc(m.n)}${dot}</button>`;
-      }).join('');
+    let curView = 'GRP:ALL';
+    let curChartType = 'line';
 
-    const selectMetricView = idxVal => {
-      pillsWrap.querySelectorAll('.metric-pill').forEach(x => x.classList.toggle('active', x.dataset.idx === String(idxVal)));
-      if (String(idxVal) === 'ALL') {
-        drawCombinedDetailChart(a, validMetrics, selectMetricView);
+    const grpDefs = (a.mtu === 'TRAFO' || a.mtu === 'REAKTOR')
+      ? [
+          { key: 'ALL',     label: `Semua (${validMetrics.length})`, items: validMetrics },
+          { key: 'LISTRIK', label: `Listrik (${validMetrics.filter(x => classifyGroup(x.m.n) === 'LISTRIK').length})`, items: validMetrics.filter(x => classifyGroup(x.m.n) === 'LISTRIK') },
+          { key: 'MINYAK',  label: `Minyak (${validMetrics.filter(x => classifyGroup(x.m.n) === 'MINYAK').length})`,   items: validMetrics.filter(x => classifyGroup(x.m.n) === 'MINYAK') },
+          { key: 'DGA',     label: `DGA (${validMetrics.filter(x => classifyGroup(x.m.n) === 'DGA').length})`,         items: validMetrics.filter(x => classifyGroup(x.m.n) === 'DGA') },
+          { key: 'OLTC',    label: `OLTC (${validMetrics.filter(x => classifyGroup(x.m.n) === 'OLTC').length})`,       items: validMetrics.filter(x => classifyGroup(x.m.n) === 'OLTC') }
+        ].filter(g => g.items.length > 0)
+      : [{ key: 'ALL', label: `Semua Gabungan (${validMetrics.length})`, items: validMetrics }];
+
+    if (grpWrap) {
+      grpWrap.innerHTML = grpDefs.map(g =>
+        `<button class="metric-pill ${g.key === 'ALL' ? 'active' : ''}" data-grp="${g.key}" style="font-weight:700">${esc(g.label)}</button>`
+      ).join('');
+    }
+    pillsWrap.innerHTML = a.m.map((m, i) => {
+      const l1 = evalMtuParamLevel(a.mtu, m.n, m.p1, a.teg, a.bay);
+      const dot = l1 === 5 ? ' <span style="color:#dc2626">●</span>' : l1 === 4 ? ' <span style="color:#ea580c">●</span>' : '';
+      return `<button class="metric-pill" data-idx="${i}">${esc(m.n)}${dot}</button>`;
+    }).join('');
+
+    const syncChartTypeBtns = () => {
+      const bL = el('btnChartLine'), bB = el('btnChartBar');
+      if (bL) { bL.style.background = curChartType === 'line' ? '#0f2942' : '#f8fafc'; bL.style.color = curChartType === 'line' ? '#fff' : '#334155'; }
+      if (bB) { bB.style.background = curChartType === 'bar'  ? '#0f2942' : '#f8fafc'; bB.style.color = curChartType === 'bar'  ? '#fff' : '#334155'; }
+    };
+
+    const renderModalChart = () => {
+      syncChartTypeBtns();
+      if (grpWrap) grpWrap.querySelectorAll('.metric-pill').forEach(x => x.classList.toggle('active', curView === 'GRP:' + x.dataset.grp));
+      pillsWrap.querySelectorAll('.metric-pill').forEach(x => x.classList.toggle('active', curView === 'IDX:' + x.dataset.idx));
+      if (curView.startsWith('GRP:')) {
+        const gKey = curView.slice(4);
+        const gObj = grpDefs.find(g => g.key === gKey) || grpDefs[0];
+        drawCombinedDetailChart(a, gObj ? gObj.items : validMetrics, idx => { curView = 'IDX:' + idx; renderModalChart(); }, curChartType, gObj ? gObj.label : 'Semua');
       } else {
-        drawDetailChart(a, Number(idxVal));
+        const idx = Number(curView.slice(4));
+        drawDetailChart(a, idx, curChartType, evalMtuParamLevel);
       }
     };
+
+    if (grpWrap) {
+      grpWrap.querySelectorAll('.metric-pill').forEach(btn => {
+        btn.addEventListener('click', () => { curView = 'GRP:' + btn.dataset.grp; renderModalChart(); });
+      });
+    }
     pillsWrap.querySelectorAll('.metric-pill').forEach(btn => {
-      btn.addEventListener('click', () => selectMetricView(btn.dataset.idx));
+      btn.addEventListener('click', () => { curView = 'IDX:' + btn.dataset.idx; renderModalChart(); });
     });
+    if (el('btnChartLine')) el('btnChartLine').onclick = () => { curChartType = 'line'; renderModalChart(); };
+    if (el('btnChartBar'))  el('btnChartBar').onclick  = () => { curChartType = 'bar';  renderModalChart(); };
 
     el('assetModal').classList.remove('hidden');
-    selectMetricView('ALL');
+    renderModalChart();
   }
   window.openMtuAssetModal = openModal;
 
@@ -884,6 +933,56 @@
     '#4f46e5', '#b45309', '#059669', '#9333ea', '#e11d48', '#0369a1',
     '#ca8a04', '#15803d', '#c2410c', '#6d28d9'
   ];
+
+  const LVL_COLORS = { 5: '#dc2626', 4: '#ea580c', 3: '#eab308', 2: '#16a34a', 1: '#0284c7', 0: '#0f2942' };
+
+  function getParamThresholds(mtu, name, teg, bay) {
+    const nm = String(name || '').toLowerCase();
+    const kvM = String(teg || '').match(/(\d+)/);
+    const kv = kvM ? Number(kvM[1]) : 150;
+    const isReaktor = /reaktor|reactor/i.test(String(bay || '') + ' ' + String(mtu || ''));
+    if (mtu === 'TRAFO' || mtu === 'REAKTOR') {
+      if (nm.includes('bdv') && nm.includes('oltc')) return { crit: 25, poor: 30 };
+      if (nm.includes('air') && nm.includes('oltc')) return { poor: 40 };
+      if (nm.includes('bdv')) return kv < 72.5 ? { crit: 30 } : kv <= 170 ? { crit: 40 } : { crit: 50 };
+      if (nm.includes('kadar air')) return kv < 72.5 ? { crit: 40 } : kv <= 170 ? { crit: 30 } : { crit: 20 };
+      if (nm.includes('warna')) return { crit: 4.0, poor: 2.5 };
+      if (nm.includes('asam') || nm.includes('acidity')) return kv < 72.5 ? { crit: 0.3 } : kv <= 170 ? { crit: 0.2 } : { crit: 0.15 };
+      if (nm.includes('ift')) return { crit: 20 };
+      if (nm.includes('pi min') || nm === 'pi') return { crit: 1.11, poor: 1.25 };
+      if (nm.includes('bushing')) return { crit: 0.7, poor: 0.5 };
+      if (nm.includes('tan delta')) return isReaktor ? { crit: 1.0 } : { crit: 2.0, poor: 1.5 };
+      if (nm.includes('tdcg')) return { crit: 4630, poor: 1920 };
+      if (nm.includes('h2'))   return { crit: 1800, poor: 700 };
+      if (nm.includes('ch4'))  return { crit: 1500, poor: 1200 };
+      if (nm.includes('co2'))  return { crit: 17500, poor: 10000 };
+      if (nm.includes('co'))   return { crit: 5000, poor: 2500 };
+      if (nm.includes('c2h4')) return { crit: 250, poor: 200 };
+      if (nm.includes('c2h6')) return { crit: 500, poor: 200 };
+      if (nm.includes('c2h2')) return { crit: 35, poor: 11 };
+      if (nm.includes('rdc'))  return { crit: 5 };
+      if (nm.includes('rasio')) return { crit: 0.5 };
+    } else if (mtu === 'PMT') {
+      if (nm.includes('opening')) return kv >= 275 ? { crit: 45, poor: 35 } : kv >= 150 ? { crit: 55, poor: 40 } : { crit: 70, poor: 50 };
+      if (nm.includes('closing')) return { crit: 110 };
+      if (nm.includes('serempak')) return { crit: 10, poor: 5 };
+      if (nm.includes('kontak')) return { crit: 100, poor: 80 };
+      if (nm.includes('purity')) return { crit: 97 };
+      if (nm.includes('so2')) return { crit: 50 };
+      if (nm.includes('moisture')) return { crit: 300 };
+    } else if (mtu === 'CT' || mtu === 'CVT-PT') {
+      if (nm.includes('rasio')) return { poor: 1.2 };
+      if (nm.includes('tan delta')) return { crit: 1.0 };
+    } else if (mtu === 'PMS') {
+      if (nm.includes('kontak')) return { crit: 200, poor: 120 };
+    } else if (mtu === 'LA') {
+      if (nm.includes('lcm') || nm.includes('bocor')) return kv >= 500 ? { crit: 250, poor: 200 } : kv >= 275 ? { crit: 200, poor: 160 } : kv >= 150 ? { crit: 150, poor: 100 } : { crit: 100, poor: 80 };
+    } else if (mtu === 'KAPASITOR') {
+      if (nm.includes('tan delta')) return { crit: 1.0 };
+      if (nm.includes('pentanahan')) return { crit: 5 };
+    }
+    return {};
+  }
 
   function parseIdNumGlobal(v) {
     if (v === '-' || v === '' || v === null || v === undefined) return null;
@@ -896,13 +995,14 @@
     return isNaN(n) ? null : n;
   }
 
-  function drawCombinedDetailChart(a, validMetrics, onPickMetric) {
+  function drawCombinedDetailChart(a, validMetrics, onPickMetric, chartType = 'line', grpLabel = 'Semua') {
     if (charts.detail) { charts.detail.destroy(); charts.detail = null; }
     const hint = el('mChartHint');
     if (hint) {
-      hint.innerHTML = 'Menampilkan <strong>semua parameter dalam 1 grafik gabungan</strong> (skala relatif 0–100% agar tren tiap parameter terbaca jelas; arahkan kursor untuk nilai asli). <strong>Klik tombol parameter di atas atau garis grafik</strong> untuk membuka grafik per bagian.';
+      hint.innerHTML = `Grup <strong>${esc(grpLabel)}</strong> — skala relatif 0–100% (arahkan kursor untuk nilai asli). <strong>Klik tombol parameter atau garis/batang</strong> untuk melihat nilai asli + garis batas ambang Norm AHI 2024.`;
     }
-    const labels = [`P3 (${a.d3 || '-'})`, `P2 (${a.d2 || '-'})`, `P1 (${a.d1 || '-'})`];
+    const isOltcGrp = /oltc/i.test(grpLabel);
+    const labels = isOltcGrp ? ['2024', '2025', '2026 / Ulang'] : [`P3 (${a.d3 || '-'})`, `P2 (${a.d2 || '-'})`, `P1 (${a.d1 || '-'})`];
 
     const datasets = validMetrics.map((x, k) => {
       const rawPts = [parseIdNumGlobal(x.m.p3), parseIdNumGlobal(x.m.p2), parseIdNumGlobal(x.m.p1)];
@@ -916,8 +1016,9 @@
         _raw: rawPts,
         _midx: x.i,
         borderColor: col,
-        backgroundColor: col,
+        backgroundColor: chartType === 'bar' ? col + 'cc' : col,
         borderWidth: x.l1 >= 4 ? 2.6 : 1.8,
+        borderRadius: chartType === 'bar' ? 4 : 0,
         pointRadius: x.l1 >= 4 ? 4.5 : 3.5,
         pointHoverRadius: 6.5,
         fill: false,
@@ -927,7 +1028,7 @@
     });
 
     charts.detail = new Chart(el('chartAssetDetail'), {
-      type: 'line',
+      type: chartType,
       data: { labels, datasets },
       options: {
         responsive: true,
@@ -965,33 +1066,73 @@
     });
   }
 
-  function drawDetailChart(a, metricIdx) {
+  function drawDetailChart(a, metricIdx, chartType = 'line', evalLvlFn) {
     const m = a.m[metricIdx];
+    const pts = [parseIdNumGlobal(m.p3), parseIdNumGlobal(m.p2), parseIdNumGlobal(m.p1)];
+    const lvls = evalLvlFn
+      ? [evalLvlFn(a.mtu, m.n, m.p3, a.teg, a.bay), evalLvlFn(a.mtu, m.n, m.p2, a.teg, a.bay), evalLvlFn(a.mtu, m.n, m.p1, a.teg, a.bay)]
+      : [0, 0, 0];
+    const ptCols = lvls.map(l => LVL_COLORS[l] || '#0f2942');
+    const labels = /oltc/i.test(String(m.n || '')) ? ['2024', '2025', '2026 / Ulang'] : [`P3 (${a.d3})`, `P2 (${a.d2})`, `P1 (${a.d1})`];
+    const thr = getParamThresholds(a.mtu, m.n, a.teg, a.bay);
+    const thrNotes = [];
+    if (thr.poor != null) thrNotes.push(`<span style="color:#ea580c;font-weight:700">Batas Poor: ${thr.poor}</span>`);
+    if (thr.crit != null) thrNotes.push(`<span style="color:#dc2626;font-weight:700">Batas Critical: ${thr.crit}</span>`);
+
     const hint = el('mChartHint');
     if (hint) {
-      hint.innerHTML = `Menampilkan nilai asli parameter <strong>${esc(m.n)}</strong>. Klik <strong>Semua Gabungan</strong> untuk kembali melihat seluruh parameter dalam 1 grafik.`;
+      hint.innerHTML = `Nilai asli <strong>${esc(m.n)}</strong> (warna titik/batang mengikuti kondisi AHI tiap periode)${thrNotes.length ? ' &bull; ' + thrNotes.join(' &bull; ') : ''}.`;
     }
-    const pts = [parseIdNumGlobal(m.p3), parseIdNumGlobal(m.p2), parseIdNumGlobal(m.p1)];
-    const labels = /oltc/i.test(String(m.n || '')) ? ['2024', '2025', '2026 / Ulang'] : [`P3 (${a.d3})`, `P2 (${a.d2})`, `P1 (${a.d1})`];
+
+    const datasets = [{
+      type: chartType,
+      label: m.n,
+      data: pts,
+      borderColor: '#00a2b9',
+      backgroundColor: chartType === 'bar' ? ptCols.map(c => c + 'cc') : 'rgba(0, 162, 185, 0.14)',
+      borderWidth: chartType === 'bar' ? 1.5 : 3,
+      borderRadius: chartType === 'bar' ? 6 : 0,
+      pointRadius: 7,
+      pointHoverRadius: 9,
+      pointBackgroundColor: ptCols,
+      pointBorderColor: '#ffffff',
+      pointBorderWidth: 2,
+      fill: chartType === 'line',
+      tension: 0.25,
+      spanGaps: true
+    }];
+
+    if (thr.poor != null) {
+      datasets.push({
+        type: 'line',
+        label: `Batas Poor (${thr.poor})`,
+        data: [thr.poor, thr.poor, thr.poor],
+        _raw: true,
+        borderColor: '#ea580c',
+        borderWidth: 1.6,
+        borderDash: [6, 4],
+        pointRadius: 0,
+        fill: false
+      });
+    }
+    if (thr.crit != null) {
+      datasets.push({
+        type: 'line',
+        label: `Batas Critical (${thr.crit})`,
+        data: [thr.crit, thr.crit, thr.crit],
+        _raw: true,
+        borderColor: '#dc2626',
+        borderWidth: 1.8,
+        borderDash: [6, 4],
+        pointRadius: 0,
+        fill: false
+      });
+    }
 
     if (charts.detail) charts.detail.destroy();
     charts.detail = new Chart(el('chartAssetDetail'), {
-      type: 'line',
-      data: {
-        labels,
-        datasets: [{
-          label: m.n,
-          data: pts,
-          borderColor: '#00a2b9',
-          backgroundColor: 'rgba(0, 162, 185, 0.16)',
-          borderWidth: 3,
-          pointRadius: 6,
-          pointBackgroundColor: '#0f2942',
-          fill: true,
-          tension: 0.25,
-          spanGaps: true
-        }]
-      },
+      type: chartType,
+      data: { labels, datasets },
       options: {
         responsive: true, maintainAspectRatio: false,
         plugins: { legend: { display: true, position: 'top' } },
