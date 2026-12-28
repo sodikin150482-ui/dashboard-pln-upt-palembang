@@ -693,8 +693,15 @@
         <div class="modal-info-grid" id="mInfoGrid"></div>
         <div class="modal-chart-section">
           <div class="modal-chart-head">
-            <h4>Grafik Tren 3 Periode (P3 &rarr; P2 &rarr; P1)</h4>
-            <div id="mMetricPills" class="metric-pills"></div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;width:100%">
+              <h4>Grafik Tren 3 Periode (P3 &rarr; P2 &rarr; P1)</h4>
+              <div style="display:inline-flex;border:1px solid #cbd5e1;border-radius:8px;overflow:hidden">
+                <button id="btnChartLine" type="button" style="border:none;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;background:#0f2942;color:#fff">Garis (Line)</button>
+                <button id="btnChartBar" type="button" style="border:none;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;background:#f8fafc;color:#334155">Batang (Bar)</button>
+              </div>
+            </div>
+            <div id="mGroupPills" class="metric-pills" style="margin-top:6px"></div>
+            <div id="mMetricPills" class="metric-pills" style="margin-top:4px"></div>
           </div>
           <div id="mChartHint" style="font-size:11px;color:#64748b;margin:4px 0 6px"></div>
           <div id="mSingleChartWrap" class="modal-chart-wrap" style="height:290px"><canvas id="chartAssetDetail"></canvas></div>
@@ -724,7 +731,7 @@
   <script src="data.js?v=20261223_1345"></script>
   <script src="roadmap_data.js?v=20261218a"></script>
   <script src="riwayat_penggantian_data.js?v=20261218a"></script>
-  <script src="app.js?v=20261223_1347"></script>
+  <script src="app.js?v=20261228_1145"></script>
   <script src="roadmap_view.js?v=20261208_1"></script>
   <script src="riwayat_view.js?v=20261215_6"></script>
   <script>window.SYNC_CFG = { localBase: 'http://localhost:8088', title: 'Dashboard Trend & AHI MTU + Roadmap Obsolete' };</script>
