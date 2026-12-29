@@ -840,7 +840,7 @@
     }
     if (el('tbOvUninsp')) {
       el('tbOvUninsp').innerHTML = uninspList.map((a, i) => `
-        <tr>
+        <tr data-ouidx="${i}" style="cursor:pointer" title="Klik untuk melihat detail & hasil uji aset">
           <td>${i + 1}</td>
           <td><strong>${esc(a.jenis)}</strong></td>
           <td>${assetStatusPill(a)}</td>
@@ -853,6 +853,9 @@
           <td>${esc(a.merk)} ${a.tipe !== '-' ? '/ ' + esc(a.tipe) : ''}</td>
         </tr>
       `).join('') || '<tr><td colspan="10" style="text-align:center;color:#15803d;font-weight:600;padding:20px">Seluruh MTU Utama pada filter ini sudah terinspeksi 100%!</td></tr>';
+      el('tbOvUninsp').querySelectorAll('tr[data-ouidx]').forEach(tr => {
+        tr.addEventListener('click', () => openAssetModal(uninspList[Number(tr.dataset.ouidx)]));
+      });
     }
   }
 
@@ -887,11 +890,11 @@
     el('mBaySub').textContent = `${b.ultg} • Total: ${fmt(b.total)} aset • Sudah Inspeksi: ${fmt(b.inspected)} • Belum Terinspeksi: ${fmt(b.uninspected)} (${b.pct}%)`;
     const items = sortBySeverity(b.items);
     el('tbModalBay').innerHTML = items.map((a, i) => `
-      <tr>
+      <tr data-mbidx="${i}" style="cursor:pointer" title="Klik untuk melihat detail & hasil uji aset">
         <td>${i + 1}</td>
         <td>${inspPill(a.inspStatus)}</td>
         <td>${matchPill(a.matchStatus)}</td>
-        <td><strong>${esc(a.jenis)}</strong></td>
+        <td><strong>${esc(a.jenis)}</strong> <span style="font-size:10px;color:#0284c7;font-weight:600">&#9656;</span></td>
         <td style="font-family:monospace;font-size:11px">${esc(a.tid)}</td>
         <td>${esc(a.merk)} ${a.tipe !== '-' ? '/ ' + esc(a.tipe) : ''}</td>
         <td>${esc(a.sn)}</td>
@@ -900,6 +903,12 @@
         <td>${a.kdPct}%</td>
       </tr>
     `).join('');
+    el('tbModalBay').querySelectorAll('tr[data-mbidx]').forEach(tr => {
+      tr.addEventListener('click', () => {
+        el('bayModal').classList.add('hidden');
+        openAssetModal(items[Number(tr.dataset.mbidx)]);
+      });
+    });
     el('bayModal').classList.remove('hidden');
   }
 
@@ -1096,25 +1105,122 @@
             <strong>Riwayat Status HI Sebelumnya:</strong> Stabil pada ${ahiPill(a.ahi)} (belum ada perubahan kelas AHI antar snapshot Power Inspect 2026).
           </div>`;
       }
-      // 2. Perbandingan dengan Trend Pengujian MTU
-      if (a.trAhi && a.trAhi !== 'Tidak di Trend') {
+      // 2. Hasil Uji 3 Periode (Trend Pengujian MTU — Norm AHI 2024)
+      const mtuList = (window.MTU_DASHBOARD_DATA && Array.isArray(window.MTU_DASHBOARD_DATA.assets)) ? window.MTU_DASHBOARD_DATA.assets : [];
+      const mtuRec = a.trId ? mtuList.find(x => x.id === a.trId) : null;
+      const mtuMetrics = (mtuRec && Array.isArray(mtuRec.m))
+        ? mtuRec.m.filter(m => [m.p3, m.p2, m.p1].some(v => v !== null && v !== undefined && String(v).trim() !== '' && String(v).trim() !== '-'))
+        : [];
+      if (mtuRec || (a.trAhi && a.trAhi !== 'Tidak di Trend')) {
+        const d3Lbl = (mtuRec && mtuRec.d3 && mtuRec.d3 !== '-') ? mtuRec.d3 : '-';
+        const d2Lbl = (mtuRec && mtuRec.d2 && mtuRec.d2 !== '-') ? mtuRec.d2 : '-';
+        const d1Lbl = (mtuRec && mtuRec.d1 && mtuRec.d1 !== '-') ? mtuRec.d1 : (a.trDate || '-');
         extraHtml += `
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;flex-wrap:wrap">
-            <div style="font-size:13px;font-weight:700;color:var(--navy)">Perbandingan dengan Trend Pengujian MTU (Norm AHI 2024)</div>
-            <a href="https://sodikin150482-ui.github.io/dashboard-pln-upt-palembang/" target="_blank" rel="noopener" style="font-size:11.5px;font-weight:700;color:#0284c7;text-decoration:none;background:#e0f2fe;padding:3px 9px;border-radius:6px">Buka Dashboard Trend MTU &#8599;</a>
-          </div>
-          <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:#f0f9ff;border:1px solid #bae6fd;border-radius:8px;padding:10px 12px;font-size:12px">
-            <span><strong>Status Compare:</strong> ${cmpPill(a.cmpStatus)}</span>
-            <span><strong>HI Trend MTU:</strong> ${ahiPill(a.trAhi)}</span>
-            <span><strong>Tgl Uji P1:</strong> ${esc(a.trDate || '-')}</span>
-            <span><strong>Tren 3 Periode:</strong> ${esc(a.trTrend || '-')}</span>
-            <div style="width:100%;margin-top:2px"><strong>Parameter Pemicu Trend MTU:</strong> ${a.trTrig && a.trTrig !== '-' ? '<span style="color:#b91c1c;font-weight:600">' + esc(a.trTrig) + '</span>' : '<span style="color:#15803d">Tidak ada anomali</span>'}</div>
+          <div style="margin-top:12px">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;flex-wrap:wrap">
+              <div style="font-size:13px;font-weight:700;color:var(--navy)">Hasil Uji 3 Periode — Trend Pengujian MTU (Norm AHI 2024)</div>
+              <a href="https://sodikin150482-ui.github.io/dashboard-pln-upt-palembang/" target="_blank" rel="noopener" style="font-size:11.5px;font-weight:700;color:#0284c7;text-decoration:none;background:#e0f2fe;padding:3px 9px;border-radius:6px">Buka Dashboard Trend MTU &#8599;</a>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:#f0f9ff;border:1px solid #bae6fd;border-radius:8px;padding:10px 12px;font-size:12px;margin-bottom:8px">
+              <span><strong>Status Compare:</strong> ${cmpPill(a.cmpStatus)}</span>
+              <span><strong>HI Trend MTU:</strong> ${ahiPill(mtuRec ? mtuRec.ahi : a.trAhi)}</span>
+              <span><strong>Tgl Uji P1:</strong> ${esc(d1Lbl)}</span>
+              <span><strong>Tren 3 Periode:</strong> ${esc(mtuRec ? (mtuRec.tr || '-') : (a.trTrend || '-'))}</span>
+              <div style="width:100%;margin-top:2px"><strong>Parameter Pemicu Trend MTU:</strong> ${(mtuRec ? mtuRec.trig : a.trTrig) && (mtuRec ? mtuRec.trig : a.trTrig) !== '-' ? '<span style="color:#b91c1c;font-weight:600">' + esc(mtuRec ? mtuRec.trig : a.trTrig) + '</span>' : '<span style="color:#15803d">Tidak ada anomali</span>'}</div>
+              ${mtuRec && mtuRec.rec ? `<div style="width:100%;margin-top:2px;color:#854d0e;background:#fefce8;border:1px solid #fde68a;border-radius:6px;padding:5px 8px"><strong>Rekomendasi:</strong> ${esc(mtuRec.rec)}</div>` : ''}
+            </div>
+            ${mtuMetrics.length ? `
+              <div id="mAssetMtuChartWrap" style="display:none;background:#fff;border:1.5px solid #38bdf8;border-radius:8px;padding:10px 12px;margin-bottom:8px">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">
+                  <div id="mAssetMtuChartTitle" style="font-size:12px;font-weight:700;color:var(--navy)">Grafik Tren Parameter</div>
+                  <button type="button" id="btnCloseMtuChart" style="border:1px solid #cbd5e1;background:#fff;border-radius:6px;padding:2px 8px;font-size:11px;cursor:pointer;color:#475569">Tutup &times;</button>
+                </div>
+                <div style="height:175px;position:relative"><canvas id="chAssetMtuParam"></canvas></div>
+              </div>
+              <div style="font-size:11.5px;color:#475569;margin-bottom:4px">Klik salah satu baris parameter hasil uji di bawah untuk menampilkan <strong>grafik tren 3 periode (P3 &rarr; P2 &rarr; P1)</strong>:</div>
+              <div style="border:1px solid #e2e8f0;border-radius:8px;overflow:hidden">
+                <table style="width:100%;font-size:11.5px;border-collapse:collapse">
+                  <thead>
+                    <tr style="background:#0f2942;color:#fff">
+                      <th style="padding:6px 8px;text-align:left">Parameter Hasil Uji</th>
+                      <th style="padding:6px 8px;text-align:left">P3 (${esc(d3Lbl)})</th>
+                      <th style="padding:6px 8px;text-align:left">P2 (${esc(d2Lbl)})</th>
+                      <th style="padding:6px 8px;text-align:left">P1 (${esc(d1Lbl)})</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbAssetMtuResults">
+                    ${mtuMetrics.map((m, idx) => `
+                      <tr data-midx="${idx}" style="border-top:1px solid #e2e8f0;cursor:pointer" title="Klik untuk melihat grafik tren 3 periode parameter ini">
+                        <td style="padding:6px 8px"><strong>${esc(m.n)}</strong> <span style="font-size:10px;color:#0284c7;font-weight:600">&#9656; grafik</span></td>
+                        <td style="padding:6px 8px">${esc(m.p3 ?? '-')}</td>
+                        <td style="padding:6px 8px">${esc(m.p2 ?? '-')}</td>
+                        <td style="padding:6px 8px;font-weight:700;color:var(--navy)">${esc(m.p1 ?? '-')}</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            ` : ''}
           </div>
         `;
       }
       el('mAssetTrendBox').innerHTML = extraHtml;
 
-      // Wire click handlers on parameter rows & history rows
+      // Wire click handlers on parameter rows, history rows, & MTU test result rows
+      if (el('tbAssetMtuResults') && mtuMetrics.length) {
+        const parseNum = v => {
+          if (v === null || v === undefined) return null;
+          const s = String(v).trim();
+          if (!s || s === '-') return null;
+          const norm = s.replace(/\s+/g, '').replace(',', '.').replace(/[^0-9.\-]/g, '');
+          const n = parseFloat(norm);
+          return Number.isFinite(n) ? n : null;
+        };
+        const d3Lbl = (mtuRec && mtuRec.d3 && mtuRec.d3 !== '-') ? `P3 (${mtuRec.d3})` : 'P3';
+        const d2Lbl = (mtuRec && mtuRec.d2 && mtuRec.d2 !== '-') ? `P2 (${mtuRec.d2})` : 'P2';
+        const d1Lbl = (mtuRec && mtuRec.d1 && mtuRec.d1 !== '-') ? `P1 (${mtuRec.d1})` : 'P1';
+        el('tbAssetMtuResults').querySelectorAll('tr[data-midx]').forEach(tr => {
+          tr.addEventListener('click', () => {
+            el('tbAssetMtuResults').querySelectorAll('tr').forEach(r => r.style.background = '');
+            tr.style.background = '#e0f2fe';
+            const m = mtuMetrics[Number(tr.dataset.midx)];
+            const wrap = el('mAssetMtuChartWrap');
+            if (!wrap || !m) return;
+            wrap.style.display = 'block';
+            el('mAssetMtuChartTitle').textContent = `Grafik Tren 3 Periode: ${m.n}`;
+            if (el('btnCloseMtuChart')) el('btnCloseMtuChart').onclick = () => { wrap.style.display = 'none'; };
+            const vals = [parseNum(m.p3), parseNum(m.p2), parseNum(m.p1)];
+            mkChart('chAssetMtuParam', {
+              type: 'line',
+              data: {
+                labels: [d3Lbl, d2Lbl, d1Lbl],
+                datasets: [{
+                  label: m.n,
+                  data: vals,
+                  borderColor: '#0284c7',
+                  backgroundColor: 'rgba(2,132,199,0.12)',
+                  borderWidth: 2.5,
+                  pointRadius: 6,
+                  pointHoverRadius: 8,
+                  pointBackgroundColor: '#0284c7',
+                  pointBorderColor: '#fff',
+                  pointBorderWidth: 1.5,
+                  fill: true,
+                  spanGaps: true,
+                  tension: 0.2
+                }]
+              },
+              options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: { y: { beginAtZero: false, grid: { color: 'rgba(148,163,184,0.2)' } } }
+              }
+            });
+            wrap.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          });
+        });
+      }
       el('tbAssetTrig').querySelectorAll('tr[data-tidx]').forEach(tr => {
         tr.addEventListener('click', () => {
           el('tbAssetTrig').querySelectorAll('tr').forEach(r => r.style.background = '');
