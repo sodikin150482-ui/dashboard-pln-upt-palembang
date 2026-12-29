@@ -181,35 +181,33 @@
       }
       return true;
     });
-    if (state.mtu === 'CVT-PT') {
-      const cvtRank = a => {
-        if (!Array.isArray(a.m)) return 99;
-        let hasRed = false, paramCnt = 0;
-        a.m.forEach(m => {
-          if (m.p1 !== null && m.p1 !== undefined && m.p1 !== '' && m.p1 !== '-') {
-            paramCnt++;
-            const n = Number(String(m.p1).replace(',', '.'));
-            const nm = String(m.n || '').toLowerCase();
-            if (Number.isFinite(n)) {
-              if (nm.includes('tan delta') && n >= 1.0) hasRed = true;
-              else if (nm.includes('kapasitansi') && (n > 10 || n < -5)) hasRed = true;
-              else if (nm.includes('rasio') && Math.abs(n) >= 1.2) hasRed = true;
-              else if (nm.includes('isolasi')) {
-                const kvM = String(a.teg || '').match(/(\d+)/);
-                const kv = kvM ? Number(kvM[1]) : 150;
-                if ((kv > 0 ? n / kv : n) <= 5) hasRed = true;
-              }
-            }
-          }
-        });
-        if (a.ahi === '5 - Critical' || a.ahi === '4 - Poor') return 0;
-        if (hasRed) return 1;
-        if (paramCnt >= 2) return 2;
-        if (paramCnt === 1) return 3;
-        return 4;
-      };
-      filtered.sort((a, b) => cvtRank(a) - cvtRank(b));
-    }
+    const ahiSortRank = a => {
+      const s = String(a.ahi || '').trim();
+      if (s.startsWith('5')) return 0;
+      if (s.startsWith('4')) return 1;
+      if (s.startsWith('3')) return 2;
+      if (s.startsWith('2')) return 3;
+      if (s.startsWith('1')) return 4;
+      return 5;
+    };
+    const prioSortRank = a => {
+      const p = String(a.prio || '').trim();
+      if (p.startsWith('P0')) return 0;
+      if (p.startsWith('P1')) return 1;
+      if (p.startsWith('P2')) return 2;
+      if (p.startsWith('P3')) return 3;
+      if (p.startsWith('P4')) return 4;
+      return 5;
+    };
+    filtered.sort((a, b) => {
+      const da = ahiSortRank(a) - ahiSortRank(b);
+      if (da !== 0) return da;
+      const dp = prioSortRank(a) - prioSortRank(b);
+      if (dp !== 0) return dp;
+      const dg = String(a.gi || '').localeCompare(String(b.gi || ''));
+      if (dg !== 0) return dg;
+      return String(a.bay || '').localeCompare(String(b.bay || ''));
+    });
     renderKpis();
     renderCharts();
     renderTable();
