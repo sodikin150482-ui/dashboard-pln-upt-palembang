@@ -945,9 +945,9 @@
     `;
     if (trigs.length) {
       el('tbAssetTrig').innerHTML = trigs.map((t, i) => `
-        <tr>
+        <tr data-tidx="${i}" style="cursor:pointer" title="Klik untuk melihat detail hasil & riwayat parameter ini">
           <td>${i + 1}</td>
-          <td><strong>${esc(t.param)}</strong></td>
+          <td><strong>${esc(t.param)}</strong> <span style="font-size:10.5px;color:#0284c7;font-weight:600;margin-left:4px">&#9656; detail</span></td>
           <td><strong>${esc(t.val)}</strong></td>
           <td>${ahiPill(t.ahi)}</td>
         </tr>
@@ -957,25 +957,114 @@
     } else {
       el('tbAssetTrig').innerHTML = '<tr><td colspan="4" style="text-align:center;color:#15803d;font-weight:600;padding:16px">Tidak ada parameter pemicu anomali — seluruh komponen uji berada dalam batas normal (' + esc(a.ahi) + ').</td></tr>';
     }
+    const H = window.PI_HI_HISTORY;
+    const histItems = (H && H.changes) ? H.changes.filter(c => String(c.tid) === String(a.tid)) : [];
+    const sortedHist = [...histItems].sort((x, y) => String(x.date).localeCompare(String(y.date)));
+
+    const renderTrigMiniTable = (trigStr, fallbackAhi) => {
+      const list = parseTriggers(trigStr, fallbackAhi);
+      if (!list.length) return '<div style="font-size:11.5px;color:#64748b;padding:6px 2px">Tidak ada parameter pemicu tercatat.</div>';
+      return `<table style="width:100%;font-size:11px;border-collapse:collapse;margin-top:4px">
+        <thead><tr style="background:#f1f5f9;color:#334155"><th style="padding:4px 6px;text-align:left">Parameter</th><th style="padding:4px 6px;text-align:left">Nilai</th><th style="padding:4px 6px;text-align:left">AHI</th></tr></thead>
+        <tbody>${list.map(x => `<tr style="border-top:1px solid #e2e8f0"><td style="padding:4px 6px"><strong>${esc(x.param)}</strong></td><td style="padding:4px 6px">${esc(x.val)}</td><td style="padding:4px 6px">${ahiPill(x.ahi)}</td></tr>`).join('')}</tbody>
+      </table>`;
+    };
+
+    const showAssetDetailPanel = (html) => {
+      const box = el('mAssetClickDetail');
+      if (!box) return;
+      box.innerHTML = html;
+      box.style.display = 'block';
+      box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    };
+
+    const openHistDetail = (c) => {
+      if (!c) return;
+      const oldT = c.oldTrig || '-';
+      const newT = c.newTrig || c.trig || '-';
+      const oldKdTxt = c.oldKd != null ? `${c.oldKd}%` : '-';
+      const newKdTxt = c.newKd != null ? `${c.newKd}%` : '-';
+      showAssetDetailPanel(`
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">
+          <div style="font-size:12.5px;font-weight:800;color:var(--navy)">Detail Perbandingan Hasil Snapshot: ${esc(c.prevDate || '-')} &rarr; ${esc(c.date)}</div>
+          <button type="button" id="btnCloseClickDetail" style="border:1px solid #cbd5e1;background:#fff;border-radius:6px;padding:2px 8px;font-size:11px;cursor:pointer;color:#475569">Tutup &times;</button>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px">
+          <div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:9px 10px">
+            <div style="font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;margin-bottom:4px">Sebelum (${esc(c.prevDate || '-')})</div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:4px">
+              ${ahiPill(c.oldAhi)} <span style="font-size:11px;color:#475569">Kualitas Data: <strong>${esc(oldKdTxt)}</strong></span>
+            </div>
+            ${renderTrigMiniTable(oldT, c.oldAhi)}
+          </div>
+          <div style="background:#fff;border:1px solid #bae6fd;border-radius:8px;padding:9px 10px">
+            <div style="font-size:11px;font-weight:700;color:#0369a1;text-transform:uppercase;margin-bottom:4px">Sesudah (${esc(c.date)})</div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:4px">
+              ${ahiPill(c.newAhi)} <span style="font-size:11px;color:#475569">Kualitas Data: <strong>${esc(newKdTxt)}</strong></span>
+            </div>
+            ${renderTrigMiniTable(newT, c.newAhi)}
+          </div>
+        </div>
+        ${c.rec ? `<div style="margin-top:8px;background:#fefce8;border:1px solid #fde68a;border-radius:7px;padding:7px 10px;font-size:11.5px;color:#854d0e"><strong>Rekomendasi Tindak Lanjut:</strong> ${esc(c.rec)}</div>` : ''}
+      `);
+      if (el('btnCloseClickDetail')) el('btnCloseClickDetail').onclick = () => { el('mAssetClickDetail').style.display = 'none'; };
+    };
+
+    const openParamDetail = (t) => {
+      if (!t) return;
+      const pKey = t.param.toLowerCase();
+      const matchedHist = sortedHist.filter(c => `${c.oldTrig || ''} ${c.newTrig || ''} ${c.trig || ''}`.toLowerCase().includes(pKey));
+      const latestRec = (histItems[0] && histItems[0].rec) || ((H && H.actionPlan) ? (H.actionPlan.find(x => String(x.tid) === String(a.tid))?.rec || '') : '');
+      const histRows = matchedHist.map(c => {
+        const prevP = parseTriggers(c.oldTrig || '-', c.oldAhi).find(x => x.param.toLowerCase() === pKey);
+        const curP = parseTriggers(c.newTrig || c.trig || '-', c.newAhi).find(x => x.param.toLowerCase() === pKey);
+        return `<tr style="border-top:1px solid #e2e8f0">
+          <td style="padding:5px 7px;white-space:nowrap">${esc(c.prevDate || '-')} &rarr; <strong>${esc(c.date)}</strong></td>
+          <td style="padding:5px 7px">${prevP ? `<strong>${esc(prevP.val)}</strong> (${ahiPill(prevP.ahi)})` : '<span style="color:#94a3b8">-</span>'}</td>
+          <td style="padding:5px 7px">${curP ? `<strong>${esc(curP.val)}</strong> (${ahiPill(curP.ahi)})` : '<span style="color:#94a3b8">Normal / hilang</span>'}</td>
+        </tr>`;
+      }).join('');
+      showAssetDetailPanel(`
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">
+          <div style="font-size:12.5px;font-weight:800;color:var(--navy)">Detail Hasil Parameter: ${esc(t.param)}</div>
+          <button type="button" id="btnCloseClickDetail" style="border:1px solid #cbd5e1;background:#fff;border-radius:6px;padding:2px 8px;font-size:11px;cursor:pointer;color:#475569">Tutup &times;</button>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;font-size:12px;margin-bottom:8px">
+          <span><strong>Nilai / Temuan Terkini:</strong> <span style="color:#b91c1c;font-weight:800">${esc(t.val)}</span></span>
+          <span><strong>Klasifikasi AHI:</strong> ${ahiPill(t.ahi)}</span>
+          <span><strong>Kualitas Data PI:</strong> ${a.kdPct}%</span>
+        </div>
+        ${matchedHist.length ? `
+          <div style="font-size:11.5px;font-weight:700;color:#334155;margin-bottom:4px">Riwayat Nilai Parameter Ini (${matchedHist.length} perubahan):</div>
+          <div style="border:1px solid #e2e8f0;border-radius:7px;overflow:hidden;background:#fff;margin-bottom:8px">
+            <table style="width:100%;font-size:11px;border-collapse:collapse">
+              <thead><tr style="background:#f1f5f9;color:#334155"><th style="padding:5px 7px;text-align:left">Periode Snapshot</th><th style="padding:5px 7px;text-align:left">Nilai Sebelum</th><th style="padding:5px 7px;text-align:left">Nilai Sesudah</th></tr></thead>
+              <tbody>${histRows}</tbody>
+            </table>
+          </div>
+        ` : `<div style="font-size:11.5px;color:#64748b;margin-bottom:8px">Parameter ini belum tercatat mengalami perubahan nilai antar snapshot perubahan AHI 2026.</div>`}
+        ${latestRec ? `<div style="background:#fefce8;border:1px solid #fde68a;border-radius:7px;padding:7px 10px;font-size:11.5px;color:#854d0e"><strong>Rekomendasi Tindak Lanjut:</strong> ${esc(latestRec)}</div>` : ''}
+      `);
+      if (el('btnCloseClickDetail')) el('btnCloseClickDetail').onclick = () => { el('mAssetClickDetail').style.display = 'none'; };
+    };
+
     if (el('mAssetTrendBox')) {
-      let extraHtml = '';
+      let extraHtml = `<div id="mAssetClickDetail" style="display:none;margin-bottom:12px;background:#f0f9ff;border:1.5px solid #38bdf8;border-radius:10px;padding:10px 12px"></div>`;
       // 1. Riwayat Perubahan Status HI Aset Ini (Status Sebelumnya -> Sesudah)
-      const H = window.PI_HI_HISTORY;
-      const histItems = (H && H.changes) ? H.changes.filter(c => String(c.tid) === String(a.tid)) : [];
       const dirBadge = d => d === 'MEMBURUK' ? '<span class="pill pill-vp">MEMBURUK &#8595;</span>'
         : d === 'MEMBAIK' ? '<span class="pill pill-vg">MEMBAIK &#8593;</span>'
         : '<span class="pill pill-blue">' + esc(d) + '</span>';
       if (histItems.length) {
         extraHtml += `
           <div style="margin-bottom:12px">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;flex-wrap:wrap">
               <div style="font-size:13px;font-weight:700;color:var(--navy)">Grafik Tren Perubahan Status HI Aset Ini (${histItems.length} perubahan)</div>
-              <div style="font-size:11px;color:#64748b">Atas = Membaik (1-VG) &bull; Bawah = Memburuk (5-Crit)</div>
+              <div style="font-size:11px;color:#64748b">Klik titik grafik atau baris tabel untuk detail hasil &bull; Atas = Membaik (1-VG) &bull; Bawah = Memburuk (5-Crit)</div>
             </div>
             <div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px;margin-bottom:10px">
-              <div style="height:195px;position:relative"><canvas id="chAssetHistTrend"></canvas></div>
+              <div style="height:195px;position:relative"><canvas id="chAssetHistTrend" style="cursor:pointer"></canvas></div>
             </div>
-            <div style="font-size:13px;font-weight:700;color:var(--navy);margin-bottom:6px">Riwayat Perubahan Status HI Aset Ini (${histItems.length} perubahan — Status Sebelumnya &rarr; Sesudah)</div>
+            <div style="font-size:13px;font-weight:700;color:var(--navy);margin-bottom:6px">Riwayat Perubahan Status HI Aset Ini (${histItems.length} perubahan — Klik baris untuk detail Sebelum &rarr; Sesudah)</div>
             <div style="border:1px solid #e2e8f0;border-radius:8px;overflow:hidden">
               <table style="width:100%;font-size:11.5px;border-collapse:collapse">
                 <thead>
@@ -987,10 +1076,10 @@
                     <th style="padding:6px 8px;text-align:left">Pemicu</th>
                   </tr>
                 </thead>
-                <tbody>
-                  ${histItems.map(c => `
-                    <tr style="border-top:1px solid #e2e8f0">
-                      <td style="padding:6px 8px;white-space:nowrap">${esc(c.prevDate || '-')} &rarr; <strong>${esc(c.date)}</strong></td>
+                <tbody id="tbAssetHist">
+                  ${histItems.map((c, idx) => `
+                    <tr data-hidx="${idx}" style="border-top:1px solid #e2e8f0;cursor:pointer" title="Klik untuk melihat perbandingan hasil Sebelum vs Sesudah">
+                      <td style="padding:6px 8px;white-space:nowrap">${esc(c.prevDate || '-')} &rarr; <strong>${esc(c.date)}</strong> <span style="font-size:10px;color:#0284c7;font-weight:600">&#9656;</span></td>
                       <td style="padding:6px 8px;white-space:nowrap">${dirBadge(c.dir)}</td>
                       <td style="padding:6px 8px">${ahiPill(c.oldAhi)}</td>
                       <td style="padding:6px 8px">${ahiPill(c.newAhi)}</td>
@@ -1010,7 +1099,10 @@
       // 2. Perbandingan dengan Trend Pengujian MTU
       if (a.trAhi && a.trAhi !== 'Tidak di Trend') {
         extraHtml += `
-          <div style="font-size:13px;font-weight:700;color:var(--navy);margin-bottom:6px">Perbandingan dengan Trend Pengujian MTU (Norm AHI 2024)</div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;flex-wrap:wrap">
+            <div style="font-size:13px;font-weight:700;color:var(--navy)">Perbandingan dengan Trend Pengujian MTU (Norm AHI 2024)</div>
+            <a href="https://sodikin150482-ui.github.io/dashboard-pln-upt-palembang/" target="_blank" rel="noopener" style="font-size:11.5px;font-weight:700;color:#0284c7;text-decoration:none;background:#e0f2fe;padding:3px 9px;border-radius:6px">Buka Dashboard Trend MTU &#8599;</a>
+          </div>
           <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:#f0f9ff;border:1px solid #bae6fd;border-radius:8px;padding:10px 12px;font-size:12px">
             <span><strong>Status Compare:</strong> ${cmpPill(a.cmpStatus)}</span>
             <span><strong>HI Trend MTU:</strong> ${ahiPill(a.trAhi)}</span>
@@ -1021,20 +1113,35 @@
         `;
       }
       el('mAssetTrendBox').innerHTML = extraHtml;
+
+      // Wire click handlers on parameter rows & history rows
+      el('tbAssetTrig').querySelectorAll('tr[data-tidx]').forEach(tr => {
+        tr.addEventListener('click', () => {
+          el('tbAssetTrig').querySelectorAll('tr').forEach(r => r.style.background = '');
+          tr.style.background = '#e0f2fe';
+          openParamDetail(trigs[Number(tr.dataset.tidx)]);
+        });
+      });
+      if (el('tbAssetHist')) {
+        el('tbAssetHist').querySelectorAll('tr[data-hidx]').forEach(tr => {
+          tr.addEventListener('click', () => {
+            el('tbAssetHist').querySelectorAll('tr').forEach(r => r.style.background = '');
+            tr.style.background = '#e0f2fe';
+            openHistDetail(histItems[Number(tr.dataset.hidx)]);
+          });
+        });
+      }
     }
     el('mAssetMeta').innerHTML = `<strong>Status Aset:</strong> ${esc(a.assetStatus || 'Operasi')}${a.pstKode && a.pstKode !== '-' ? ' (PST KD ' + esc(a.pstKode) + ')' : ''} &nbsp;&bull;&nbsp; <strong>Techidentno:</strong> <code>${esc(a.tid)}</code> &nbsp;&bull;&nbsp; <strong>Merk / Tipe:</strong> ${esc(a.merk)} / ${esc(a.tipe)} &nbsp;&bull;&nbsp; <strong>Serial ID:</strong> ${esc(a.sn)} &nbsp;&bull;&nbsp; <strong>Tahun:</strong> ${esc(a.thn)}`;
     el('assetModal').classList.remove('hidden');
 
     // Render asset HI trend chart after modal is visible so canvas dimensions are accurate
     if (el('chAssetHistTrend')) {
-      const H = window.PI_HI_HISTORY;
-      const histItems = (H && H.changes) ? H.changes.filter(c => String(c.tid) === String(a.tid)) : [];
-      const sortedHist = [...histItems].sort((x, y) => String(x.date).localeCompare(String(y.date)));
       const pts = [];
       if (sortedHist.length && sortedHist[0].prevDate) {
-        pts.push({ date: sortedHist[0].prevDate, ahi: sortedHist[0].oldAhi, trig: 'Status awal sebelum perubahan' });
+        pts.push({ date: sortedHist[0].prevDate, ahi: sortedHist[0].oldAhi, trig: sortedHist[0].oldTrig || 'Status awal sebelum perubahan', change: sortedHist[0] });
       }
-      sortedHist.forEach(c => pts.push({ date: c.date, ahi: c.newAhi, trig: c.trig || '-' }));
+      sortedHist.forEach(c => pts.push({ date: c.date, ahi: c.newAhi, trig: c.newTrig || c.trig || '-', change: c }));
       const hasZero = pts.some(p => !(p.ahi in HI_SCORE));
       mkChart('chAssetHistTrend', {
         type: 'line',
@@ -1048,8 +1155,8 @@
             borderWidth: 2,
             backgroundColor: 'rgba(15,41,66,0.06)',
             fill: true,
-            pointRadius: 5.5,
-            pointHoverRadius: 7.5,
+            pointRadius: 6,
+            pointHoverRadius: 8.5,
             pointBackgroundColor: pts.map(p => AHI_COLORS[p.ahi] || '#94a3b8'),
             pointBorderColor: '#ffffff',
             pointBorderWidth: 1.5
@@ -1058,6 +1165,11 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
+          onClick: (evt, elems) => {
+            if (!elems.length) return;
+            const p = pts[elems[0].index];
+            if (p && p.change) openHistDetail(p.change);
+          },
           scales: {
             x: { ticks: { font: { size: 10 }, maxRotation: 45, autoSkip: true } },
             y: {
@@ -1077,7 +1189,7 @@
               callbacks: {
                 label: ctx => {
                   const p = pts[ctx.dataIndex];
-                  return `Status: ${p.ahi}`;
+                  return `Status: ${p.ahi} (klik untuk detail)`;
                 },
                 afterLabel: ctx => {
                   const p = pts[ctx.dataIndex];
