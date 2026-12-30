@@ -690,7 +690,8 @@
           return n > 2500 ? 5 : n > 1000 ? 4 : n > 250 ? 3 : n >= 100 ? 2 : 1;
         }
         if (nm.includes('bdv') && nm.includes('oltc')) {
-          return n < 25 ? 5 : n < 30 ? 4 : n < 40 ? 3 : n < 50 ? 2 : 1;
+          // Norm AHI Power Inspect: Tegangan Tembus OLTC >= 30 kV = 2 - Good; 0 - < 30 kV = 5 - Critical
+          return n < 30 ? 5 : 2;
         }
         if (nm.includes('air') && nm.includes('oltc')) {
           return n > 40 ? 4 : n >= 30 ? 3 : n >= 20 ? 2 : 1;
@@ -953,7 +954,7 @@
     const kv = kvM ? Number(kvM[1]) : 150;
     const isReaktor = /reaktor|reactor/i.test(String(bay || '') + ' ' + String(mtu || ''));
     if (mtu === 'TRAFO' || mtu === 'REAKTOR') {
-      if (nm.includes('bdv') && nm.includes('oltc')) return { crit: 25, poor: 30 };
+      if (nm.includes('bdv') && nm.includes('oltc')) return { crit: 30 };
       if (nm.includes('air') && nm.includes('oltc')) return { poor: 40 };
       if (nm.includes('bdv')) return kv < 72.5 ? { crit: 30 } : kv <= 170 ? { crit: 40 } : { crit: 50 };
       if (nm.includes('kadar air')) return kv < 72.5 ? { crit: 40 } : kv <= 170 ? { crit: 30 } : { crit: 20 };

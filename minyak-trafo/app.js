@@ -823,7 +823,7 @@
       type: 'bar',
       data: {
         labels: lowO.map(x => `${x.t.gi} ${x.t.bay}`),
-        datasets: [{ label: 'BDV OLTC Terbaru (kV)', data: lowO.map(x => x.v), backgroundColor: lowO.map(x => x.v < 25 ? '#ef4444' : x.v < 30 ? '#f97316' : '#0d9488') }]
+        datasets: [{ label: 'BDV OLTC Terbaru (kV)', data: lowO.map(x => x.v), backgroundColor: lowO.map(x => x.v < 30 ? '#ef4444' : '#0d9488') }]
       },
       options: { responsive: true, maintainAspectRatio: false, indexAxis: 'y', scales: { x: { beginAtZero: true } } }
     });
