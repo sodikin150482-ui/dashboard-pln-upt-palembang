@@ -743,16 +743,25 @@
         if (nm.includes('rasio')) { return Math.abs(n) >= 1.2 ? 4 : 2; }
         if (nm.includes('p-s') || nm.includes('sekunder')) { return n < 500 ? 5 : n <= 1000 ? 3 : 2; }
         if (nm.includes('isolasi')) { const r = kv > 0 ? n / kv : n; return r < 1 ? 5 : r <= 5 ? 4 : r <= 10 ? 3 : 2; }
-        if (nm.includes('kapasitansi')) { return Math.abs(n) > 10 ? 5 : Math.abs(n) > 5 ? 3 : 2; }
+        if (nm.includes('kapasitansi')) {
+          if (Math.abs(n) >= 60) return 0; // artefak salah input nameplate kapasitansi di form
+          return Math.abs(n) > 10 ? 5 : Math.abs(n) > 5 ? 3 : 2;
+        }
         if (nm.includes('tan delta')) {
-          const effKv = /\b150\s*KV\b/i.test(String(bay || '')) ? 150 : kv;
-          return effKv >= 275 ? (n > 0.5 ? 5 : n >= 0.3 ? 4 : 1) : (n > 1.0 ? 5 : n >= 0.7 ? 4 : n > 0.5 ? 3 : 1);
+          return n > 1.0 ? 5 : n >= 0.7 ? 4 : n > 0.5 ? 3 : 1;
         }
       } else if (mtu === 'CVT-PT') {
         if (nm.includes('rasio')) { return Math.abs(n) >= 1.2 ? 4 : 2; }
         if (nm.includes('isolasi')) { const r = kv > 0 ? n / kv : n; return r <= 2 ? 5 : r <= 5 ? 4 : r <= 10 ? 3 : 2; }
-        if (nm.includes('kapasitansi')) { return (n > 10 || n < -5) ? 5 : 2; }
-        if (nm.includes('tan delta')) { return n >= 1.0 ? 5 : n > 0.7 ? 4 : n > 0.5 ? 3 : 1; }
+        if (nm.includes('kapasitansi')) {
+          if (kv < 72.5 || Math.abs(n) >= 60) return 0; // PT induktif 70 kV tidak punya stack kapasitor; >=60% artefak 10x nameplate
+          return (n > 10 || n < -5) ? 5 : 2;
+        }
+        if (nm.includes('tan delta')) {
+          // 70 kV = PT Induktif (batas SKDIR 520 <= 2.5-3.0%); >=150 kV = CVT Kapasitif (batas < 1.0%)
+          if (kv < 72.5) return n > 3.0 ? 5 : n > 2.5 ? 3 : n > 1.5 ? 2 : 1;
+          return n >= 1.0 ? 5 : n > 0.7 ? 4 : n > 0.5 ? 3 : 1;
+        }
       } else if (mtu === 'PMS') {
         if (nm.includes('isolasi')) {
           const lim = kv >= 500 ? 289 : kv >= 275 ? 159 : kv >= 150 ? 87 : 41;
