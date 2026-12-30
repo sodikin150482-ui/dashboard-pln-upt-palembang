@@ -1393,10 +1393,11 @@
       }
 
       // 4. 3-Period Parameter Table (extracted cleanly from visible modal table)
+      const tbl1Title = (el('mParamTitle') && el('mParamTitle').textContent.trim()) || 'Ringkasan Nilai Uji 3 Periode';
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(9.5);
       doc.setTextColor(15, 41, 66);
-      doc.text('Ringkasan Nilai Uji 3 Periode', margin, y);
+      doc.text(tbl1Title, margin, y);
       y += 2.5;
 
       const bodyRows = [];
@@ -1441,6 +1442,46 @@
           }
         }
       });
+
+      // 4b. Annual Oil / DGA / OLTC Table (+ Uji Ulang if visible in modal)
+      const oilWrapPdf = el('mOilTableWrap');
+      if (oilWrapPdf && oilWrapPdf.style.display !== 'none') {
+        const oilTbl = oilWrapPdf.querySelector('table');
+        if (oilTbl) {
+          const oilHead = [...oilTbl.querySelectorAll('thead th')].map(th => th.textContent.replace(/\s+/g, ' ').trim());
+          const oilBody = [...oilTbl.querySelectorAll('tbody tr')].map(tr =>
+            [...tr.querySelectorAll('td')].map(td => td.textContent.replace(/\s+/g, ' ').trim())
+          ).filter(r => r.length >= 7);
+          if (oilBody.length) {
+            let yOil = (doc.lastAutoTable ? doc.lastAutoTable.finalY : y) + 7;
+            if (yOil > doc.internal.pageSize.getHeight() - 35) { doc.addPage(); yOil = 16; }
+            const oilTitle = (oilWrapPdf.querySelector('h4') && oilWrapPdf.querySelector('h4').textContent.replace(/\s+/g, ' ').trim()) || 'Pengujian Minyak Tahunan (Karakteristik Minyak, DGA & OLTC)';
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(9.5);
+            doc.setTextColor(15, 41, 66);
+            doc.text(oilTitle, margin, yOil);
+            const hasUuCol = oilHead.length >= 9;
+            doc.autoTable({
+              startY: yOil + 2.5,
+              margin: { left: margin, right: margin },
+              head: [oilHead],
+              body: oilBody,
+              theme: 'grid',
+              styles: { fontSize: hasUuCol ? 6.8 : 7.3, cellPadding: 1.8, textColor: [15, 23, 42], lineColor: [203, 213, 225], lineWidth: 0.2 },
+              headStyles: { fillColor: [15, 41, 66], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: hasUuCol ? 6.8 : 7.3 },
+              columnStyles: hasUuCol
+                ? { 0: { fontStyle: 'bold', cellWidth: 34 }, 1: { halign: 'center' }, 2: { halign: 'center', cellWidth: 19 }, 3: { halign: 'center' }, 4: { halign: 'center', cellWidth: 19 }, 5: { halign: 'center', fontStyle: 'bold' }, 6: { halign: 'center', cellWidth: 19 }, 7: { halign: 'center', fontStyle: 'bold' }, 8: { halign: 'center', cellWidth: 19 } }
+                : { 0: { fontStyle: 'bold', cellWidth: 42 }, 1: { halign: 'center' }, 2: { halign: 'center', cellWidth: 22 }, 3: { halign: 'center' }, 4: { halign: 'center', cellWidth: 22 }, 5: { halign: 'center', fontStyle: 'bold' }, 6: { halign: 'center', cellWidth: 22 } },
+              didParseCell: data => {
+                if (data.section === 'body' && (data.column.index === 2 || data.column.index === 4 || data.column.index === 6 || data.column.index === 8)) {
+                  const st = condStyle(String(data.cell.raw || ''));
+                  if (st) Object.assign(data.cell.styles, st);
+                }
+              }
+            });
+          }
+        }
+      }
 
       // 5. Parameter Pemicu & Rekomendasi Box
       let recY = (doc.lastAutoTable ? doc.lastAutoTable.finalY : y + 20) + 6;
