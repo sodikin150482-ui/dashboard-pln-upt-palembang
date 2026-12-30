@@ -716,19 +716,19 @@
           return n < 20 ? 5 : n <= 25 ? 3 : n <= 35 ? 2 : 1;
         }
         if (nm.includes('tdcg')) { return n > 4630 ? 5 : n > 1920 ? 4 : n > 720 ? 3 : 1; }
-        if (nm.includes('h2'))   { return n > 1800 ? 5 : n >= 700 ? 4 : n >= 100 ? 3 : n >= 30 ? 2 : 1; }
-        if (nm.includes('ch4'))  { return n > 1500 ? 5 : n > 1200 ? 4 : n > 400 ? 3 : n > 120 ? 2 : 1; }
-        if (nm.includes('co2'))  { return n > 17500 ? 5 : n > 10000 ? 4 : n > 4000 ? 3 : n >= 2500 ? 2 : 1; }
-        if (nm.includes('co'))   { return n > 5000 ? 5 : n > 2500 ? 4 : n > 570 ? 3 : n > 350 ? 2 : 1; }
+        if (nm.includes('c2h2')) { return n > 35 ? 5 : n >= 11 ? 4 : n >= 1 ? 3 : n > 0 ? 2 : 1; }
         if (nm.includes('c2h4')) { return n > 250 ? 5 : n > 200 ? 4 : n > 100 ? 3 : n > 50 ? 2 : 1; }
         if (nm.includes('c2h6')) { return n > 500 ? 5 : n > 200 ? 4 : n > 100 ? 3 : n >= 65 ? 2 : 1; }
-        if (nm.includes('c2h2')) { return n > 35 ? 5 : n >= 11 ? 4 : n >= 1 ? 3 : n > 0 ? 2 : 1; }
+        if (nm.includes('ch4'))  { return n > 1500 ? 5 : n > 1200 ? 4 : n > 400 ? 3 : n > 120 ? 2 : 1; }
+        if (/\bh2\b/.test(nm))   { return n > 1800 ? 5 : n >= 700 ? 4 : n >= 100 ? 3 : n >= 30 ? 2 : 1; }
+        if (nm.includes('co2'))  { return n > 17500 ? 5 : n > 10000 ? 4 : n > 4000 ? 3 : n >= 2500 ? 2 : 1; }
+        if (/\bco\b/.test(nm))   { return n > 5000 ? 5 : n > 2500 ? 4 : n > 570 ? 3 : n > 350 ? 2 : 1; }
         if (nm.includes('rdc'))  { return Math.abs(n) > 5 ? 5 : Math.abs(n) > 2 ? 3 : 1; }
         if (nm.includes('rasio')) { return Math.abs(n) > 0.5 ? 5 : Math.abs(n) > 0.2 ? 3 : 1; }
       } else if (mtu === 'PMT') {
         if (nm.includes('opening')) {
           const opCrit = kv >= 275 ? 45 : kv >= 150 ? 55 : 70;
-          const opPoor = kv >= 275 ? 35 : kv >= 150 ? 40 : 50;
+          const opPoor = kv >= 150 ? 40 : 50;
           return n > opCrit ? 5 : n > opPoor ? 4 : 2;
         }
         if (nm.includes('closing')) { return n > 110 ? 5 : 2; }
@@ -741,16 +741,18 @@
         if (nm.includes('moisture')) { return n > 300 ? 5 : n > 150 ? 3 : 2; }
       } else if (mtu === 'CT') {
         if (nm.includes('rasio')) { return Math.abs(n) >= 1.2 ? 4 : 2; }
+        if (nm.includes('p-s') || nm.includes('sekunder')) { return n < 500 ? 5 : n <= 1000 ? 3 : 2; }
         if (nm.includes('isolasi')) { const r = kv > 0 ? n / kv : n; return r < 1 ? 5 : r <= 5 ? 4 : r <= 10 ? 3 : 2; }
         if (nm.includes('kapasitansi')) { return Math.abs(n) > 10 ? 5 : Math.abs(n) > 5 ? 3 : 2; }
         if (nm.includes('tan delta')) {
-          return kv >= 275 ? (n > 0.5 ? 5 : n >= 0.3 ? 4 : 1) : (n > 1.0 ? 5 : n >= 0.7 ? 4 : n > 0.5 ? 2 : 1);
+          const effKv = /\b150\s*KV\b/i.test(String(bay || '')) ? 150 : kv;
+          return effKv >= 275 ? (n > 0.5 ? 5 : n >= 0.3 ? 4 : 1) : (n > 1.0 ? 5 : n >= 0.7 ? 4 : n > 0.5 ? 3 : 1);
         }
       } else if (mtu === 'CVT-PT') {
         if (nm.includes('rasio')) { return Math.abs(n) >= 1.2 ? 4 : 2; }
         if (nm.includes('isolasi')) { const r = kv > 0 ? n / kv : n; return r <= 2 ? 5 : r <= 5 ? 4 : r <= 10 ? 3 : 2; }
         if (nm.includes('kapasitansi')) { return (n > 10 || n < -5) ? 5 : 2; }
-        if (nm.includes('tan delta')) { return n >= 1.0 ? 5 : n > 0.5 ? 2 : 1; }
+        if (nm.includes('tan delta')) { return n >= 1.0 ? 5 : n > 0.7 ? 4 : n > 0.5 ? 3 : 1; }
       } else if (mtu === 'PMS') {
         if (nm.includes('isolasi')) {
           const lim = kv >= 500 ? 289 : kv >= 275 ? 159 : kv >= 150 ? 87 : 41;
@@ -815,7 +817,9 @@
         <td>${evalMtuParamCond(a.mtu, m.n, m.p1, a.teg, a.bay)}</td>
       </tr>
     `;
-    }).join('');
+    }).join('') + ((/Pemeriksaan level minyak/i.test(String(a.trig || '')) && String(a.ahi || '').startsWith('4'))
+      ? `<tr style="background:#fef2f2"><td><strong>Inspeksi Visual (Power Inspect)</strong></td><td>-</td><td>-</td><td>-</td><td>-</td><td style="color:#dc2626;font-weight:700"><strong>Level Minyak &lt; Normal</strong></td><td><span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:#ffedd5;color:#c2410c;border:1px solid #fed7aa">4 - Poor</span></td></tr>`
+      : '');
 
     const cvtAlerts = a.mtu === 'CVT-PT'
       ? a.m.filter(m => !String(m.n || '').toLowerCase().includes('isolasi') && evalMtuParamLevel(a.mtu, m.n, m.p1, a.teg, a.bay) >= 4)
