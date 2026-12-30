@@ -810,12 +810,19 @@
       });
     }
 
-    el('mParamTbody').innerHTML = a.m.map(m => {
+    const isOilParam = name => /bdv|kadar air|warna minyak|kadar asam|acidity|\bift\b|tdcg|\bdga\b|furan|2-fal|oltc/i.test(String(name || ''));
+    const hasSplitOil = (a.mtu === 'TRAFO' || a.mtu === 'REAKTOR') && a.oilTable && Array.isArray(a.oilTable.rows);
+    const paramTitleEl = el('mParamTitle');
+    if (paramTitleEl) paramTitleEl.textContent = hasSplitOil ? 'Pengujian Elektrik (HAR 2 Tahunan)' : 'Ringkasan Nilai Uji 3 Periode';
+
+    const elecMetrics = hasSplitOil ? a.m.filter(m => !isOilParam(m.n)) : a.m;
+    const valCls = lvl => lvl >= 4 ? ' style="color:#dc2626;font-weight:700"' : '';
+
+    el('mParamTbody').innerHTML = elecMetrics.map(m => {
       const l3 = evalMtuParamLevel(a.mtu, m.n, m.p3, a.teg, a.bay);
       const l2 = evalMtuParamLevel(a.mtu, m.n, m.p2, a.teg, a.bay);
       const l1 = evalMtuParamLevel(a.mtu, m.n, m.p1, a.teg, a.bay);
       const rowBg = l1 >= 4 ? ' style="background:#fef2f2"' : '';
-      const valCls = lvl => lvl >= 4 ? ' style="color:#dc2626;font-weight:700"' : '';
       return `
       <tr${rowBg}>
         <td><strong>${esc(m.n)}</strong></td>
@@ -830,6 +837,72 @@
     }).join('') + ((/Pemeriksaan level minyak/i.test(String(a.trig || '')) && String(a.ahi || '').startsWith('4'))
       ? `<tr style="background:#fef2f2"><td><strong>Inspeksi Visual (Power Inspect)</strong></td><td>-</td><td>-</td><td>-</td><td>-</td><td style="color:#dc2626;font-weight:700"><strong>Level Minyak &lt; Normal</strong></td><td><span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:#ffedd5;color:#c2410c;border:1px solid #fed7aa">4 - Poor</span></td></tr>`
       : '');
+
+    const oilWrap = el('mOilTableWrap');
+    if (oilWrap) {
+      if (hasSplitOil) {
+        const ot = a.oilTable;
+        const dt = ot.dates || {};
+        const showUu = !!ot.hasUu;
+        const uuBadge = showUu
+          ? ` <span style="display:inline-block;margin-left:6px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;background:#e0f2fe;color:#0369a1;border:1px solid #bae6fd">Ada Uji Ulang (${esc(dt.uu || '2026')})</span>`
+          : '';
+        const uuTh = showUu
+          ? `<th style="background:#e0f2fe;color:#0369a1">Uji Ulang (${esc(dt.uu || '2026')})</th><th style="background:#e0f2fe;color:#0369a1">Kondisi</th>`
+          : '';
+        const furanM = a.m.find(m => /furan|2-fal/i.test(String(m.n || '')));
+        const oilRowsAll = furanM
+          ? [...ot.rows, { n: furanM.n, v24: furanM.p3, v25: furanM.p2, v26: furanM.p1, vuu: '-' }]
+          : ot.rows;
+        const oilBodyHtml = oilRowsAll.map(r => {
+          const l24 = evalMtuParamLevel(a.mtu, r.n, r.v24, a.teg, a.bay);
+          const l25 = evalMtuParamLevel(a.mtu, r.n, r.v25, a.teg, a.bay);
+          const l26 = evalMtuParamLevel(a.mtu, r.n, r.v26, a.teg, a.bay);
+          const luu = showUu ? evalMtuParamLevel(a.mtu, r.n, r.vuu, a.teg, a.bay) : 0;
+          const effLvl = (showUu && r.vuu !== '-' && r.vuu !== null && r.vuu !== undefined) ? luu : l26;
+          const rowBg = effLvl >= 4 ? ' style="background:#fef2f2"' : '';
+          const uuTd = showUu
+            ? `<td${valCls(luu)} style="${luu >= 4 ? 'color:#dc2626;font-weight:700;' : ''}background:#f0f9ff"><strong>${esc(r.vuu)}</strong></td><td style="background:#f0f9ff">${evalMtuParamCond(a.mtu, r.n, r.vuu, a.teg, a.bay)}</td>`
+            : '';
+          return `
+            <tr${rowBg}>
+              <td><strong>${esc(r.n)}</strong></td>
+              <td${valCls(l24)}>${esc(r.v24)}</td>
+              <td>${evalMtuParamCond(a.mtu, r.n, r.v24, a.teg, a.bay)}</td>
+              <td${valCls(l25)}>${esc(r.v25)}</td>
+              <td>${evalMtuParamCond(a.mtu, r.n, r.v25, a.teg, a.bay)}</td>
+              <td${valCls(l26)}><strong>${esc(r.v26)}</strong></td>
+              <td>${evalMtuParamCond(a.mtu, r.n, r.v26, a.teg, a.bay)}</td>
+              ${uuTd}
+            </tr>
+          `;
+        }).join('');
+        oilWrap.style.display = 'block';
+        oilWrap.innerHTML = `
+          <h4 style="margin-bottom:8px">Pengujian Minyak Tahunan (Karakteristik Minyak, DGA &amp; OLTC)${uuBadge}</h4>
+          <div style="overflow-x:auto">
+            <table class="mini-table">
+              <thead>
+                <tr>
+                  <th>Parameter Uji</th>
+                  <th>2024 (${esc(dt.y24 || '2024')})</th>
+                  <th>Kondisi</th>
+                  <th>2025 (${esc(dt.y25 || '2025')})</th>
+                  <th>Kondisi</th>
+                  <th>2026 (${esc(dt.y26 || '2026')})</th>
+                  <th>Kondisi</th>
+                  ${uuTh}
+                </tr>
+              </thead>
+              <tbody>${oilBodyHtml}</tbody>
+            </table>
+          </div>
+        `;
+      } else {
+        oilWrap.style.display = 'none';
+        oilWrap.innerHTML = '';
+      }
+    }
 
     const cvtAlerts = a.mtu === 'CVT-PT'
       ? a.m.filter(m => !String(m.n || '').toLowerCase().includes('isolasi') && evalMtuParamLevel(a.mtu, m.n, m.p1, a.teg, a.bay) >= 4)
