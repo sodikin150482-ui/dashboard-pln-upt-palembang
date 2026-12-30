@@ -878,6 +878,7 @@
           `;
         }).join('');
         oilWrap.style.display = 'block';
+        const fmtYrHdr = (yr, d) => (!d || String(d).trim() === yr) ? yr : `${yr} (${esc(d)})`;
         oilWrap.innerHTML = `
           <h4 style="margin-bottom:8px">Pengujian Minyak Tahunan (Karakteristik Minyak, DGA &amp; OLTC)${uuBadge}</h4>
           <div style="overflow-x:auto">
@@ -885,11 +886,11 @@
               <thead>
                 <tr>
                   <th>Parameter Uji</th>
-                  <th>2024 (${esc(dt.y24 || '2024')})</th>
+                  <th>${fmtYrHdr('2024', dt.y24)}</th>
                   <th>Kondisi</th>
-                  <th>2025 (${esc(dt.y25 || '2025')})</th>
+                  <th>${fmtYrHdr('2025', dt.y25)}</th>
                   <th>Kondisi</th>
-                  <th>2026 (${esc(dt.y26 || '2026')})</th>
+                  <th>${fmtYrHdr('2026', dt.y26)}</th>
                   <th>Kondisi</th>
                   ${uuTh}
                 </tr>
