@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Dashboard Monitoring Penyaluran UPT Palembang 2026</title>
-  <link rel="stylesheet" href="styles.css?v=20261231_111610" />
+  <link rel="stylesheet" href="styles.css?v=20261231_112118" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 </head>
 <body>
@@ -31,7 +31,6 @@
       <nav class="nav-tabs">
         <button class="nav-tab active" data-view="penyaluran">Pekerjaan Penyaluran <span class="tab-badge" id="bPenyaluran">-</span></button>
         <button class="nav-tab" data-view="rot">Jadwal ROT 2026–2027 <span class="tab-badge" id="bRot">592</span></button>
-        <button class="nav-tab" data-view="deviasi">Audit Deviasi &amp; Tertunda <span class="tab-badge" id="bDeviasi">-</span></button>
         <button class="nav-tab" data-view="completeness">Kelengkapan Logsheet <span class="tab-badge" id="bGi">-</span></button>
         <button class="nav-tab" data-view="load">Beban Trafo <span class="tab-badge" id="bTrafo">-</span></button>
         <button class="nav-tab" data-view="lines">Beban Penghantar <span class="tab-badge" id="bLines">-</span></button>
@@ -165,10 +164,15 @@
           <div class="kpi-val" id="kPenFo">-</div>
           <div class="kpi-sub">Preventif / Pasca Gangguan</div>
         </div>
-        <div class="kpi-card kpi-orange" data-p-pick="DEV" title="Klik untuk langsung masuk ke Tab Audit Deviasi">
+        <div class="kpi-card kpi-orange" data-p-pick="DEV" title="Klik untuk filter pekerjaan Tertunda, Batal &amp; Deviasi">
+          <div class="kpi-label">Tertunda / Batal / Deviasi</div>
+          <div class="kpi-val" id="kPenDev">-</div>
+          <div class="kpi-sub" id="kPenDevSub">-</div>
+        </div>
+        <div class="kpi-card kpi-teal" data-p-pick="ALL" title="Total durasi padam terfilter">
           <div class="kpi-label">Total Durasi Padam</div>
           <div class="kpi-val" id="kPenPadam">-</div>
-          <div class="kpi-sub" id="kPenDevSub">-</div>
+          <div class="kpi-sub">Akumulasi jam padam</div>
         </div>
       </div>
 
@@ -676,15 +680,15 @@
     </div>
   </div>
 
-  <script src="data.js?v=20261231_111610"></script>
-  <script src="penyaluran_data.js?v=20261231_111610"></script>
-  <script src="app.js?v=20261231_111610"></script>
-  <script src="penyaluran_view.js?v=20261231_111610"></script>
-  <script src="sld_data.js?v=20261231_111610"></script>
-  <script src="sld_view.js?v=20261231_111610"></script>
-  <script src="rot_data.js?v=20261231_111610"></script>
-  <script src="rot_view.js?v=20261231_111610"></script>
+  <script src="data.js?v=20261231_112118"></script>
+  <script src="penyaluran_data.js?v=20261231_112118"></script>
+  <script src="app.js?v=20261231_112118"></script>
+  <script src="penyaluran_view.js?v=20261231_112118"></script>
+  <script src="sld_data.js?v=20261231_112118"></script>
+  <script src="sld_view.js?v=20261231_112118"></script>
+  <script src="rot_data.js?v=20261231_112118"></script>
+  <script src="rot_view.js?v=20261231_112118"></script>
   <script>window.SYNC_CFG = { localBase: 'http://localhost:8091', title: 'Dashboard Monitoring Penyaluran & Logsheet 2026', desc: 'Menarik Logsheet 32 GI & Pekerjaan Penyaluran 2026 terbaru dari Google Drive/Sheets, lalu publish otomatis ke GitHub Pages.' };</script>
-  <script src="sync_widget.js?v=20261231_111610"></script>
+  <script src="sync_widget.js?v=20261231_112118"></script>
 </body>
 </html>

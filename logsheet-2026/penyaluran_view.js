@@ -4,7 +4,7 @@
   const JOBS = PDATA.jobs || [];
   const M_NAMES = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
-  const pState = { thn: '', bln: '', tglStart: '', tglEnd: '', area: '', jenis: '', status: '', devPick: '', page: 1, devPage: 1, pageSize: 50 };
+  const pState = { thn: '', bln: '', tglStart: '', tglEnd: '', area: '', jenis: '', status: '', onlyDev: false, devPick: '', page: 1, devPage: 1, pageSize: 50 };
   const MON_MAP = { jan:1, feb:2, mar:3, apr:4, mei:5, may:5, jun:6, jul:7, agu:8, agt:8, aug:8, sep:9, okt:10, oct:10, nov:11, des:12, dec:12 };
   function parseIsoDate(s) {
     if (!s) return '';
@@ -84,7 +84,7 @@
   function filterJobs(onlyDeviasi = false) {
     const gf = getGlobalFilters();
     return JOBS.filter(j => {
-      if (onlyDeviasi && !j.isDeviasi) return false;
+      if ((onlyDeviasi || pState.onlyDev) && !j.isDeviasi) return false;
       if (gf.ultg && j.ultg.toUpperCase() !== gf.ultg.toUpperCase()) return false;
       if (gf.gi && !giMatch(j.lok, gf.gi)) return false;
       if (gf.bay && !String(j.bay || '').toLowerCase().includes(gf.bay)) return false;
@@ -130,14 +130,10 @@
     document.querySelectorAll('#view-penyaluran .kpi-card[data-p-pick]').forEach(c => {
       c.addEventListener('click', () => {
         const k = c.dataset.pPick;
-        if (k === 'ALL') { pState.jenis = ''; pState.status = ''; }
+        if (k === 'ALL') { pState.jenis = ''; pState.status = ''; pState.onlyDev = false; }
         else if (k === 'PO' || k === 'MO' || k === 'FO') { pState.jenis = (pState.jenis === k) ? '' : k; }
-        else if (k === 'REAL') { pState.status = (pState.status === 'Terealisasi Tepat Waktu') ? '' : 'Terealisasi Tepat Waktu'; }
-        else if (k === 'DEV') {
-          const btn = document.querySelector('.nav-tab[data-view="deviasi"]');
-          if (btn) btn.click();
-          return;
-        }
+        else if (k === 'REAL') { pState.onlyDev = false; pState.status = (pState.status === 'Terealisasi Tepat Waktu') ? '' : 'Terealisasi Tepat Waktu'; }
+        else if (k === 'DEV') { pState.status = ''; pState.onlyDev = !pState.onlyDev; }
         if (el('pJenis')) el('pJenis').value = pState.jenis;
         if (el('pStatus')) el('pStatus').value = pState.status;
         pState.page = 1;
@@ -205,17 +201,22 @@
     const padamJam = list.filter(j => j.sifatCode === '1' || j.sifatCode === '2' || j.sifatCode === '3' || j.sifatCode === '4')
       .reduce((s, j) => s + (j.realDur ?? j.renDur ?? 0), 0);
 
+    const reschCnt = list.filter(j => j.status === 'Reschedule / Ditunda' || j.status === 'Belum Realisasi').length;
+    const batalCnt = list.filter(j => j.status === 'Batal').length;
     el('kPenTotal').textContent = fmt(list.length, 0);
     el('kPenReal').textContent = `${fmt(realList.length, 0)} (${realPct}%)`;
     el('kPenPo').textContent = fmt(poCnt, 0);
     el('kPenMo').textContent = fmt(moCnt, 0);
     el('kPenFo').textContent = fmt(foCnt, 0);
+    if (el('kPenDev')) el('kPenDev').textContent = fmt(devCnt, 0);
+    el('kPenDevSub').textContent = `Tunda ${fmt(reschCnt, 0)} • Batal ${fmt(batalCnt, 0)} (klik filter)`;
     el('kPenPadam').textContent = fmt(padamJam, 0) + ' jam';
-    el('kPenDevSub').textContent = `${fmt(devCnt, 0)} deviasi / tertunda (klik audit)`;
 
     document.querySelectorAll('#view-penyaluran .kpi-card[data-p-pick]').forEach(c => {
       const k = c.dataset.pPick;
-      const act = (k === 'PO' || k === 'MO' || k === 'FO') ? (pState.jenis === k) : (k === 'REAL' && pState.status === 'Terealisasi Tepat Waktu');
+      const act = (k === 'PO' || k === 'MO' || k === 'FO') ? (pState.jenis === k)
+        : (k === 'REAL' && pState.status === 'Terealisasi Tepat Waktu')
+        || (k === 'DEV' && pState.onlyDev);
       c.classList.toggle('active', act);
     });
 
