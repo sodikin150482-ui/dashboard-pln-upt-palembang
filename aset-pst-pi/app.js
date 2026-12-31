@@ -973,9 +973,35 @@
     const renderTrigMiniTable = (trigStr, fallbackAhi) => {
       const list = parseTriggers(trigStr, fallbackAhi);
       if (!list.length) return '<div style="font-size:11.5px;color:#64748b;padding:6px 2px">Tidak ada parameter pemicu tercatat.</div>';
+      const explainFactor = (param, val) => {
+        const p = String(param || '').toLowerCase();
+        const n = parseFloat(String(val || '').replace(',', '.'));
+        if (p.includes('oltc') && p.includes('minyak')) {
+          if (Number.isFinite(n) && n < 30) return 'BDV Minyak OLTC (kV) — di bawah ambang Critical (< 30 kV)';
+          if (Number.isFinite(n) && n >= 30) return 'Kadar Air Minyak OLTC (ppm) — melebihi ambang (> 40 ppm)';
+        }
+        if (p.includes('dga')) return 'Gas DGA Maintank (ppm) — melampaui batas Norm AHI';
+        if (p.includes('polarisasi') || p.includes('isolasi')) {
+          if (Number.isFinite(n) && n > 0 && n < 5) return 'Index Polarisasi (PI) — di bawah batas normal (< 1,25 Poor / < 1,0 Critical)';
+          return 'Tahanan Isolasi (MΩ) — di bawah ambang standar';
+        }
+        if (p.includes('tan delta')) return 'Tan Delta (%) — degradasi isolasi (> 1,0% Critical)';
+        if (p.includes('keserempakan')) return 'Selisih waktu antar fasa (ms) — melebihi batas (> 4 ms Critical)';
+        if (p.includes('kontak')) return 'Tahanan Kontak (µΩ) — melebihi batas (> 200 µΩ Critical)';
+        if (p.includes('sf6') || p.includes('dew point') || p.includes('purity') || p.includes('moisture')) return 'Kualitas Gas SF6 — melampaui batas standar';
+        if (p.includes('bocor') || p.includes('lcm')) return 'Arus Bocor LA (µA) — melampaui batas standar';
+        if (p.includes('minyak') && p.includes('karakteristik')) return 'Karakteristik Minyak Maintank (BDV / Kadar Air / Asam / IFT)';
+        return '';
+      };
       return `<table style="width:100%;font-size:11px;border-collapse:collapse;margin-top:4px">
-        <thead><tr style="background:#f1f5f9;color:#334155"><th style="padding:4px 6px;text-align:left">Parameter</th><th style="padding:4px 6px;text-align:left">Nilai</th><th style="padding:4px 6px;text-align:left">AHI</th></tr></thead>
-        <tbody>${list.map(x => `<tr style="border-top:1px solid #e2e8f0"><td style="padding:4px 6px"><strong>${esc(x.param)}</strong></td><td style="padding:4px 6px">${esc(x.val)}</td><td style="padding:4px 6px">${ahiPill(x.ahi)}</td></tr>`).join('')}</tbody>
+        <thead><tr style="background:#f1f5f9;color:#334155"><th style="padding:4px 6px;text-align:left">Parameter &amp; Faktor Pemicu</th><th style="padding:4px 6px;text-align:left">Nilai</th><th style="padding:4px 6px;text-align:left">AHI</th></tr></thead>
+        <tbody>${list.map(x => {
+          const isCrit = /5\s*-\s*crit/i.test(x.ahi || '');
+          const isPoor = /4\s*-\s*poor/i.test(x.ahi || '');
+          const rowBg = isCrit ? 'background:#fef2f2;' : (isPoor ? 'background:#fff7ed;' : '');
+          const note = explainFactor(x.param, x.val);
+          return `<tr style="border-top:1px solid #e2e8f0;${rowBg}"><td style="padding:5px 6px"><strong>${esc(x.param)}</strong>${note ? `<div style="font-size:10px;color:${isCrit ? '#b91c1c' : '#475569'};margin-top:2px">${esc(note)}</div>` : ''}</td><td style="padding:5px 6px;font-weight:700;color:${isCrit ? '#b91c1c' : '#0f172a'}">${esc(x.val)}</td><td style="padding:5px 6px">${ahiPill(x.ahi)}</td></tr>`;
+        }).join('')}</tbody>
       </table>`;
     };
 
@@ -993,11 +1019,22 @@
       const newT = c.newTrig || c.trig || '-';
       const oldKdTxt = c.oldKd != null ? `${c.oldKd}%` : '-';
       const newKdTxt = c.newKd != null ? `${c.newKd}%` : '-';
+      const newParsed = parseTriggers(newT, c.newAhi);
+      const critItems = newParsed.filter(x => /5\s*-\s*crit/i.test(x.ahi || ''));
+      const poorItems = newParsed.filter(x => /4\s*-\s*poor/i.test(x.ahi || ''));
+      const mainItems = critItems.length ? critItems : poorItems;
+      const mainBanner = mainItems.length ? `
+        <div style="margin-bottom:8px;background:${critItems.length ? '#fef2f2' : '#fff7ed'};border:1px solid ${critItems.length ? '#fca5a5' : '#fdba74'};border-left:4px solid ${critItems.length ? '#dc2626' : '#ea580c'};border-radius:7px;padding:8px 11px;font-size:11.5px;color:${critItems.length ? '#991b1b' : '#9a3412'}">
+          <div style="font-weight:800;margin-bottom:3px">&#9888;&#65039; Faktor Utama Penyebab ${esc(c.newAhi)}:</div>
+          <div>${mainItems.map(x => `<strong>${esc(x.param)}</strong> = <strong>${esc(x.val)}</strong> (${esc(x.ahi)})`).join(' &bull; ')}</div>
+          ${a.trTrig && a.trTrig !== '-' ? `<div style="margin-top:3px;font-size:11px;color:#7f1d1d">Detail Parameter Uji MTU: <strong>${esc(a.trTrig)}</strong></div>` : ''}
+        </div>` : '';
       showAssetDetailPanel(`
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">
           <div style="font-size:12.5px;font-weight:800;color:var(--navy)">Detail Perbandingan Hasil Snapshot: ${esc(c.prevDate || '-')} &rarr; ${esc(c.date)}</div>
           <button type="button" id="btnCloseClickDetail" style="border:1px solid #cbd5e1;background:#fff;border-radius:6px;padding:2px 8px;font-size:11px;cursor:pointer;color:#475569">Tutup &times;</button>
         </div>
+        ${mainBanner}
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px">
           <div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:9px 10px">
             <div style="font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;margin-bottom:4px">Sebelum (${esc(c.prevDate || '-')})</div>
