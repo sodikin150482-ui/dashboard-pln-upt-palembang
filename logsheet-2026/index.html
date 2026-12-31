@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Dashboard Monitoring Penyaluran UPT Palembang 2026</title>
-  <link rel="stylesheet" href="styles.css?v=20261231_111425" />
+  <link rel="stylesheet" href="styles.css?v=20261231_111610" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 </head>
 <body>
@@ -85,7 +85,16 @@
     <section id="view-penyaluran" class="view active">
       <div class="card" style="padding:10px 14px;margin-bottom:14px;display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end">
         <div class="filter-group">
-          <label for="pBln">Bulan 2026</label>
+          <label for="pThn">Tahun</label>
+          <select id="pThn" style="min-width:110px">
+            <option value="">Semua Tahun</option>
+            <option value="2026">2026</option>
+            <option value="2027">2027</option>
+            <option value="2025">2025</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label for="pBln">Bulan</label>
           <select id="pBln" style="min-width:125px">
             <option value="">Semua Bulan</option>
             <option value="1">Januari</option><option value="2">Februari</option><option value="3">Maret</option>
@@ -96,11 +105,11 @@
         </div>
         <div class="filter-group">
           <label for="pTglStart">Dari Tanggal</label>
-          <input id="pTglStart" type="date" min="2026-01-01" max="2026-12-31" style="min-width:135px" />
+          <input id="pTglStart" type="date" style="min-width:135px" />
         </div>
         <div class="filter-group">
           <label for="pTglEnd">Sampai Tanggal</label>
-          <input id="pTglEnd" type="date" min="2026-01-01" max="2026-12-31" style="min-width:135px" />
+          <input id="pTglEnd" type="date" style="min-width:135px" />
         </div>
         <div class="filter-group">
           <label for="pArea">Bidang / Area</label>
@@ -667,15 +676,15 @@
     </div>
   </div>
 
-  <script src="data.js?v=20261231_111425"></script>
-  <script src="penyaluran_data.js?v=20261231_111425"></script>
-  <script src="app.js?v=20261231_111425"></script>
-  <script src="penyaluran_view.js?v=20261231_111425"></script>
-  <script src="sld_data.js?v=20261231_111425"></script>
-  <script src="sld_view.js?v=20261231_111425"></script>
-  <script src="rot_data.js?v=20261231_111425"></script>
-  <script src="rot_view.js?v=20261231_111425"></script>
+  <script src="data.js?v=20261231_111610"></script>
+  <script src="penyaluran_data.js?v=20261231_111610"></script>
+  <script src="app.js?v=20261231_111610"></script>
+  <script src="penyaluran_view.js?v=20261231_111610"></script>
+  <script src="sld_data.js?v=20261231_111610"></script>
+  <script src="sld_view.js?v=20261231_111610"></script>
+  <script src="rot_data.js?v=20261231_111610"></script>
+  <script src="rot_view.js?v=20261231_111610"></script>
   <script>window.SYNC_CFG = { localBase: 'http://localhost:8091', title: 'Dashboard Monitoring Penyaluran & Logsheet 2026', desc: 'Menarik Logsheet 32 GI & Pekerjaan Penyaluran 2026 terbaru dari Google Drive/Sheets, lalu publish otomatis ke GitHub Pages.' };</script>
-  <script src="sync_widget.js?v=20261231_111425"></script>
+  <script src="sync_widget.js?v=20261231_111610"></script>
 </body>
 </html>

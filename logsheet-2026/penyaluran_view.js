@@ -4,7 +4,7 @@
   const JOBS = PDATA.jobs || [];
   const M_NAMES = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
-  const pState = { bln: '', tglStart: '', tglEnd: '', area: '', jenis: '', status: '', devPick: '', page: 1, devPage: 1, pageSize: 50 };
+  const pState = { thn: '', bln: '', tglStart: '', tglEnd: '', area: '', jenis: '', status: '', devPick: '', page: 1, devPage: 1, pageSize: 50 };
   const MON_MAP = { jan:1, feb:2, mar:3, apr:4, mei:5, may:5, jun:6, jul:7, agu:8, agt:8, aug:8, sep:9, okt:10, oct:10, nov:11, des:12, dec:12 };
   function parseIsoDate(s) {
     if (!s) return '';
@@ -88,6 +88,7 @@
       if (gf.ultg && j.ultg.toUpperCase() !== gf.ultg.toUpperCase()) return false;
       if (gf.gi && !giMatch(j.lok, gf.gi)) return false;
       if (gf.bay && !String(j.bay || '').toLowerCase().includes(gf.bay)) return false;
+      if (pState.thn && (!j._isoDate || !j._isoDate.startsWith(pState.thn))) return false;
       if (pState.bln && String(j.bln) !== pState.bln) return false;
       if (pState.tglStart && (!j._isoDate || j._isoDate < pState.tglStart)) return false;
       if (pState.tglEnd && (!j._isoDate || j._isoDate > pState.tglEnd)) return false;
@@ -119,6 +120,7 @@
       areaSel.innerHTML = '<option value="">Semua Bidang</option>' + areas.map(a => `<option value="${esc(a)}">${esc(a)}</option>`).join('');
       areaSel.addEventListener('change', e => { pState.area = e.target.value; pState.page = 1; pState.devPage = 1; renderPenyaluran(); renderDeviasi(); });
     }
+    if (el('pThn')) el('pThn').addEventListener('change', e => { pState.thn = e.target.value; pState.page = 1; pState.devPage = 1; renderPenyaluran(); renderDeviasi(); });
     if (el('pBln')) el('pBln').addEventListener('change', e => { pState.bln = e.target.value; pState.page = 1; pState.devPage = 1; renderPenyaluran(); renderDeviasi(); });
     if (el('pTglStart')) el('pTglStart').addEventListener('change', e => { pState.tglStart = e.target.value; pState.page = 1; pState.devPage = 1; renderPenyaluran(); renderDeviasi(); });
     if (el('pTglEnd')) el('pTglEnd').addEventListener('change', e => { pState.tglEnd = e.target.value; pState.page = 1; pState.devPage = 1; renderPenyaluran(); renderDeviasi(); });
