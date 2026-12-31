@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Dashboard Monitoring Penyaluran UPT Palembang 2026</title>
-  <link rel="stylesheet" href="styles.css?v=20261231_110554" />
+  <link rel="stylesheet" href="styles.css?v=20261231_111148" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 </head>
 <body>
@@ -30,6 +30,7 @@
     <div class="topbar-nav-row">
       <nav class="nav-tabs">
         <button class="nav-tab active" data-view="penyaluran">Pekerjaan Penyaluran <span class="tab-badge" id="bPenyaluran">-</span></button>
+        <button class="nav-tab" data-view="rot">Jadwal ROT 2026–2027 <span class="tab-badge" id="bRot">592</span></button>
         <button class="nav-tab" data-view="deviasi">Audit Deviasi &amp; Tertunda <span class="tab-badge" id="bDeviasi">-</span></button>
         <button class="nav-tab" data-view="completeness">Kelengkapan Logsheet <span class="tab-badge" id="bGi">-</span></button>
         <button class="nav-tab" data-view="load">Beban Trafo <span class="tab-badge" id="bTrafo">-</span></button>
@@ -45,6 +46,7 @@
           <div class="folder-dropdown">
             <a href="https://docs.google.com/spreadsheets/d/1DPREH8qpNniJY984nlWRZ4vwMBGCtTjm77Z_Ky0iC5k/edit" target="_blank">📈 Laporan Pengusahaan Okt 2026 (Counter PMT LU21) ↗</a>
             <a href="https://docs.google.com/spreadsheets/d/1xkSUfhHFL5myjvcuw129B8UDpzfZqT7J3qV-3R-OSIc/edit" target="_blank">📋 Pekerjaan Penyaluran 2026 (UPT PLM) ↗</a>
+            <a href="https://docs.google.com/spreadsheets/d/1FqkhaWUnHxPNPamVPiPWwERrfqs2hda5C7tFTGXxk84/edit" target="_blank">📅 Master Jadwal ROT 2026–2027 (UPT PLM) ↗</a>
             <a href="https://drive.google.com/drive/folders/1BIkk7u8xdbip0pckxFFFCfSOl8OVl9nY" target="_blank">📁 Folder LOGSHEET 2026 (Sumsel Daratan) ↗</a>
             <a href="https://drive.google.com/drive/folders/1DddhD90d491N_h8ys135wiQqiYJGv1x8" target="_blank">📁 Folder Logsheet ULTG Belitung 2026 ↗</a>
             <a href="https://docs.google.com/spreadsheets/d/1jrMUGpLoNGDTYM2Ow4Zwrp3a6K3XfNqZztAV5CKYPEM/edit" target="_blank">📊 GS Bangka: Air Anyir – PKP – Sungailiat ↗</a>
@@ -640,6 +642,8 @@
     </section>
     <!-- VIEW 9: GALERI & AUDIT SLD GI 2026 -->
     <section id="view-sld" class="view"></section>
+    <!-- VIEW 10: JADWAL ROT 2026-2027 -->
+    <section id="view-rot" class="view"></section>
   </main>
 
   <!-- MODAL KURVA 24 JAM PER TRAFO -->
@@ -663,13 +667,15 @@
     </div>
   </div>
 
-  <script src="data.js?v=20261231_110554"></script>
-  <script src="penyaluran_data.js?v=20261231_110554"></script>
-  <script src="app.js?v=20261231_110554"></script>
-  <script src="penyaluran_view.js?v=20261231_110554"></script>
-  <script src="sld_data.js?v=20261231_110554"></script>
-  <script src="sld_view.js?v=20261231_110554"></script>
+  <script src="data.js?v=20261231_111148"></script>
+  <script src="penyaluran_data.js?v=20261231_111148"></script>
+  <script src="app.js?v=20261231_111148"></script>
+  <script src="penyaluran_view.js?v=20261231_111148"></script>
+  <script src="sld_data.js?v=20261231_111148"></script>
+  <script src="sld_view.js?v=20261231_111148"></script>
+  <script src="rot_data.js?v=20261231_111148"></script>
+  <script src="rot_view.js?v=20261231_111148"></script>
   <script>window.SYNC_CFG = { localBase: 'http://localhost:8091', title: 'Dashboard Monitoring Penyaluran & Logsheet 2026', desc: 'Menarik Logsheet 32 GI & Pekerjaan Penyaluran 2026 terbaru dari Google Drive/Sheets, lalu publish otomatis ke GitHub Pages.' };</script>
-  <script src="sync_widget.js?v=20261231_110554"></script>
+  <script src="sync_widget.js?v=20261231_111148"></script>
 </body>
 </html>
